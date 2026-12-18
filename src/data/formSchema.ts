@@ -36,6 +36,8 @@ export type SoilTypeKey =
   | 'rock_gravel'
   | 'soft_clay';
 
+export type CoolDistMode = 'fcu_chiller' | 'air_duct_hp' | 'hybrid';
+
 export type CropPresetKey =
   | 'strawberry'
   | 'tomato'
@@ -296,6 +298,11 @@ export interface SiteFormData {
   ref_pipe_max_vel_ms: string;
 
   // 06. Module 3: HVAC, Heat Pump & Screen
+  cool_dist_mode: CoolDistMode;
+  cool_chiller_share_pct: string;
+  chiller_unit_rt: string;
+  air_hp_unit_rt: string;
+  hvac_n_plus_1: boolean;
   ref_t_in_cool_c: string;
   ref_rh_in_cool_pct: string;
   ref_t_target_cool_c: string;
@@ -340,6 +347,10 @@ export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   ref_irrig_hours_day: '8',
   ref_pump_safety_factor: '1.15',
   ref_pipe_max_vel_ms: '1.5',
+  cool_dist_mode: 'hybrid',
+  cool_chiller_share_pct: '70',
+  chiller_unit_rt: '50',
+  air_hp_unit_rt: '44',
   ref_t_in_cool_c: '27',
   ref_rh_in_cool_pct: '75',
   ref_t_target_cool_c: '25',
@@ -885,6 +896,56 @@ export const GUTTER_ORTHOGONAL_OPTIONS: Array<{
   { value: '0', label_ko: '0 : 평행 (Parallel to Truss)', label_en: '0 : Parallel to Truss' },
 ];
 
+export const COOL_DIST_MODE_OPTIONS: Array<{
+  value: CoolDistMode;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'fcu_chiller',
+    label_ko: 'fcu_chiller : 팬코일유닛(FCU) / AHU 방식 → 히트펌프 칠러(물 배관)',
+    label_en: 'fcu_chiller : FCU / AHU → Heat Pump Chiller (Hydronic)',
+  },
+  {
+    value: 'air_duct_hp',
+    label_ko: 'air_duct_hp : 에어튜브 / 덕트 방식 → 공기열 히트펌프 VRF/DX(냉매 배관)',
+    label_en: 'air_duct_hp : Air Tube / Duct → Air-Source VRF/DX HP (Refrigerant)',
+  },
+  {
+    value: 'hybrid',
+    label_ko: 'hybrid : 하이브리드 병용 (FCU 칠러 + 에어튜브 히트펌프)',
+    label_en: 'hybrid : Hybrid (FCU Chiller + Air-Tube Heat Pump)',
+  },
+];
+
+export const CHILLER_UNIT_RT_OPTIONS: Array<{
+  value: string;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: '17', label_ko: '17 RT', label_en: '17 RT' },
+  { value: '20', label_ko: '20 RT', label_en: '20 RT' },
+  { value: '33', label_ko: '33 RT', label_en: '33 RT' },
+  { value: '40', label_ko: '40 RT', label_en: '40 RT' },
+  { value: '50', label_ko: '50 RT (기본값)', label_en: '50 RT (Default)' },
+  { value: '60', label_ko: '60 RT (단일 최대)', label_en: '60 RT (Single Unit Max)' },
+  { value: '90', label_ko: '90 RT (2026 열회수형 모듈러 조합)', label_en: '90 RT (2026 Heat-Recovery Modular Combo)' },
+];
+
+export const AIR_HP_UNIT_RT_OPTIONS: Array<{
+  value: string;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: '10', label_ko: '10 RT', label_en: '10 RT' },
+  { value: '16', label_ko: '16 RT', label_en: '16 RT' },
+  { value: '20', label_ko: '20 RT', label_en: '20 RT' },
+  { value: '30', label_ko: '30 RT', label_en: '30 RT' },
+  { value: '40', label_ko: '40 RT', label_en: '40 RT' },
+  { value: '44', label_ko: '44 RT (Multi V i 최대 조합, 기본값)', label_en: '44 RT (Multi V i Max Combo, Default)' },
+  { value: '45', label_ko: '45 RT (기존 보고서 환산 기준)', label_en: '45 RT (Legacy Report Basis)' },
+];
+
 export function createDefaultFormData(): SiteFormData {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -931,6 +992,11 @@ export function createDefaultFormData(): SiteFormData {
     ref_pump_safety_factor: FIELD_DEFAULTS.ref_pump_safety_factor!,
     ref_pipe_max_vel_ms: FIELD_DEFAULTS.ref_pipe_max_vel_ms!,
 
+    cool_dist_mode: 'hybrid',
+    cool_chiller_share_pct: FIELD_DEFAULTS.cool_chiller_share_pct!,
+    chiller_unit_rt: FIELD_DEFAULTS.chiller_unit_rt!,
+    air_hp_unit_rt: FIELD_DEFAULTS.air_hp_unit_rt!,
+    hvac_n_plus_1: true,
     ref_t_in_cool_c: FIELD_DEFAULTS.ref_t_in_cool_c!,
     ref_rh_in_cool_pct: FIELD_DEFAULTS.ref_rh_in_cool_pct!,
     ref_t_target_cool_c: FIELD_DEFAULTS.ref_t_target_cool_c!,
@@ -1040,6 +1106,25 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_pipe_max_vel_ms', 5, '메인 배관 최대 허용 유속', 'Max Pipe Velocity');
 
   // 06
+  checkRequired('cool_dist_mode', 6, '냉방·제습 분배 방식', 'Cooling Distribution Mode');
+  if (data.cool_dist_mode === 'hybrid') {
+    const shareNum = parseFloat(data.cool_chiller_share_pct);
+    if (
+      !String(data.cool_chiller_share_pct ?? '').trim() ||
+      Number.isNaN(shareNum) ||
+      shareNum < 0 ||
+      shareNum > 100
+    ) {
+      missingFields.add('cool_chiller_share_pct');
+      issues.push({
+        field: 'cool_chiller_share_pct',
+        section: 6,
+        message_ko: '칠러(FCU) 부하 분담률 (cool_chiller_share_pct)은 0~100% 사이여야 합니다.',
+        message_en: 'Chiller (FCU) load share (cool_chiller_share_pct) must be between 0 and 100%.',
+        severity: 'logic',
+      });
+    }
+  }
   checkRequired('ref_t_in_cool_c', 6, '실내 냉방 설계 온도', 'Indoor Cooling Design Temp');
   checkRequired('ref_rh_in_cool_pct', 6, '실내 냉방 설계 습도', 'Indoor Cooling Design RH');
   checkRequired('ref_t_target_cool_c', 6, '냉방 목표 온도', 'Cooling Target Temp');
@@ -1273,6 +1358,15 @@ export function buildExportPayload(data: SiteFormData) {
     ref_pump_safety_factor: toNumOrNull(data.ref_pump_safety_factor),
     ref_pipe_max_vel_ms: toNumOrNull(data.ref_pipe_max_vel_ms),
     // 06
+    cool_dist_mode: data.cool_dist_mode,
+    cool_chiller_share_pct: (() => {
+      const n = toNumOrNull(data.cool_chiller_share_pct);
+      if (n === null) return 70;
+      return Math.min(100, Math.max(0, n));
+    })(),
+    chiller_unit_rt: toNumOrNull(data.chiller_unit_rt) ?? 50,
+    air_hp_unit_rt: toNumOrNull(data.air_hp_unit_rt) ?? 44,
+    hvac_n_plus_1: Boolean(data.hvac_n_plus_1),
     ref_t_in_cool_c: toNumOrNull(data.ref_t_in_cool_c),
     ref_rh_in_cool_pct: toNumOrNull(data.ref_rh_in_cool_pct),
     ref_t_target_cool_c: toNumOrNull(data.ref_t_target_cool_c),
@@ -1390,6 +1484,11 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['05. Plumbing & Rainwater', 'ref_pump_safety_factor', lang === 'ko' ? '관수 펌프 안전율' : 'Pump Safety Factor', data.ref_pump_safety_factor, '-'],
     ['05. Plumbing & Rainwater', 'ref_pipe_max_vel_ms', lang === 'ko' ? '메인 배관 최대 허용 유속' : 'Main Pipe Max Velocity', data.ref_pipe_max_vel_ms, 'm/s'],
 
+    ['06. HVAC & Screen', 'cool_dist_mode', lang === 'ko' ? '냉방·제습 분배 방식' : 'Cooling Distribution Mode', data.cool_dist_mode, '-'],
+    ['06. HVAC & Screen', 'cool_chiller_share_pct', lang === 'ko' ? '칠러(FCU) 부하 분담률' : 'Chiller (FCU) Load Share', data.cool_chiller_share_pct, '%'],
+    ['06. HVAC & Screen', 'chiller_unit_rt', lang === 'ko' ? '히트펌프 칠러 단위 규격' : 'Heat Pump Chiller Unit Spec', data.chiller_unit_rt, 'RT'],
+    ['06. HVAC & Screen', 'air_hp_unit_rt', lang === 'ko' ? '공기열 히트펌프(VRF) 단위 규격' : 'Air-Source HP (VRF) Unit Spec', data.air_hp_unit_rt, 'RT'],
+    ['06. HVAC & Screen', 'hvac_n_plus_1', lang === 'ko' ? 'N+1 이중화(예비기 1대) 반영 여부' : 'N+1 Redundancy (1 Standby Unit)', data.hvac_n_plus_1 ? 'TRUE' : 'FALSE', 'BOOL'],
     ['06. HVAC & Screen', 'ref_t_in_cool_c', lang === 'ko' ? '실내 냉방 설계 온도' : 'Indoor Cooling Design Temp', data.ref_t_in_cool_c, 'degC'],
     ['06. HVAC & Screen', 'ref_rh_in_cool_pct', lang === 'ko' ? '실내 냉방 설계 습도' : 'Indoor Cooling Design RH', data.ref_rh_in_cool_pct, '%'],
     ['06. HVAC & Screen', 'ref_t_target_cool_c', lang === 'ko' ? '냉방 목표 온도' : 'Cooling Target Temp', data.ref_t_target_cool_c, 'degC'],
@@ -1565,6 +1664,33 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     ref_irrig_hours_day: strOrDefault(obj.ref_irrig_hours_day, defaults.ref_irrig_hours_day),
     ref_pump_safety_factor: strOrDefault(obj.ref_pump_safety_factor, defaults.ref_pump_safety_factor),
     ref_pipe_max_vel_ms: strOrDefault(obj.ref_pipe_max_vel_ms, defaults.ref_pipe_max_vel_ms),
+
+    cool_dist_mode: ((): CoolDistMode => {
+      const m = str(obj.cool_dist_mode);
+      if (m === 'fcu_chiller' || m === 'air_duct_hp' || m === 'hybrid') return m;
+      return 'hybrid';
+    })(),
+    cool_chiller_share_pct: ((): string => {
+      const n = Number(obj.cool_chiller_share_pct);
+      if (obj.cool_chiller_share_pct !== undefined && obj.cool_chiller_share_pct !== null && Number.isFinite(n)) {
+        return String(Math.min(100, Math.max(0, n)));
+      }
+      return defaults.cool_chiller_share_pct;
+    })(),
+    chiller_unit_rt: ((): string => {
+      const raw = str(obj.chiller_unit_rt).trim();
+      if (CHILLER_UNIT_RT_OPTIONS.some((o) => o.value === raw)) return raw;
+      return defaults.chiller_unit_rt;
+    })(),
+    air_hp_unit_rt: ((): string => {
+      const raw = str(obj.air_hp_unit_rt).trim();
+      if (AIR_HP_UNIT_RT_OPTIONS.some((o) => o.value === raw)) return raw;
+      return defaults.air_hp_unit_rt;
+    })(),
+    hvac_n_plus_1:
+      obj.hvac_n_plus_1 === undefined || obj.hvac_n_plus_1 === null
+        ? true
+        : obj.hvac_n_plus_1 === true || String(obj.hvac_n_plus_1).toUpperCase() === 'TRUE',
 
     ref_t_in_cool_c: strOrDefault(obj.ref_t_in_cool_c, defaults.ref_t_in_cool_c),
     ref_rh_in_cool_pct: strOrDefault(obj.ref_rh_in_cool_pct, defaults.ref_rh_in_cool_pct),

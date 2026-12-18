@@ -5,6 +5,7 @@ import {
   Download,
   FileSpreadsheet,
   Globe,
+  Info,
   Lock,
   Plus,
   Printer,
@@ -14,6 +15,9 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  AIR_HP_UNIT_RT_OPTIONS,
+  CHILLER_UNIT_RT_OPTIONS,
+  COOL_DIST_MODE_OPTIONS,
   CROP_PRESETS,
   CROP_PRESET_ORDER,
   DESIGN_CODE_OPTIONS,
@@ -31,6 +35,7 @@ import {
   parseImportedJson,
   sanitizeFileSlug,
   validateFormData,
+  type CoolDistMode,
   type CropPresetKey,
   type DesignCode,
   type Lang,
@@ -986,7 +991,158 @@ export default function App() {
             <p className="text-[13px] text-slate-600 mt-0.5">{t.sec6Desc}</p>
           </div>
 
+          <div className="rounded-md border border-[#b6d8e0] bg-[#eef6f8] px-3.5 py-2.5 mb-4 flex items-start gap-2 text-[12.5px] text-[#0b3a46]">
+            <Info className="w-4 h-4 text-[#0f4c5c] mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="font-medium leading-snug">{t.coolingAreaBasisBanner}</span>
+          </div>
+
           <div className="flex flex-col gap-3.5">
+            <FieldRow
+              fieldKey="cool_dist_mode"
+              lang={lang}
+              isMissing={validation.missingFields.has('cool_dist_mode')}
+              isDefaultActive={isDefaultActive('cool_dist_mode')}
+              printOptions={COOL_DIST_MODE_OPTIONS.map((o) => o.value)}
+              selectedValue={formData.cool_dist_mode}
+            >
+              <select
+                id="field-cool_dist_mode"
+                value={formData.cool_dist_mode}
+                onChange={(e) => updateField('cool_dist_mode', e.target.value as CoolDistMode)}
+                className={inputBaseClass('cool_dist_mode')}
+              >
+                {COOL_DIST_MODE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
+            {formData.cool_dist_mode === 'hybrid' &&
+              (() => {
+                const rawNum = Number(formData.cool_chiller_share_pct);
+                const chillerShareNum =
+                  formData.cool_chiller_share_pct.trim() !== '' && Number.isFinite(rawNum)
+                    ? Math.min(100, Math.max(0, rawNum))
+                    : 70;
+                const airTubeShareNum = Math.max(0, Math.round((100 - chillerShareNum) * 10) / 10);
+                return (
+                  <FieldRow
+                    fieldKey="cool_chiller_share_pct"
+                    lang={lang}
+                    isMissing={validation.missingFields.has('cool_chiller_share_pct')}
+                    isDefaultActive={isDefaultActive('cool_chiller_share_pct')}
+                  >
+                    <div className="flex flex-col gap-1.5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        aria-label={getFieldText('cool_chiller_share_pct', lang).label}
+                        value={chillerShareNum}
+                        onChange={(e) => updateField('cool_chiller_share_pct', e.target.value)}
+                        className="no-print w-full accent-[#0f4c5c] cursor-pointer"
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="field-cool_chiller_share_pct"
+                          type="number"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={formData.cool_chiller_share_pct}
+                          onChange={(e) => updateField('cool_chiller_share_pct', e.target.value)}
+                          placeholder={getFieldText('cool_chiller_share_pct', lang).placeholder}
+                          className={`${inputBaseClass('cool_chiller_share_pct')} !w-[78px] shrink-0 font-mono tabular-nums`}
+                        />
+                        <span className="text-[12px] font-semibold text-[#0f4c5c] whitespace-nowrap font-mono tabular-nums">
+                          {t.airTubeShareLabel(airTubeShareNum)}
+                        </span>
+                      </div>
+                    </div>
+                  </FieldRow>
+                );
+              })()}
+
+            {(formData.cool_dist_mode === 'fcu_chiller' ||
+              formData.cool_dist_mode === 'hybrid') && (
+              <FieldRow
+                fieldKey="chiller_unit_rt"
+                lang={lang}
+                isMissing={false}
+                isDefaultActive={isDefaultActive('chiller_unit_rt')}
+                printOptions={CHILLER_UNIT_RT_OPTIONS.map((o) => `${o.value} RT`)}
+                selectedValue={`${formData.chiller_unit_rt} RT`}
+              >
+                <select
+                  id="field-chiller_unit_rt"
+                  value={formData.chiller_unit_rt}
+                  onChange={(e) => updateField('chiller_unit_rt', e.target.value)}
+                  className={inputBaseClass('chiller_unit_rt')}
+                >
+                  {CHILLER_UNIT_RT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {lang === 'ko' ? opt.label_ko : opt.label_en}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+            )}
+
+            {(formData.cool_dist_mode === 'air_duct_hp' ||
+              formData.cool_dist_mode === 'hybrid') && (
+              <FieldRow
+                fieldKey="air_hp_unit_rt"
+                lang={lang}
+                isMissing={false}
+                isDefaultActive={isDefaultActive('air_hp_unit_rt')}
+                printOptions={AIR_HP_UNIT_RT_OPTIONS.map((o) => `${o.value} RT`)}
+                selectedValue={`${formData.air_hp_unit_rt} RT`}
+              >
+                <select
+                  id="field-air_hp_unit_rt"
+                  value={formData.air_hp_unit_rt}
+                  onChange={(e) => updateField('air_hp_unit_rt', e.target.value)}
+                  className={inputBaseClass('air_hp_unit_rt')}
+                >
+                  {AIR_HP_UNIT_RT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {lang === 'ko' ? opt.label_ko : opt.label_en}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+            )}
+
+            <FieldRow
+              fieldKey="hvac_n_plus_1"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={formData.hvac_n_plus_1 === true}
+            >
+              <label
+                htmlFor="field-hvac_n_plus_1"
+                className="no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] font-medium cursor-pointer"
+              >
+                <input
+                  id="field-hvac_n_plus_1"
+                  type="checkbox"
+                  checked={formData.hvac_n_plus_1}
+                  onChange={(e) => updateField('hvac_n_plus_1', e.target.checked)}
+                  className="w-4 h-4 accent-[#0f4c5c]"
+                />
+                <span>{formData.hvac_n_plus_1 ? t.hvacNPlus1True : t.hvacNPlus1False}</span>
+              </label>
+
+              <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                <span>{formData.hvac_n_plus_1 ? '☑ TRUE' : '☐ TRUE'}</span>
+                <span>/</span>
+                <span>{!formData.hvac_n_plus_1 ? '☑ FALSE' : '☐ FALSE'}</span>
+              </div>
+            </FieldRow>
+
             {renderNumberField('ref_t_in_cool_c')}
             {renderNumberField('ref_rh_in_cool_pct')}
             {renderNumberField('ref_t_target_cool_c')}

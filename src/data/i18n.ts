@@ -391,6 +391,56 @@ export const FIELD_SPECS = {
   },
 
   // 06. Module 3: HVAC, Heat Pump & Screen
+  cool_dist_mode: {
+    label_ko: '냉방·제습 분배 방식',
+    label_en: 'Cooling & Dehum Distribution Mode',
+    unit_ko: 'MODE',
+    unit_en: 'MODE',
+    guide_ko: '기본값: hybrid (칠러 수배관 FCU/AHU 또는 공기열 VRF 에어튜브 선택)',
+    guide_en: 'Default: hybrid (Chiller FCU/AHU, Air-Source VRF Air Tube, or Hybrid)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  cool_chiller_share_pct: {
+    label_ko: '칠러(FCU) 부하 분담률',
+    label_en: 'Chiller (FCU) Load Share',
+    unit_ko: '%',
+    unit_en: '%',
+    guide_ko: '기본값: 70% (하이브리드 병용 시 칠러 분담률; 나머지는 에어튜브 HP 분담)',
+    guide_en: 'Default: 70% (Hybrid chiller share; remainder allocated to Air-Tube HP)',
+    placeholder_ko: '70',
+    placeholder_en: '70',
+  },
+  chiller_unit_rt: {
+    label_ko: '히트펌프 칠러 단위 규격',
+    label_en: 'Heat Pump Chiller Unit Spec',
+    unit_ko: 'RT',
+    unit_en: 'RT',
+    guide_ko: '미국 LG전자 상용 인버터 스크롤/열회수형 칠러 라인업 기준 (기본값: 50 RT)',
+    guide_en: 'US LG commercial chiller lineup basis (Default: 50 RT)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  air_hp_unit_rt: {
+    label_ko: '공기열 히트펌프(VRF) 단위 규격',
+    label_en: 'Air-Source HP (VRF) Unit Spec',
+    unit_ko: 'RT',
+    unit_en: 'RT',
+    guide_ko: '미국 LG전자 Multi V i VRF 상용 라인업 기준 (기본값: 44 RT)',
+    guide_en: 'US LG Multi V i VRF commercial lineup basis (Default: 44 RT)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  hvac_n_plus_1: {
+    label_ko: 'N+1 이중화(예비기 1대) 반영 여부',
+    label_en: 'N+1 Redundancy (1 Standby Unit)',
+    unit_ko: 'BOOL',
+    unit_en: 'BOOL',
+    guide_ko: '기본값: TRUE (장비 1대 고장·정비 대비 N+1 예비기 포함)',
+    guide_en: 'Default: TRUE (Include 1 standby unit for N+1 equipment redundancy)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
   ref_t_in_cool_c: {
     label_ko: '실내 냉방 설계 온도',
     label_en: 'Indoor Cooling Design Temp',
@@ -692,6 +742,10 @@ export const UI_COPY: Record<
     hailFalse: string;
     waterRegTrue: string;
     waterRegFalse: string;
+    hvacNPlus1True: string;
+    hvacNPlus1False: string;
+    coolingAreaBasisBanner: string;
+    airTubeShareLabel: (pct: number) => string;
     respName: string;
     respOrg: string;
     respContact: string;
@@ -775,6 +829,11 @@ export const UI_COPY: Record<
     hailFalse: 'FALSE (일반 지역)',
     waterRegTrue: 'TRUE (지하수 취수 규제 구역 해당)',
     waterRegFalse: 'FALSE (일반 / 규제 없음)',
+    hvacNPlus1True: 'TRUE (N+1 예비기 1대 반영)',
+    hvacNPlus1False: 'FALSE (예비기 미반영 / N대 기준)',
+    coolingAreaBasisBanner:
+      '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적」을 기준으로 합니다.',
+    airTubeShareLabel: (pct) => `에어튜브(HP): ${pct}%`,
     respName: '작성자 성명 (Prepared By)',
     respOrg: '소속 회사 / 기관 (Organization)',
     respContact: '연락처 / 이메일 (Contact)',
@@ -857,6 +916,11 @@ export const UI_COPY: Record<
     hailFalse: 'FALSE (Standard Zone)',
     waterRegTrue: 'TRUE (Groundwater Regulated Zone)',
     waterRegFalse: 'FALSE (Standard / Unregulated)',
+    hvacNPlus1True: 'TRUE (Include N+1 Standby Unit)',
+    hvacNPlus1False: 'FALSE (N Units Only / No Standby)',
+    coolingAreaBasisBanner:
+      "Note: Cooling & dehumidification loads are calculated based on the 'Cultivation Area' (excluding packing/work areas and mechanical rooms).",
+    airTubeShareLabel: (pct) => `Air Tube (HP): ${pct}%`,
     respName: 'Prepared By (Name)',
     respOrg: 'Organization / Company',
     respContact: 'Contact (Email / Phone)',
