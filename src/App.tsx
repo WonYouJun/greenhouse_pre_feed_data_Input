@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  FileCode2,
   FileSpreadsheet,
   Globe,
   Lock,
@@ -35,7 +34,6 @@ import {
   type SoilTypeKey,
 } from './data/formSchema';
 import { FIELD_SPECS, UI_COPY, getFieldText } from './data/i18n';
-import { buildStandaloneHtml } from './utils/standaloneHtmlBuilder';
 
 type FieldKey = keyof typeof FIELD_SPECS;
 
@@ -127,6 +125,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<'json' | 'csv' | null>(null);
   const [isSendingJson, setIsSendingJson] = useState(false);
+  const [emailSuccessFilename, setEmailSuccessFilename] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -263,6 +262,9 @@ export default function App() {
 
       setIsSendingJson(true);
       try {
+        if (window.location.protocol === 'file:') {
+          throw new Error('Local file protocol cannot call /api/send-email');
+        }
         const res = await fetch('/api/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -275,6 +277,7 @@ export default function App() {
         const data = await res.json().catch(() => null);
         if (res.ok && data?.ok) {
           showToast(t.toastSavedAndEmailed);
+          setEmailSuccessFilename(filename);
         } else {
           showToast(t.toastSavedLocalEmailFailed);
         }
@@ -298,17 +301,6 @@ export default function App() {
       return;
     }
     void executeExport(type);
-  };
-
-  const handleDownloadStandaloneHtml = () => {
-    const slug = sanitizeFileSlug(formData.geo_site_name);
-    const filename =
-      formData.geo_site_name.trim() !== ''
-        ? `site_input_form_${slug}.html`
-        : 'greenhouse_prefeed_site_input_form.html';
-    const html = buildStandaloneHtml(formData, lang);
-    triggerDownload(filename, html, 'text/html;charset=utf-8');
-    showToast(t.toastSavedHtml(filename));
   };
 
   const handleJsonImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -404,17 +396,6 @@ export default function App() {
               {t.nav4}
             </a>
           </nav>
-
-          <div className="no-print flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={handleDownloadStandaloneHtml}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold bg-white text-[#0f4c5c] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <FileCode2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {t.downloadStandaloneBtn}
-            </button>
-          </div>
         </div>
       </header>
 
@@ -1126,6 +1107,37 @@ export default function App() {
                 className="px-4 py-2 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-xs font-semibold text-white cursor-pointer"
               >
                 {t.warnModalProceed}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Email Sent Confirmation Modal */}
+      {emailSuccessFilename && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="no-print fixed inset-0 bg-slate-900/45 flex items-center justify-center p-4 z-50"
+        >
+          <div className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-start gap-2.5 mb-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h3 className="text-[16px] font-bold text-slate-900">{t.emailModalTitle}</h3>
+                <p className="text-[14px] font-semibold text-emerald-700 mt-1">{t.emailModalMessage}</p>
+              </div>
+            </div>
+            <p className="text-[13px] text-slate-600 mt-2 mb-5 leading-relaxed">
+              {t.emailModalDetail(emailSuccessFilename)}
+            </p>
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setEmailSuccessFilename(null)}
+                className="px-4 py-2 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-xs font-semibold text-white cursor-pointer"
+              >
+                {t.emailModalClose}
               </button>
             </div>
           </div>

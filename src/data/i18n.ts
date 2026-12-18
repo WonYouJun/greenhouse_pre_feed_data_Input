@@ -645,7 +645,6 @@ export const UI_COPY: Record<
     nav2: string;
     nav3: string;
     nav4: string;
-    downloadStandaloneBtn: string;
     langToggleLabel: string;
     resetBtn: string;
     loadJsonBtn: string;
@@ -705,8 +704,11 @@ export const UI_COPY: Record<
     toastSavedAndEmailed: string;
     toastSavedLocalEmailFailed: string;
     savingAndSendingJson: string;
+    emailModalTitle: string;
+    emailModalMessage: string;
+    emailModalDetail: (filename: string) => string;
+    emailModalClose: string;
     toastSavedCsv: (name: string) => string;
-    toastSavedHtml: (name: string) => string;
     toastReset: string;
     warnModalTitle: string;
     warnModalDesc: string;
@@ -722,7 +724,6 @@ export const UI_COPY: Record<
     nav2: '03–04. 작물·골조',
     nav3: '05–07. MEP·설비',
     nav4: '08. 작성자·서명',
-    downloadStandaloneBtn: '단독 HTML 양식 다운로드 (.html)',
     langToggleLabel: 'English',
     resetBtn: '양식 초기화',
     loadJsonBtn: '기존 JSON 불러와서 수정',
@@ -781,11 +782,14 @@ export const UI_COPY: Record<
     toastLoaded: '기존 JSON 데이터를 성공적으로 불러왔습니다.',
     toastLoadError: 'JSON 파일을 읽을 수 없습니다. 유효한 양식 파일인지 확인해 주세요.',
     toastSavedJson: (name) => `회신용 JSON 저장 완료: ${name}`,
-    toastSavedAndEmailed: 'JSON 저장 및 이메일(youjwon@gmail.com) 자동 회신 완료',
+    toastSavedAndEmailed: '엔지니어에게 메일을 보냈습니다.',
     toastSavedLocalEmailFailed: '로컬 JSON 저장 완료 (이메일 자동 전송 실패 — 파일을 직접 회신해 주세요)',
     savingAndSendingJson: 'JSON 저장 및 이메일 회신 중...',
+    emailModalTitle: '메일 발송 완료',
+    emailModalMessage: '엔지니어에게 메일을 보냈습니다.',
+    emailModalDetail: (filename) => `로컬 PC에 "${filename}" 파일이 저장되었으며, 담당 엔지니어(youjwon@gmail.com) 앞으로 자동 회신 메일이 발송되었습니다.`,
+    emailModalClose: '확인',
     toastSavedCsv: (name) => `엑셀용 CSV 저장 완료: ${name}`,
-    toastSavedHtml: (name) => `단독 실행형 HTML 파일 저장 완료: ${name}`,
     toastReset: '모든 입력값이 초기 상태로 재설정되었습니다.',
     warnModalTitle: '미입력 또는 확인이 필요한 항목이 있습니다',
     warnModalDesc: '아래 항목이 비어 있거나 점검이 필요합니다. 그대로 파일을 저장하시겠습니까, 아니면 돌아가서 입력하시겠습니까?',
@@ -800,7 +804,6 @@ export const UI_COPY: Record<
     nav2: '03–04. Crops & Frame',
     nav3: '05–07. MEP Systems',
     nav4: '08. Sign-off',
-    downloadStandaloneBtn: 'Download Standalone Form (.html)',
     langToggleLabel: '한국어',
     resetBtn: 'Reset Form',
     loadJsonBtn: 'Load Existing JSON',
@@ -859,11 +862,14 @@ export const UI_COPY: Record<
     toastLoaded: 'Existing JSON data loaded successfully.',
     toastLoadError: 'Unable to parse JSON file. Please select a valid form JSON file.',
     toastSavedJson: (name) => `Saved JSON reply file: ${name}`,
-    toastSavedAndEmailed: 'JSON saved & automatically emailed to youjwon@gmail.com',
+    toastSavedAndEmailed: 'Email has been sent to the engineer.',
     toastSavedLocalEmailFailed: 'Local JSON saved (auto-email failed — please email the file manually)',
     savingAndSendingJson: 'Saving JSON & sending email...',
+    emailModalTitle: 'Email Sent Successfully',
+    emailModalMessage: 'Email has been sent to the engineer.',
+    emailModalDetail: (filename) => `The file "${filename}" has been saved locally and automatically emailed to the engineer (youjwon@gmail.com).`,
+    emailModalClose: 'OK',
     toastSavedCsv: (name) => `Saved CSV Excel file: ${name}`,
-    toastSavedHtml: (name) => `Saved standalone HTML form: ${name}`,
     toastReset: 'Form inputs have been reset.',
     warnModalTitle: 'Some required fields are empty or flagged',
     warnModalDesc: 'The items listed below are incomplete or require review. Would you like to review them first or save the draft file anyway?',
