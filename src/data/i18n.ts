@@ -669,16 +669,17 @@ export const UI_COPY: Record<
     sec8Desc: string;
     cropTableTitle: string;
     cropTableGuide: string;
-    cropNameCol: string;
-    cropRatioCol: string;
-    cropDensityCol: string;
-    cropWaterCol: string;
-    cropNightTempCol: string;
+    cropSelectLabel: string;
+    cropCustomNamePlaceholder: string;
+    cropAreaLabel: string;
+    cropDensityLabel: string;
+    cropWaterLabel: string;
+    cropNightTempLabel: string;
     cropAddBtn: string;
     cropRemoveBtn: string;
     cropSumLabel: string;
-    cropSumOk: string;
-    cropSumWarn: string;
+    cropOverrideBadge: string;
+    cropAreaSummaryNote: (ghArea: number, cropArea: number) => string;
     missingTag: string;
     defaultBadge: string;
     autoBadge: string;
@@ -735,7 +736,7 @@ export const UI_COPY: Record<
     sec2Title: '02. 기상 · 하중 · 지반 조건',
     sec2Desc: '부지 기상 극값, 설계 온습도·일사량, 적설·강우·풍속 기준 및 지반조사 결과를 입력합니다.',
     sec3Title: '03. 작물 조건 및 관수 / 야간 목표 (crop_mix)',
-    sec3Desc: '재배 작물별 면적 비율, 재식밀도, 관수 원단위 및 야간 목표온도를 입력합니다 (행 추가/삭제 가능).',
+    sec3Desc: '대표 작물 프리셋(7종) 선택 시 재식밀도·일일 관수·야간 목표온도가 자동 입력되며, 직접 수정하거나 작물 행을 추가·삭제할 수 있습니다.',
     sec4Title: '04. 모듈 ① 골조 · 하중 (Structure & Loads)',
     sec4Desc: '온실 기본 모듈 치수(스팬·간격·측고·지붕고), 거터 배치 및 구조 하중 기준을 입력합니다.',
     sec5Title: '05. 모듈 ② 급배수 · 우수 · 배관 (ref_* / mep_*)',
@@ -746,18 +747,20 @@ export const UI_COPY: Record<
     sec7Desc: '외피 면적(공란 시 자동), 열관류율, 틈새 환기, 보일러·축열조 및 비상발전기 기준을 입력합니다.',
     sec8Title: '08. 작성자 정보 및 확인 서명 (회신 / 오프라인 출력용)',
     sec8Desc: '회신 담당자 정보를 기입해 주세요. 인쇄/PDF 저장 시 하단 결재·서명란으로 출력됩니다.',
-    cropTableTitle: '작물 배합 및 환경 목표 입력표 (crop_mix)',
-    cropTableGuide: '예: Tomato / 100% / 2.5 주/m² / 2.2 L/주·일 / 17.0 ℃ (면적 비율 합계 100% 권장)',
-    cropNameCol: '작물명 (crop_name)',
-    cropRatioCol: '비율 (%, area_ratio_pct)',
-    cropDensityCol: '재식밀도 (주/m², plant_density)',
-    cropWaterCol: '관수 원단위 (L/주·일, water_unit_l_plant_day)',
-    cropNightTempCol: '야간 목표온도 (℃, target_night_temp_c)',
+    cropTableTitle: '작물 프리셋 및 재배 조건 입력 카드 (crop_mix)',
+    cropTableGuide: '대표 작물 선택 시 기준값(DEFAULT)이 자동 채워지며, 값을 수정하면 OVERRIDE로 전환됩니다.',
+    cropSelectLabel: '작물 프리셋 선택',
+    cropCustomNamePlaceholder: '작물명 입력 (예: 블루베리)',
+    cropAreaLabel: '재배면적 (m²)',
+    cropDensityLabel: '재식밀도 (주/m²)',
+    cropWaterLabel: '일일 관수 (L/주·일)',
+    cropNightTempLabel: '야간 목표온도 (℃)',
     cropAddBtn: '+ 작물 행 추가',
     cropRemoveBtn: '삭제',
-    cropSumLabel: '비율 합계',
-    cropSumOk: '100% 일치',
-    cropSumWarn: '100%와 차이 있음',
+    cropSumLabel: '총 재배면적 합계',
+    cropOverrideBadge: 'OVERRIDE',
+    cropAreaSummaryNote: (ghArea, cropArea) =>
+      `온실 바닥면적(${ghArea.toLocaleString()} m²) 대비 작물 합계 ${cropArea.toLocaleString()} m² (${((cropArea / ghArea) * 100).toFixed(1)}%)`,
     missingTag: '미입력 · 회신 전 확인 필요',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (공란 허용)',
@@ -815,7 +818,7 @@ export const UI_COPY: Record<
     sec2Title: '02. Meteorological, Load & Geotechnical Conditions',
     sec2Desc: 'Enter site climate extremes, summer/winter design conditions, solar peak, wind/snow/rain loads, and soil type.',
     sec3Title: '03. Crop Parameters, Irrigation & Night Targets (crop_mix)',
-    sec3Desc: 'Enter area ratio, plant density, irrigation unit demand, and target night temperature per crop.',
+    sec3Desc: 'Select a crop preset (7 crops + Custom) to auto-fill baseline values, or override any parameter and add/remove crop cards.',
     sec4Title: '04. Module 1: Structure & Loads',
     sec4Desc: 'Specify baseline module geometry (span, bay spacing, eave/ridge heights), gutter layout, and structural loads.',
     sec5Title: '05. Module 2: Plumbing, Rainwater & Piping (ref_* / mep_*)',
@@ -826,18 +829,20 @@ export const UI_COPY: Record<
     sec7Desc: 'Specify envelope area (blank = auto), U-value, infiltration ACH, boiler/buffer tank, and backup generator parameters.',
     sec8Title: '08. Respondent Information & Sign-off (Reply / Print)',
     sec8Desc: 'Provide preparer details. Rendered as an official A4 sign-off block when printed or saved as PDF.',
-    cropTableTitle: 'Crop Mix & Cultivation Targets (crop_mix)',
-    cropTableGuide: 'e.g. Tomato / 100% / 2.5 plants/m² / 2.2 L/plant·day / 17.0 ℃ (100% ratio sum recommended)',
-    cropNameCol: 'Crop Name (crop_name)',
-    cropRatioCol: 'Area Ratio (%, area_ratio_pct)',
-    cropDensityCol: 'Density (plants/m², plant_density)',
-    cropWaterCol: 'Water Unit (L/plant·day, water_unit_l_plant_day)',
-    cropNightTempCol: 'Night Target (℃, target_night_temp_c)',
+    cropTableTitle: 'Crop Preset & Cultivation Cards (crop_mix)',
+    cropTableGuide: 'Selecting a crop preset fills DEFAULT parameters; editing values switches the badge to OVERRIDE.',
+    cropSelectLabel: 'Crop Preset',
+    cropCustomNamePlaceholder: 'Enter crop name (e.g. Blueberry)',
+    cropAreaLabel: 'Cultivation Area (m²)',
+    cropDensityLabel: 'Plant Density (plants/m²)',
+    cropWaterLabel: 'Daily Water (L/plant·day)',
+    cropNightTempLabel: 'Night Target Temp (℃)',
     cropAddBtn: '+ Add Crop Row',
     cropRemoveBtn: 'Remove',
-    cropSumLabel: 'Total Ratio',
-    cropSumOk: 'Equals 100%',
-    cropSumWarn: 'Not 100%',
+    cropSumLabel: 'Total Cultivation Area',
+    cropOverrideBadge: 'OVERRIDE',
+    cropAreaSummaryNote: (ghArea, cropArea) =>
+      `${((cropArea / ghArea) * 100).toFixed(1)}% of Greenhouse Floor Area (${ghArea.toLocaleString()} m²)`,
     missingTag: 'Required before submission',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (Optional)',

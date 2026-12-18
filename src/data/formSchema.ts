@@ -36,13 +36,214 @@ export type SoilTypeKey =
   | 'rock_gravel'
   | 'soft_clay';
 
+export type CropPresetKey =
+  | 'strawberry'
+  | 'tomato'
+  | 'cherry_tomato'
+  | 'paprika'
+  | 'cucumber'
+  | 'melon'
+  | 'lettuce'
+  | 'custom';
+
+export interface CropPresetSpec {
+  key: CropPresetKey;
+  label: string;
+  label_en: string;
+  density: string;
+  water_l_plant: string;
+  target_temp_heat_c: string;
+}
+
+export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
+  strawberry: {
+    key: 'strawberry',
+    label: '딸기 (Strawberry)',
+    label_en: 'Strawberry (딸기)',
+    density: '10.0',
+    water_l_plant: '0.55',
+    target_temp_heat_c: '10.0',
+  },
+  tomato: {
+    key: 'tomato',
+    label: '토마토 (Tomato, 완숙)',
+    label_en: 'Tomato, Beefsteak (토마토)',
+    density: '2.67',
+    water_l_plant: '2.50',
+    target_temp_heat_c: '14.0',
+  },
+  cherry_tomato: {
+    key: 'cherry_tomato',
+    label: '방울토마토 (Cherry Tomato)',
+    label_en: 'Cherry Tomato (방울토마토)',
+    density: '3.0',
+    water_l_plant: '2.20',
+    target_temp_heat_c: '14.0',
+  },
+  paprika: {
+    key: 'paprika',
+    label: '파프리카 (Paprika / Sweet Pepper)',
+    label_en: 'Paprika / Sweet Pepper (파프리카)',
+    density: '3.2',
+    water_l_plant: '2.80',
+    target_temp_heat_c: '16.0',
+  },
+  cucumber: {
+    key: 'cucumber',
+    label: '오이 (Cucumber)',
+    label_en: 'Cucumber (오이)',
+    density: '2.2',
+    water_l_plant: '3.00',
+    target_temp_heat_c: '16.0',
+  },
+  melon: {
+    key: 'melon',
+    label: '멜론 (Melon)',
+    label_en: 'Melon (멜론)',
+    density: '2.5',
+    water_l_plant: '2.50',
+    target_temp_heat_c: '17.0',
+  },
+  lettuce: {
+    key: 'lettuce',
+    label: '엽채류/상추 (Lettuce, 수경)',
+    label_en: 'Lettuce, Hydroponic (엽채류/상추)',
+    density: '22.0',
+    water_l_plant: '0.25',
+    target_temp_heat_c: '12.0',
+  },
+  custom: {
+    key: 'custom',
+    label: '직접 입력 (Custom)',
+    label_en: 'Custom Crop (직접 입력)',
+    density: '2.5',
+    water_l_plant: '1.50',
+    target_temp_heat_c: '12.0',
+  },
+};
+
+export const CROP_PRESET_ORDER: CropPresetKey[] = [
+  'strawberry',
+  'tomato',
+  'cherry_tomato',
+  'paprika',
+  'cucumber',
+  'melon',
+  'lettuce',
+  'custom',
+];
+
 export interface CropMixItem {
   id: string;
+  preset_key: CropPresetKey;
   crop_name: string;
-  area_ratio_pct: string;
+  area_m2: string;
   plant_density: string;
   water_unit_l_plant_day: string;
   target_night_temp_c: string;
+}
+
+export function createCropFromPreset(
+  presetKey: CropPresetKey,
+  areaM2: string,
+  id?: string
+): CropMixItem {
+  const preset = CROP_PRESETS[presetKey] || CROP_PRESETS.custom;
+  return {
+    id: id || `crop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    preset_key: preset.key,
+    crop_name: preset.key === 'custom' ? '' : preset.label,
+    area_m2: areaM2,
+    plant_density: preset.density,
+    water_unit_l_plant_day: preset.water_l_plant,
+    target_night_temp_c: preset.target_temp_heat_c,
+  };
+}
+
+export const DEFAULT_CROPS: Array<{
+  preset_key: CropPresetKey;
+  area_m2: string;
+  density: string;
+  water_l_plant: string;
+  target_temp_heat_c: string;
+}> = [
+  {
+    preset_key: 'strawberry',
+    area_m2: '35000',
+    density: '10.0',
+    water_l_plant: '0.55',
+    target_temp_heat_c: '10.0',
+  },
+  {
+    preset_key: 'tomato',
+    area_m2: '15000',
+    density: '2.67',
+    water_l_plant: '2.50',
+    target_temp_heat_c: '14.0',
+  },
+];
+
+export function createDefaultCrops(): CropMixItem[] {
+  return DEFAULT_CROPS.map((item, idx) => ({
+    id: `crop-default-${idx + 1}`,
+    preset_key: item.preset_key,
+    crop_name: CROP_PRESETS[item.preset_key].label,
+    area_m2: item.area_m2,
+    plant_density: item.density,
+    water_unit_l_plant_day: item.water_l_plant,
+    target_night_temp_c: item.target_temp_heat_c,
+  }));
+}
+
+export function inferCropPresetKey(name: unknown): CropPresetKey {
+  const normalized = String(name ?? '').trim().toLowerCase();
+  if (!normalized) return 'custom';
+  if (normalized.includes('방울토마토') || normalized.includes('cherry')) {
+    return 'cherry_tomato';
+  }
+  if (normalized.includes('딸기') || normalized.includes('strawberry')) {
+    return 'strawberry';
+  }
+  if (normalized.includes('토마토') || normalized.includes('tomato')) {
+    return 'tomato';
+  }
+  if (
+    normalized.includes('파프리카') ||
+    normalized.includes('paprika') ||
+    normalized.includes('sweet pepper')
+  ) {
+    return 'paprika';
+  }
+  if (normalized.includes('오이') || normalized.includes('cucumber')) {
+    return 'cucumber';
+  }
+  if (normalized.includes('멜론') || normalized.includes('melon')) {
+    return 'melon';
+  }
+  if (
+    normalized.includes('상추') ||
+    normalized.includes('엽채') ||
+    normalized.includes('lettuce')
+  ) {
+    return 'lettuce';
+  }
+  return 'custom';
+}
+
+export function isCropPresetDefault(row: CropMixItem): boolean {
+  if (row.preset_key === 'custom') return false;
+  const preset = CROP_PRESETS[row.preset_key];
+  if (!preset) return false;
+  const eqNum = (a: string, b: string) => {
+    const na = parseFloat(String(a ?? '').trim());
+    const nb = parseFloat(b);
+    return Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 1e-6;
+  };
+  return (
+    eqNum(row.plant_density, preset.density) &&
+    eqNum(row.water_unit_l_plant_day, preset.water_l_plant) &&
+    eqNum(row.target_night_temp_c, preset.target_temp_heat_c)
+  );
 }
 
 export interface SiteFormData {
@@ -709,16 +910,7 @@ export function createDefaultFormData(): SiteFormData {
     max_solar_wm2: '',
     design_winter_min_temp_c: '',
 
-    crop_mix: [
-      {
-        id: 'crop-1',
-        crop_name: '',
-        area_ratio_pct: '',
-        plant_density: '',
-        water_unit_l_plant_day: '',
-        target_night_temp_c: '',
-      },
-    ],
+    crop_mix: createDefaultCrops(),
 
     arch_span_m: '',
     arch_section_m: '',
@@ -783,7 +975,7 @@ export interface ValidationIssue {
 export function validateFormData(data: SiteFormData): {
   missingFields: Set<string>;
   issues: ValidationIssue[];
-  cropTotalPct: number;
+  cropTotalAreaM2: number;
 } {
   const missingFields = new Set<string>();
   const issues: ValidationIssue[] = [];
@@ -911,7 +1103,7 @@ export function validateFormData(data: SiteFormData): {
   }
 
   // Crop Mix validation (Sec 03)
-  let cropTotalPct = 0;
+  let cropTotalAreaM2 = 0;
   let hasEmptyCropRow = false;
   if (data.crop_mix.length === 0) {
     missingFields.add('crop_mix');
@@ -924,25 +1116,32 @@ export function validateFormData(data: SiteFormData): {
     });
   } else {
     data.crop_mix.forEach((row) => {
-      const pct = parseFloat(row.area_ratio_pct);
+      const effectiveName =
+        row.preset_key === 'custom'
+          ? row.crop_name.trim()
+          : CROP_PRESETS[row.preset_key]?.label || row.crop_name.trim();
+      const area = parseFloat(row.area_m2);
       const dens = parseFloat(row.plant_density);
       const water = parseFloat(row.water_unit_l_plant_day);
       const tNight = parseFloat(row.target_night_temp_c);
       if (
-        !row.crop_name.trim() ||
-        !row.area_ratio_pct.trim() ||
-        Number.isNaN(pct) ||
+        !effectiveName ||
+        !row.area_m2.trim() ||
+        Number.isNaN(area) ||
+        area < 0 ||
         !row.plant_density.trim() ||
         Number.isNaN(dens) ||
+        dens < 0 ||
         !row.water_unit_l_plant_day.trim() ||
         Number.isNaN(water) ||
+        water < 0 ||
         !row.target_night_temp_c.trim() ||
         Number.isNaN(tNight)
       ) {
         hasEmptyCropRow = true;
       }
-      if (!Number.isNaN(pct)) {
-        cropTotalPct += pct;
+      if (!Number.isNaN(area) && area >= 0) {
+        cropTotalAreaM2 += area;
       }
     });
     if (hasEmptyCropRow) {
@@ -950,22 +1149,22 @@ export function validateFormData(data: SiteFormData): {
       issues.push({
         field: 'crop_mix',
         section: 3,
-        message_ko: 'crop_mix 행의 작물명·비율·재식밀도·관수원단위·야간목표온도를 모두 입력해 주세요.',
-        message_en: 'Complete crop name, area ratio, plant density, water unit, and target night temp for all crop_mix rows.',
+        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·일일관수·야간목표온도를 모두 올바르게 입력해 주세요.',
+        message_en: 'Complete crop name, area (m²), plant density, water unit, and target night temp for all crop_mix rows.',
         severity: 'missing',
       });
-    } else if (Math.abs(cropTotalPct - 100) > 0.01) {
+    } else if (cropTotalAreaM2 <= 0) {
       issues.push({
         field: 'crop_mix',
         section: 3,
-        message_ko: `작물 재배면적 비율 합계가 현재 ${cropTotalPct.toFixed(1)}%입니다 (100% 권장).`,
-        message_en: `Crop area ratio sum is ${cropTotalPct.toFixed(1)}% (100% expected).`,
+        message_ko: '작물 재배면적 합계는 0 m²보다 커야 합니다.',
+        message_en: 'Total crop cultivation area must be greater than 0 m².',
         severity: 'logic',
       });
     }
   }
 
-  return { missingFields, issues, cropTotalPct };
+  return { missingFields, issues, cropTotalAreaM2 };
 }
 
 export function sanitizeFileSlug(name: string): string {
@@ -1015,22 +1214,45 @@ export function buildExportPayload(data: SiteFormData) {
     max_solar_wm2: toNumOrNull(data.max_solar_wm2),
     design_winter_min_temp_c: toNumOrNull(data.design_winter_min_temp_c),
     // 03
-    crop_mix: data.crop_mix
-      .filter(
+    crop_mix: (() => {
+      const activeCrops = data.crop_mix.filter(
         (c) =>
           c.crop_name.trim() !== '' ||
-          c.area_ratio_pct.trim() !== '' ||
+          c.area_m2.trim() !== '' ||
           c.plant_density.trim() !== '' ||
           c.water_unit_l_plant_day.trim() !== '' ||
           c.target_night_temp_c.trim() !== ''
-      )
-      .map((c) => ({
-        crop_name: c.crop_name.trim(),
-        area_ratio_pct: toNumOrNull(c.area_ratio_pct),
-        plant_density: toNumOrNull(c.plant_density),
-        water_unit_l_plant_day: toNumOrNull(c.water_unit_l_plant_day),
-        target_night_temp_c: toNumOrNull(c.target_night_temp_c),
-      })),
+      );
+      const totalArea = activeCrops.reduce((sum, c) => {
+        const a = toNumOrNull(c.area_m2);
+        return sum + (a !== null && a > 0 ? a : 0);
+      }, 0);
+      return activeCrops.map((c) => {
+        const resolvedName =
+          c.preset_key === 'custom'
+            ? c.crop_name.trim()
+            : CROP_PRESETS[c.preset_key]?.label || c.crop_name.trim();
+        const areaNum = toNumOrNull(c.area_m2);
+        const ratioPct =
+          totalArea > 0 && areaNum !== null
+            ? Math.round((areaNum / totalArea) * 1000) / 10
+            : null;
+        return {
+          preset_key: c.preset_key,
+          name: resolvedName,
+          crop_name: resolvedName,
+          area_m2: areaNum,
+          area_ratio_pct: ratioPct,
+          density: toNumOrNull(c.plant_density),
+          plant_density: toNumOrNull(c.plant_density),
+          water_l_plant: toNumOrNull(c.water_unit_l_plant_day),
+          water_unit_l_plant_day: toNumOrNull(c.water_unit_l_plant_day),
+          target_temp_heat_c: toNumOrNull(c.target_night_temp_c),
+          target_night_temp_c: toNumOrNull(c.target_night_temp_c),
+          is_default_preset: isCropPresetDefault(c),
+        };
+      });
+    })(),
     // 04
     arch_span_m: toNumOrNull(data.arch_span_m),
     arch_section_m: toNumOrNull(data.arch_section_m),
@@ -1122,10 +1344,25 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
   ];
 
   // 03 Crop Mix
+  const totalCropAreaCsv = data.crop_mix.reduce((sum, c) => {
+    const a = Number(c.area_m2);
+    return sum + (Number.isFinite(a) && a > 0 ? a : 0);
+  }, 0);
   data.crop_mix.forEach((c, idx) => {
-    if (c.crop_name.trim() || c.area_ratio_pct.trim()) {
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].crop_name`, `Crop ${idx + 1} Name`, c.crop_name.trim(), '-']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].area_ratio_pct`, `Crop ${idx + 1} Area Ratio`, c.area_ratio_pct.trim(), '%']);
+    const resolvedName =
+      c.preset_key === 'custom'
+        ? c.crop_name.trim()
+        : CROP_PRESETS[c.preset_key]?.label || c.crop_name.trim();
+    if (resolvedName || c.area_m2.trim()) {
+      const aNum = Number(c.area_m2);
+      const pctStr =
+        totalCropAreaCsv > 0 && Number.isFinite(aNum)
+          ? ((aNum / totalCropAreaCsv) * 100).toFixed(1)
+          : '';
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].preset_key`, `Crop ${idx + 1} Preset Key`, c.preset_key, '-']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].crop_name`, `Crop ${idx + 1} Name`, resolvedName, '-']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].area_m2`, `Crop ${idx + 1} Area`, c.area_m2.trim(), 'm2']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].area_ratio_pct`, `Crop ${idx + 1} Area Ratio`, pctStr, '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].plant_density`, `Crop ${idx + 1} Plant Density`, c.plant_density.trim(), 'plants/m2']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_unit_l_plant_day`, `Crop ${idx + 1} Water Unit`, c.water_unit_l_plant_day.trim(), 'L/plant*day']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp`, c.target_night_temp_c.trim(), 'degC']);
@@ -1222,17 +1459,55 @@ export function parseImportedJson(raw: unknown): SiteFormData {
   const presetRaw = str(obj.region_preset);
   const soilRaw = str(obj.geo_soil_type);
 
+  const validCropPresets = new Set<string>(CROP_PRESET_ORDER);
+  const wSite = str(obj.W_site);
+  const lSite = str(obj.L_site);
+  let ghArea = str(obj.gh_area_m2);
+  if (!ghArea && wSite && lSite) {
+    const areaNum = Number(wSite) * Number(lSite);
+    if (Number.isFinite(areaNum) && areaNum > 0) ghArea = String(areaNum);
+  }
+
   let cropMix: CropMixItem[] = [];
   if (Array.isArray(obj.crop_mix)) {
     cropMix = obj.crop_mix.map((item, idx) => {
       const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      const rawName = str(rec.name ?? rec.crop_name);
+      const rawPresetKey = str(rec.preset_key);
+      const presetKey: CropPresetKey = validCropPresets.has(rawPresetKey)
+        ? (rawPresetKey as CropPresetKey)
+        : inferCropPresetKey(rawName);
+      const preset = CROP_PRESETS[presetKey];
+
+      let areaM2 = str(rec.area_m2);
+      if (!areaM2 && rec.area_ratio_pct !== undefined && rec.area_ratio_pct !== null) {
+        const pctNum = Number(rec.area_ratio_pct);
+        const ghNum = Number(ghArea);
+        if (Number.isFinite(pctNum) && Number.isFinite(ghNum) && ghNum > 0) {
+          areaM2 = String(Math.round((pctNum / 100) * ghNum));
+        } else {
+          areaM2 = str(rec.area_ratio_pct);
+        }
+      }
+
+      const density = strOrDefault(rec.density ?? rec.plant_density, preset.density);
+      const water = strOrDefault(
+        rec.water_l_plant ?? rec.water_unit_l_plant_day,
+        preset.water_l_plant
+      );
+      const targetTemp = strOrDefault(
+        rec.target_temp_heat_c ?? rec.target_night_temp_c,
+        preset.target_temp_heat_c
+      );
+
       return {
         id: `crop-import-${Date.now()}-${idx}`,
-        crop_name: str(rec.crop_name),
-        area_ratio_pct: str(rec.area_ratio_pct),
-        plant_density: str(rec.plant_density),
-        water_unit_l_plant_day: str(rec.water_unit_l_plant_day),
-        target_night_temp_c: str(rec.target_night_temp_c),
+        preset_key: presetKey,
+        crop_name: presetKey === 'custom' ? rawName : preset.label,
+        area_m2: areaM2,
+        plant_density: density,
+        water_unit_l_plant_day: water,
+        target_night_temp_c: targetTemp,
       };
     });
   }
@@ -1243,14 +1518,6 @@ export function parseImportedJson(raw: unknown): SiteFormData {
   const resp = (obj.respondent && typeof obj.respondent === 'object'
     ? obj.respondent
     : {}) as Record<string, unknown>;
-
-  const wSite = str(obj.W_site);
-  const lSite = str(obj.L_site);
-  let ghArea = str(obj.gh_area_m2);
-  if (!ghArea && wSite && lSite) {
-    const areaNum = Number(wSite) * Number(lSite);
-    if (Number.isFinite(areaNum) && areaNum > 0) ghArea = String(areaNum);
-  }
 
   return {
     geo_site_name: str(obj.geo_site_name),

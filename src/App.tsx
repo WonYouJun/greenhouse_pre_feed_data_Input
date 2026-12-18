@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,6 +14,8 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  CROP_PRESETS,
+  CROP_PRESET_ORDER,
   DESIGN_CODE_OPTIONS,
   FIELD_DEFAULTS,
   GUTTER_ORTHOGONAL_OPTIONS,
@@ -21,12 +23,15 @@ import {
   SOIL_TYPE_OPTIONS,
   buildCsvContent,
   buildExportPayload,
+  createCropFromPreset,
   createDefaultFormData,
   getFilteredPresetGroups,
   getFilteredPresets,
+  isCropPresetDefault,
   parseImportedJson,
   sanitizeFileSlug,
   validateFormData,
+  type CropPresetKey,
   type DesignCode,
   type Lang,
   type RegionPresetKey,
@@ -119,15 +124,39 @@ function FieldRow({
   );
 }
 
+const STORAGE_KEY = 'greenhouse_prefeed_site_input_v2';
+
+function loadInitialFormData(): SiteFormData {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parseImportedJson(parsed);
+    }
+  } catch {
+    // Fallback cleanly to defaults
+  }
+  return createDefaultFormData();
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>('ko');
-  const [formData, setFormData] = useState<SiteFormData>(() => createDefaultFormData());
+  const [formData, setFormData] = useState<SiteFormData>(loadInitialFormData);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<'json' | 'csv' | null>(null);
   const [isSendingJson, setIsSendingJson] = useState(false);
   const [emailSuccessFilename, setEmailSuccessFilename] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const customCropInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+    } catch {
+      // Ignore storage quota / private mode failures
+    }
+  }, [formData]);
 
   const t = UI_COPY[lang];
 
@@ -200,17 +229,7 @@ export default function App() {
   const handleAddCrop = () => {
     setFormData((prev) => ({
       ...prev,
-      crop_mix: [
-        ...prev.crop_mix,
-        {
-          id: `crop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          crop_name: '',
-          area_ratio_pct: '',
-          plant_density: '',
-          water_unit_l_plant_day: '',
-          target_night_temp_c: '',
-        },
-      ],
+      crop_mix: [...prev.crop_mix, createCropFromPreset('paprika', '10000')],
     }));
   };
 
@@ -224,11 +243,40 @@ export default function App() {
     });
   };
 
+  const handleCropPresetChange = (id: string, presetKey: CropPresetKey) => {
+    const preset = CROP_PRESETS[presetKey] || CROP_PRESETS.custom;
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: prev.crop_mix.map((row) => {
+        if (row.id !== id) return row;
+        return {
+          ...row,
+          preset_key: presetKey,
+          crop_name:
+            presetKey === 'custom'
+              ? row.preset_key === 'custom'
+                ? row.crop_name
+                : ''
+              : preset.label,
+          plant_density: preset.density,
+          water_unit_l_plant_day: preset.water_l_plant,
+          target_night_temp_c: preset.target_temp_heat_c,
+        };
+      }),
+    }));
+
+    if (presetKey === 'custom') {
+      window.requestAnimationFrame(() => {
+        customCropInputRefs.current[id]?.focus();
+      });
+    }
+  };
+
   const handleCropChange = (
     id: string,
     field:
       | 'crop_name'
-      | 'area_ratio_pct'
+      | 'area_m2'
       | 'plant_density'
       | 'water_unit_l_plant_day'
       | 'target_night_temp_c',
@@ -322,7 +370,13 @@ export default function App() {
   };
 
   const handleReset = () => {
-    setFormData(createDefaultFormData());
+    const fresh = createDefaultFormData();
+    setFormData(fresh);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore storage failures
+    }
     showToast(t.toastReset);
   };
 
@@ -680,141 +734,178 @@ export default function App() {
             <p className="text-[13px] text-slate-600 mt-0.5">{t.sec3Desc}</p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-            <div>
-              <h3 className="text-[14px] font-bold text-slate-900">{t.cropTableTitle}</h3>
-              <p className="text-[12.5px] text-slate-600">{t.cropTableGuide}</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddCrop}
-              className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              {t.cropAddBtn.replace(/^\+\s*/, '')}
-            </button>
+          <div className="mb-3.5">
+            <h3 className="text-[14px] font-bold text-slate-900">{t.cropTableTitle}</h3>
+            <p className="text-[12.5px] text-slate-600">{t.cropTableGuide}</p>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="print-table w-full border-collapse min-w-[780px]">
-              <thead>
-                <tr className="bg-slate-50 border-y border-slate-200">
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-10">#</th>
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2">
-                    {t.cropNameCol}
-                  </th>
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-36">
-                    {t.cropRatioCol}
-                  </th>
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-40">
-                    {t.cropDensityCol}
-                  </th>
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-48">
-                    {t.cropWaterCol}
-                  </th>
-                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-44">
-                    {t.cropNightTempCol}
-                  </th>
-                  <th className="no-print text-right text-xs font-semibold text-slate-600 px-2.5 py-2 w-20" />
-                </tr>
-              </thead>
-              <tbody>
-                {formData.crop_mix.map((row, idx) => (
-                  <tr key={row.id} className="border-b border-slate-100">
-                    <td className="px-2.5 py-2 font-mono text-xs text-slate-500 tabular-nums">
-                      {idx + 1}
-                    </td>
-                    <td className="px-2.5 py-2">
-                      <input
-                        type="text"
-                        value={row.crop_name}
-                        onChange={(e) => handleCropChange(row.id, 'crop_name', e.target.value)}
-                        placeholder={lang === 'ko' ? '예: Tomato' : 'e.g. Tomato'}
-                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white text-[13px] focus:outline-none focus:border-[#0f4c5c]"
-                      />
-                    </td>
-                    <td className="px-2.5 py-2">
-                      <input
-                        type="number"
-                        step="any"
-                        value={row.area_ratio_pct}
+          <div className="flex flex-col gap-3.5">
+            {formData.crop_mix.map((row, idx) => {
+              const isDefault = isCropPresetDefault(row);
+              return (
+                <div key={row.id} className="crop-card">
+                  <div className="crop-card-top">
+                    <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+                      <span className="font-mono text-xs font-bold text-[#0f4c5c] bg-white border border-slate-200 rounded px-2 py-1 tabular-nums">
+                        #{idx + 1}
+                      </span>
+
+                      <select
+                        aria-label={`${t.cropSelectLabel} #${idx + 1}`}
+                        value={row.preset_key}
                         onChange={(e) =>
-                          handleCropChange(row.id, 'area_ratio_pct', e.target.value)
+                          handleCropPresetChange(row.id, e.target.value as CropPresetKey)
                         }
-                        placeholder="100"
-                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
-                      />
-                    </td>
-                    <td className="px-2.5 py-2">
+                        className="print-input h-[38px] px-2.5 rounded-md border border-slate-300 bg-white text-[13.5px] font-semibold text-slate-900 min-w-[240px] max-w-[320px] focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      >
+                        {CROP_PRESET_ORDER.map((presetKey) => {
+                          const preset = CROP_PRESETS[presetKey];
+                          return (
+                            <option key={preset.key} value={preset.key}>
+                              {lang === 'ko' ? preset.label : preset.label_en}
+                            </option>
+                          );
+                        })}
+                      </select>
+
+                      {row.preset_key === 'custom' && (
+                        <input
+                          ref={(el) => {
+                            customCropInputRefs.current[row.id] = el;
+                          }}
+                          type="text"
+                          value={row.crop_name}
+                          onChange={(e) => handleCropChange(row.id, 'crop_name', e.target.value)}
+                          placeholder={t.cropCustomNamePlaceholder}
+                          className={`print-input h-[38px] px-2.5 rounded-md border text-[13.5px] bg-white min-w-[200px] flex-1 max-w-[280px] focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c] ${
+                            !row.crop_name.trim()
+                              ? 'border-amber-500 bg-amber-50/40'
+                              : 'border-slate-300'
+                          }`}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`no-print font-mono text-[10.5px] font-bold px-2 py-1 rounded-[4px] border leading-none ${
+                          isDefault
+                            ? 'border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c]'
+                            : 'border-amber-400 bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {isDefault ? t.defaultBadge : t.cropOverrideBadge}
+                      </span>
+
+                      <button
+                        type="button"
+                        disabled={formData.crop_mix.length <= 1}
+                        onClick={() => handleRemoveCrop(row.id)}
+                        className="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t.cropRemoveBtn}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="crop-card-grid">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropAreaLabel}
+                      </label>
                       <input
                         type="number"
-                        step="any"
+                        step="100"
+                        min="0"
+                        value={row.area_m2}
+                        onChange={(e) => handleCropChange(row.id, 'area_m2', e.target.value)}
+                        placeholder="10000"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropDensityLabel}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
                         value={row.plant_density}
                         onChange={(e) =>
                           handleCropChange(row.id, 'plant_density', e.target.value)
                         }
                         placeholder="2.5"
-                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
-                    </td>
-                    <td className="px-2.5 py-2">
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropWaterLabel}
+                      </label>
                       <input
                         type="number"
-                        step="any"
+                        step="0.05"
+                        min="0"
                         value={row.water_unit_l_plant_day}
                         onChange={(e) =>
                           handleCropChange(row.id, 'water_unit_l_plant_day', e.target.value)
                         }
-                        placeholder="2.2"
-                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                        placeholder="1.50"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
-                    </td>
-                    <td className="px-2.5 py-2">
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropNightTempLabel}
+                      </label>
                       <input
                         type="number"
-                        step="any"
+                        step="0.5"
                         value={row.target_night_temp_c}
                         onChange={(e) =>
                           handleCropChange(row.id, 'target_night_temp_c', e.target.value)
                         }
-                        placeholder="17.0"
-                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                        placeholder="12.0"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
-                    </td>
-                    <td className="no-print px-2.5 py-2 text-right">
-                      <button
-                        type="button"
-                        disabled={formData.crop_mix.length <= 1}
-                        onClick={() => handleRemoveCrop(row.id)}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        {t.cropRemoveBtn}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between text-[13px]">
-            <span className="font-mono font-semibold text-slate-800 tabular-nums">
-              {t.cropSumLabel}: {validation.cropTotalPct.toFixed(1)}%
-            </span>
-            <span
-              className={`no-print font-semibold text-xs ${
-                !validation.missingFields.has('crop_mix') &&
-                Math.abs(validation.cropTotalPct - 100) <= 0.01
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
-              }`}
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleAddCrop}
+              className="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit transition-colors"
             >
-              {!validation.missingFields.has('crop_mix') &&
-              Math.abs(validation.cropTotalPct - 100) <= 0.01
-                ? t.cropSumOk
-                : t.cropSumWarn}
-            </span>
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              {t.cropAddBtn.replace(/^\+\s*/, '')}
+            </button>
+
+            <div className="flex flex-wrap items-center gap-3 text-[13px]">
+              <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                {t.cropSumLabel}: {validation.cropTotalAreaM2.toLocaleString()} m²
+              </span>
+              {(() => {
+                const ghAreaNum = parseFloat(formData.gh_area_m2);
+                if (Number.isFinite(ghAreaNum) && ghAreaNum > 0) {
+                  return (
+                    <span className="text-xs text-slate-600">
+                      ({t.cropAreaSummaryNote(ghAreaNum, validation.cropTotalAreaM2)})
+                    </span>
+                  );
+                }
+                return null;
+              })()}
+            </div>
           </div>
         </section>
 
