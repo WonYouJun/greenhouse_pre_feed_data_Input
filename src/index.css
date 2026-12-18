@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.print-only,
+.print-flex {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm 13mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-flex {
+    display: flex !important;
+  }
+
+  .print-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-header {
+    background: #ffffff !important;
+    color: #0f4c5c !important;
+    border-bottom: 2px solid #0f4c5c !important;
+    padding: 0 0 6px 0 !important;
+  }
+
+  .print-section {
+    border: 1px solid #94a3b8 !important;
+    border-radius: 0 !important;
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-section-head {
+    padding-bottom: 5px !important;
+    margin-bottom: 8px !important;
+    border-bottom: 1px solid #94a3b8 !important;
+  }
+
+  .print-field-row {
+    grid-template-columns: 175px 175px 52px 1fr !important;
+    gap: 8px !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 0 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    align-items: center !important;
+  }
+
+  .print-input {
+    height: 24px !important;
+    padding: 1px 4px !important;
+    border: none !important;
+    border-bottom: 1px solid #334155 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    font-size: 9.5pt !important;
+  }
+
+  .print-unit {
+    height: 22px !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    font-size: 8.5pt !important;
+  }
+
+  .print-table th,
+  .print-table td {
+    padding: 4px 6px !important;
+    border: 1px solid #cbd5e1 !important;
+    font-size: 9pt !important;
+    background: #ffffff !important;
+  }
+
+  .print-table input {
+    border: none !important;
+    height: 20px !important;
+    padding: 0 2px !important;
+  }
+}

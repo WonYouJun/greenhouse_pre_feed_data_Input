@@ -1,0 +1,6 @@
+{
+  "name": "Greenhouse Pre-FEED Site Input Form",
+  "description": "Standalone engineering data collection form for greenhouse Pre-FEED site, meteorological, geotechnical, and structural basis parameters with JSON/CSV export and A4 PDF print layout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

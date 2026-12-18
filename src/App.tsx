@@ -1,0 +1,1136 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileCode2,
+  FileSpreadsheet,
+  Globe,
+  Lock,
+  Plus,
+  Printer,
+  RotateCcw,
+  Trash2,
+  Unlock,
+  Upload,
+} from 'lucide-react';
+import {
+  DESIGN_CODE_OPTIONS,
+  FIELD_DEFAULTS,
+  GUTTER_ORTHOGONAL_OPTIONS,
+  REGION_PRESETS,
+  SOIL_TYPE_OPTIONS,
+  buildCsvContent,
+  buildExportPayload,
+  createDefaultFormData,
+  getFilteredPresetGroups,
+  getFilteredPresets,
+  parseImportedJson,
+  sanitizeFileSlug,
+  validateFormData,
+  type DesignCode,
+  type Lang,
+  type RegionPresetKey,
+  type SiteFormData,
+  type SoilTypeKey,
+} from './data/formSchema';
+import { FIELD_SPECS, UI_COPY, getFieldText } from './data/i18n';
+import { buildStandaloneHtml } from './utils/standaloneHtmlBuilder';
+
+type FieldKey = keyof typeof FIELD_SPECS;
+
+interface FieldRowProps {
+  fieldKey: FieldKey;
+  lang: Lang;
+  isMissing: boolean;
+  isLocked?: boolean;
+  isDefaultActive?: boolean;
+  isAutoOptional?: boolean;
+  children: React.ReactNode;
+  printOptions?: string[];
+  selectedValue?: string;
+}
+
+function FieldRow({
+  fieldKey,
+  lang,
+  isMissing,
+  isLocked = false,
+  isDefaultActive = false,
+  isAutoOptional = false,
+  children,
+  printOptions,
+  selectedValue,
+}: FieldRowProps) {
+  const f = getFieldText(fieldKey, lang);
+  const t = UI_COPY[lang];
+
+  return (
+    <div className="print-field-row grid grid-cols-1 md:grid-cols-[245px_230px_76px_1fr] gap-2.5 md:gap-3 items-start pb-3.5 border-b border-slate-100 last:border-b-0 last:pb-0">
+      <div className="flex flex-col gap-0.5 pt-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <label
+            htmlFor={`field-${fieldKey}`}
+            className="text-[13.5px] font-semibold text-slate-900 leading-snug"
+          >
+            {f.label}
+          </label>
+          {isDefaultActive && (
+            <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c] leading-none">
+              {t.defaultBadge}
+            </span>
+          )}
+          {isAutoOptional && (
+            <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-slate-300 bg-slate-100 text-slate-700 leading-none">
+              {t.autoBadge}
+            </span>
+          )}
+        </div>
+        <span className="font-mono text-[11.5px] text-slate-500 flex items-center gap-1.5">
+          {fieldKey}
+          {isLocked && <Lock className="w-3 h-3 text-slate-400 no-print" aria-hidden="true" />}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        {children}
+        {printOptions && printOptions.length > 0 && (
+          <div className="print-only text-[7.5pt] text-slate-600 mt-0.5 leading-tight">
+            {t.printSelectChoicesLabel}:{' '}
+            {printOptions
+              .map((opt) => `${selectedValue === opt ? '[v]' : '[ ]'} ${opt}`)
+              .join('  ')}
+          </div>
+        )}
+      </div>
+
+      <div className="print-unit h-[38px] flex items-center justify-center font-mono text-xs font-semibold text-[#0f4c5c] bg-slate-100 rounded-md px-2 w-fit md:w-full tabular-nums">
+        {f.unit}
+      </div>
+
+      <div className="flex flex-col gap-1 pt-1.5">
+        <span className="text-[12.5px] text-slate-600 leading-snug">{f.guide}</span>
+        {isMissing && (
+          <span className="no-print inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {t.missingTag}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>('ko');
+  const [formData, setFormData] = useState<SiteFormData>(() => createDefaultFormData());
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [pendingExport, setPendingExport] = useState<'json' | 'csv' | null>(null);
+  const [isSendingJson, setIsSendingJson] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const t = UI_COPY[lang];
+
+  const validation = useMemo(() => validateFormData(formData), [formData]);
+  const isPresetLocked = formData.region_preset !== 'CUSTOM';
+  const filteredPresets = useMemo(
+    () => getFilteredPresets(formData.ref_design_code),
+    [formData.ref_design_code]
+  );
+  const filteredPresetGroups = useMemo(
+    () => getFilteredPresetGroups(formData.ref_design_code),
+    [formData.ref_design_code]
+  );
+  const customPreset = REGION_PRESETS[0];
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+    }, 3400);
+  };
+
+  const updateField = <K extends keyof SiteFormData>(key: K, value: SiteFormData[K]) => {
+    setFormData((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'W_site' || key === 'L_site') {
+        const w = parseFloat(String(next.W_site));
+        const l = parseFloat(String(next.L_site));
+        if (!Number.isNaN(w) && !Number.isNaN(l) && w > 0 && l > 0) {
+          next.gh_area_m2 = String(Math.round(w * l * 100) / 100);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleDesignCodeChange = (code: DesignCode) => {
+    const allowed = getFilteredPresets(code);
+    setFormData((prev) => {
+      const stillAllowed = allowed.some((p) => p.key === prev.region_preset);
+      return {
+        ...prev,
+        ref_design_code: code,
+        region_preset: stillAllowed ? prev.region_preset : 'CUSTOM',
+      };
+    });
+  };
+
+  const handlePresetChange = (presetKey: RegionPresetKey) => {
+    const preset = REGION_PRESETS.find((p) => p.key === presetKey);
+    setFormData((prev) => {
+      if (!preset || !preset.values) {
+        return { ...prev, region_preset: presetKey };
+      }
+      return {
+        ...prev,
+        region_preset: presetKey,
+        ref_design_code:
+          prev.ref_design_code === '' && preset.design_code
+            ? preset.design_code
+            : prev.ref_design_code,
+        ...preset.values,
+      };
+    });
+  };
+
+  const handleAddCrop = () => {
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: [
+        ...prev.crop_mix,
+        {
+          id: `crop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          crop_name: '',
+          area_ratio_pct: '',
+          plant_density: '',
+          water_unit_l_plant_day: '',
+          target_night_temp_c: '',
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveCrop = (id: string) => {
+    setFormData((prev) => {
+      if (prev.crop_mix.length <= 1) return prev;
+      return {
+        ...prev,
+        crop_mix: prev.crop_mix.filter((c) => c.id !== id),
+      };
+    });
+  };
+
+  const handleCropChange = (
+    id: string,
+    field:
+      | 'crop_name'
+      | 'area_ratio_pct'
+      | 'plant_density'
+      | 'water_unit_l_plant_day'
+      | 'target_night_temp_c',
+    value: string
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: prev.crop_mix.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+    }));
+  };
+
+  const triggerDownload = (filename: string, content: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const executeExport = async (type: 'json' | 'csv') => {
+    const slug = sanitizeFileSlug(formData.geo_site_name);
+    if (type === 'json') {
+      if (isSendingJson) return;
+      const filename = `site_input_${slug}.json`;
+      const payload = buildExportPayload(formData);
+      triggerDownload(filename, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+
+      setIsSendingJson(true);
+      try {
+        const res = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename,
+            payload,
+            respondent: payload.respondent,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.ok) {
+          showToast(t.toastSavedAndEmailed);
+        } else {
+          showToast(t.toastSavedLocalEmailFailed);
+        }
+      } catch {
+        showToast(t.toastSavedLocalEmailFailed);
+      } finally {
+        setIsSendingJson(false);
+      }
+    } else {
+      const filename = `site_input_${slug}.csv`;
+      const csv = buildCsvContent(formData, lang);
+      triggerDownload(filename, csv, 'text/csv;charset=utf-8');
+      showToast(t.toastSavedCsv(filename));
+    }
+  };
+
+  const handleSaveRequest = (type: 'json' | 'csv') => {
+    if (type === 'json' && isSendingJson) return;
+    if (validation.issues.length > 0) {
+      setPendingExport(type);
+      return;
+    }
+    void executeExport(type);
+  };
+
+  const handleDownloadStandaloneHtml = () => {
+    const slug = sanitizeFileSlug(formData.geo_site_name);
+    const filename =
+      formData.geo_site_name.trim() !== ''
+        ? `site_input_form_${slug}.html`
+        : 'greenhouse_prefeed_site_input_form.html';
+    const html = buildStandaloneHtml(formData, lang);
+    triggerDownload(filename, html, 'text/html;charset=utf-8');
+    showToast(t.toastSavedHtml(filename));
+  };
+
+  const handleJsonImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const restored = parseImportedJson(parsed);
+        setFormData(restored);
+        showToast(t.toastLoaded);
+      } catch {
+        showToast(t.toastLoadError);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  const handleReset = () => {
+    setFormData(createDefaultFormData());
+    showToast(t.toastReset);
+  };
+
+  const isDefaultActive = (key: keyof SiteFormData) => {
+    const def = FIELD_DEFAULTS[key];
+    return def !== undefined && String(formData[key] ?? '').trim() === def;
+  };
+
+  const inputBaseClass = (fieldKey: string, locked = false) => {
+    const isMissing = validation.missingFields.has(fieldKey);
+    if (locked) {
+      return 'print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-slate-100 text-slate-700 text-[13.5px] cursor-not-allowed focus:outline-none';
+    }
+    return `print-input w-full h-[38px] px-2.5 rounded-md border text-[13.5px] text-slate-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c] ${
+      isMissing ? 'border-amber-500 bg-amber-50/40' : 'border-slate-300'
+    }`;
+  };
+
+  const renderNumberField = (
+    key: FieldKey & keyof SiteFormData,
+    options?: { lockable?: boolean; isAutoOptional?: boolean }
+  ) => {
+    const locked = Boolean(options?.lockable && isPresetLocked);
+    return (
+      <FieldRow
+        key={key}
+        fieldKey={key}
+        lang={lang}
+        isMissing={validation.missingFields.has(key)}
+        isLocked={locked}
+        isDefaultActive={isDefaultActive(key)}
+        isAutoOptional={Boolean(options?.isAutoOptional)}
+      >
+        <input
+          id={`field-${key}`}
+          type="number"
+          step="any"
+          readOnly={locked}
+          value={String(formData[key] ?? '')}
+          onChange={(e) => updateField(key, e.target.value as SiteFormData[typeof key])}
+          placeholder={getFieldText(key, lang).placeholder}
+          className={`${inputBaseClass(key, locked)} font-mono tabular-nums`}
+        />
+      </FieldRow>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+      {/* Top Bar: 3-Zone Contract */}
+      <header className="print-header bg-[#0f4c5c] text-white border-b border-[#09323d]">
+        <div className="max-w-[1180px] mx-auto px-6 py-3.5 flex items-center justify-between gap-8">
+          <a
+            href="#sec-1"
+            className="text-[16px] md:text-[17px] font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          >
+            {t.brandTitle}
+          </a>
+
+          <nav className="no-print hidden lg:flex items-center gap-6 text-[13px] font-medium text-slate-200">
+            <a href="#sec-1" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
+              {t.nav1}
+            </a>
+            <a href="#sec-3" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
+              {t.nav2}
+            </a>
+            <a href="#sec-5" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
+              {t.nav3}
+            </a>
+            <a href="#sec-8" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
+              {t.nav4}
+            </a>
+          </nav>
+
+          <div className="no-print flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadStandaloneHtml}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold bg-white text-[#0f4c5c] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FileCode2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {t.downloadStandaloneBtn}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="print-container max-w-[1180px] mx-auto px-6 py-6">
+        {/* Print-only document header metadata */}
+        <div className="print-only text-[8.5pt] text-slate-700 border-b border-slate-300 pb-1.5 mb-3">
+          {t.printHeaderNote} | Project Ref:{' '}
+          <strong className="font-mono">{formData.geo_site_name.trim() || '____________________'}</strong>
+        </div>
+
+        {/* Workspace Toolbar */}
+        <div className="no-print bg-white border border-slate-200 rounded-lg px-5 py-3.5 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div className="text-[14px] font-semibold text-slate-900">{t.docSubtitle}</div>
+            <p className="text-[12.5px] text-slate-600 mt-0.5">{t.docTagline}</p>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'ko' ? 'en' : 'ko'))}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 whitespace-nowrap cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#0f4c5c]" aria-hidden="true" />
+              {t.langToggleLabel}
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              {t.resetBtn}
+            </button>
+          </div>
+        </div>
+
+        {/* Live Pre-Submission Validation Summary */}
+        <div
+          className={`no-print rounded-lg border px-4 py-3 mb-5 flex items-start gap-3 text-[13px] ${
+            validation.issues.length === 0
+              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+              : 'bg-amber-50/80 border-amber-300 text-amber-950'
+          }`}
+        >
+          {validation.issues.length === 0 ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
+          )}
+          <div className="font-medium">
+            {validation.issues.length === 0
+              ? t.validationAllOk
+              : t.validationSummaryTitle(validation.issues.length)}
+          </div>
+        </div>
+
+        {/* 01. Project, Site & Design Code */}
+        <section
+          id="sec-1"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec1Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec1Desc}</p>
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            <FieldRow
+              fieldKey="geo_site_name"
+              lang={lang}
+              isMissing={validation.missingFields.has('geo_site_name')}
+            >
+              <input
+                id="field-geo_site_name"
+                type="text"
+                value={formData.geo_site_name}
+                onChange={(e) => updateField('geo_site_name', e.target.value)}
+                placeholder={getFieldText('geo_site_name', lang).placeholder}
+                className={inputBaseClass('geo_site_name')}
+              />
+            </FieldRow>
+
+            <FieldRow
+              fieldKey="ref_design_code"
+              lang={lang}
+              isMissing={validation.missingFields.has('ref_design_code')}
+              printOptions={DESIGN_CODE_OPTIONS.filter((o) => o.value !== '').map((o) => o.value)}
+              selectedValue={formData.ref_design_code}
+            >
+              <select
+                id="field-ref_design_code"
+                value={formData.ref_design_code}
+                onChange={(e) => handleDesignCodeChange(e.target.value as DesignCode)}
+                className={inputBaseClass('ref_design_code')}
+              >
+                {DESIGN_CODE_OPTIONS.map((opt) => (
+                  <option key={opt.value || 'empty'} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
+            <FieldRow
+              fieldKey="region_preset"
+              lang={lang}
+              isMissing={false}
+              printOptions={filteredPresets.map((p) => p.key)}
+              selectedValue={formData.region_preset}
+            >
+              <select
+                id="field-region_preset"
+                value={formData.region_preset}
+                onChange={(e) => handlePresetChange(e.target.value as RegionPresetKey)}
+                className={inputBaseClass('region_preset')}
+              >
+                <option value={customPreset.key}>
+                  {lang === 'ko' ? customPreset.label_ko : customPreset.label_en}
+                </option>
+                {filteredPresetGroups.map(({ group, presets }) => (
+                  <optgroup
+                    key={group.design_code}
+                    label={lang === 'ko' ? group.label_ko : group.label_en}
+                  >
+                    {presets.map((preset) => (
+                      <option key={preset.key} value={preset.key}>
+                        {lang === 'ko' ? preset.label_ko : preset.label_en}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </FieldRow>
+
+            {renderNumberField('W_site')}
+            {renderNumberField('L_site')}
+            {renderNumberField('gh_area_m2')}
+            {renderNumberField('elevation_m', { lockable: true })}
+
+            <FieldRow fieldKey="water_reg_flag" lang={lang} isMissing={false}>
+              <label
+                htmlFor="field-water_reg_flag"
+                className="no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] font-medium cursor-pointer"
+              >
+                <input
+                  id="field-water_reg_flag"
+                  type="checkbox"
+                  checked={formData.water_reg_flag}
+                  onChange={(e) => updateField('water_reg_flag', e.target.checked)}
+                  className="w-4 h-4 accent-[#0f4c5c]"
+                />
+                <span>{formData.water_reg_flag ? t.waterRegTrue : t.waterRegFalse}</span>
+              </label>
+
+              <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                <span>{formData.water_reg_flag ? '☑ TRUE' : '☐ TRUE'}</span>
+                <span>/</span>
+                <span>{!formData.water_reg_flag ? '☑ FALSE' : '☐ FALSE'}</span>
+              </div>
+            </FieldRow>
+          </div>
+        </section>
+
+        {/* 02. Weather, Load & Geotechnical */}
+        <section
+          id="sec-2"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec2Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec2Desc}</p>
+          </div>
+
+          <div
+            className={`no-print rounded-md border px-3.5 py-2.5 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-[12.5px] ${
+              isPresetLocked
+                ? 'bg-[#eef6f8] border-[#b6d8e0] text-[#0b3a46]'
+                : 'bg-slate-50 border-slate-200 text-slate-700'
+            }`}
+          >
+            <div className="flex items-start gap-2">
+              {isPresetLocked ? (
+                <Lock className="w-4 h-4 text-[#0f4c5c] mt-0.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Unlock className="w-4 h-4 text-[#0f4c5c] mt-0.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {isPresetLocked
+                  ? t.presetLockedBanner(formData.region_preset)
+                  : t.presetCustomBanner}
+              </span>
+            </div>
+
+            {isPresetLocked && (
+              <button
+                type="button"
+                onClick={() => updateField('region_preset', 'CUSTOM')}
+                className="px-3 py-1.5 rounded border border-[#0f4c5c]/30 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0f4c5c] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {t.switchToCustomBtn}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            {renderNumberField('geo_wind_ms', { lockable: true })}
+            {renderNumberField('geo_snow_kpa', { lockable: true })}
+            {renderNumberField('geo_rain_2yr_mm', { lockable: true })}
+            {renderNumberField('geo_rain_10yr_mm', { lockable: true })}
+            {renderNumberField('geo_temp_min_c', { lockable: true })}
+            {renderNumberField('geo_temp_max_c', { lockable: true })}
+
+            <FieldRow
+              fieldKey="geo_soil_type"
+              lang={lang}
+              isMissing={validation.missingFields.has('geo_soil_type')}
+              isLocked={isPresetLocked}
+              printOptions={SOIL_TYPE_OPTIONS.filter((o) => o.value !== '').map((o) => o.value)}
+              selectedValue={formData.geo_soil_type}
+            >
+              <select
+                id="field-geo_soil_type"
+                disabled={isPresetLocked}
+                value={formData.geo_soil_type}
+                onChange={(e) => updateField('geo_soil_type', e.target.value as SoilTypeKey)}
+                className={inputBaseClass('geo_soil_type', isPresetLocked)}
+              >
+                {SOIL_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value || 'empty'} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
+            <FieldRow
+              fieldKey="geo_hail_tornado_risk"
+              lang={lang}
+              isMissing={false}
+              isLocked={isPresetLocked}
+            >
+              <label
+                htmlFor="field-geo_hail_tornado_risk"
+                className={`no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border text-[13px] font-medium ${
+                  isPresetLocked
+                    ? 'border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed'
+                    : 'border-slate-300 bg-white text-slate-900 cursor-pointer'
+                }`}
+              >
+                <input
+                  id="field-geo_hail_tornado_risk"
+                  type="checkbox"
+                  disabled={isPresetLocked}
+                  checked={formData.geo_hail_tornado_risk}
+                  onChange={(e) => updateField('geo_hail_tornado_risk', e.target.checked)}
+                  className="w-4 h-4 accent-[#0f4c5c]"
+                />
+                <span>{formData.geo_hail_tornado_risk ? t.hailTrue : t.hailFalse}</span>
+              </label>
+
+              <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                <span>{formData.geo_hail_tornado_risk ? '☑ TRUE' : '☐ TRUE'}</span>
+                <span>/</span>
+                <span>{!formData.geo_hail_tornado_risk ? '☑ FALSE' : '☐ FALSE'}</span>
+              </div>
+            </FieldRow>
+
+            {renderNumberField('design_summer_temp_c', { lockable: true })}
+            {renderNumberField('design_summer_rh_pct', { lockable: true })}
+            {renderNumberField('max_solar_wm2', { lockable: true })}
+            {renderNumberField('design_winter_min_temp_c', { lockable: true })}
+          </div>
+        </section>
+
+        {/* 03. Crop Parameters, Irrigation & Night Targets */}
+        <section
+          id="sec-3"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec3Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec3Desc}</p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-[14px] font-bold text-slate-900">{t.cropTableTitle}</h3>
+              <p className="text-[12.5px] text-slate-600">{t.cropTableGuide}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCrop}
+              className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              {t.cropAddBtn.replace(/^\+\s*/, '')}
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="print-table w-full border-collapse min-w-[780px]">
+              <thead>
+                <tr className="bg-slate-50 border-y border-slate-200">
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-10">#</th>
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2">
+                    {t.cropNameCol}
+                  </th>
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-36">
+                    {t.cropRatioCol}
+                  </th>
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-40">
+                    {t.cropDensityCol}
+                  </th>
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-48">
+                    {t.cropWaterCol}
+                  </th>
+                  <th className="text-left text-xs font-semibold text-slate-600 px-2.5 py-2 w-44">
+                    {t.cropNightTempCol}
+                  </th>
+                  <th className="no-print text-right text-xs font-semibold text-slate-600 px-2.5 py-2 w-20" />
+                </tr>
+              </thead>
+              <tbody>
+                {formData.crop_mix.map((row, idx) => (
+                  <tr key={row.id} className="border-b border-slate-100">
+                    <td className="px-2.5 py-2 font-mono text-xs text-slate-500 tabular-nums">
+                      {idx + 1}
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="text"
+                        value={row.crop_name}
+                        onChange={(e) => handleCropChange(row.id, 'crop_name', e.target.value)}
+                        placeholder={lang === 'ko' ? '예: Tomato' : 'e.g. Tomato'}
+                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white text-[13px] focus:outline-none focus:border-[#0f4c5c]"
+                      />
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="number"
+                        step="any"
+                        value={row.area_ratio_pct}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'area_ratio_pct', e.target.value)
+                        }
+                        placeholder="100"
+                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                      />
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="number"
+                        step="any"
+                        value={row.plant_density}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'plant_density', e.target.value)
+                        }
+                        placeholder="2.5"
+                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                      />
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="number"
+                        step="any"
+                        value={row.water_unit_l_plant_day}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'water_unit_l_plant_day', e.target.value)
+                        }
+                        placeholder="2.2"
+                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                      />
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <input
+                        type="number"
+                        step="any"
+                        value={row.target_night_temp_c}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'target_night_temp_c', e.target.value)
+                        }
+                        placeholder="17.0"
+                        className="w-full h-9 px-2.5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:border-[#0f4c5c]"
+                      />
+                    </td>
+                    <td className="no-print px-2.5 py-2 text-right">
+                      <button
+                        type="button"
+                        disabled={formData.crop_mix.length <= 1}
+                        onClick={() => handleRemoveCrop(row.id)}
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t.cropRemoveBtn}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between text-[13px]">
+            <span className="font-mono font-semibold text-slate-800 tabular-nums">
+              {t.cropSumLabel}: {validation.cropTotalPct.toFixed(1)}%
+            </span>
+            <span
+              className={`no-print font-semibold text-xs ${
+                !validation.missingFields.has('crop_mix') &&
+                Math.abs(validation.cropTotalPct - 100) <= 0.01
+                  ? 'text-emerald-700'
+                  : 'text-amber-700'
+              }`}
+            >
+              {!validation.missingFields.has('crop_mix') &&
+              Math.abs(validation.cropTotalPct - 100) <= 0.01
+                ? t.cropSumOk
+                : t.cropSumWarn}
+            </span>
+          </div>
+        </section>
+
+        {/* 04. Module 1: Structure & Loads */}
+        <section
+          id="sec-4"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec4Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec4Desc}</p>
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            {renderNumberField('arch_span_m')}
+            {renderNumberField('arch_section_m')}
+            {renderNumberField('eave_height_m')}
+            {renderNumberField('roof_height_m')}
+            {renderNumberField('arch_gutter_per_span')}
+
+            <FieldRow
+              fieldKey="arch_gutter_orthogonal"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={isDefaultActive('arch_gutter_orthogonal')}
+              printOptions={GUTTER_ORTHOGONAL_OPTIONS.map((o) => o.value)}
+              selectedValue={formData.arch_gutter_orthogonal}
+            >
+              <select
+                id="field-arch_gutter_orthogonal"
+                value={formData.arch_gutter_orthogonal}
+                onChange={(e) => updateField('arch_gutter_orthogonal', e.target.value)}
+                className={inputBaseClass('arch_gutter_orthogonal')}
+              >
+                {GUTTER_ORTHOGONAL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
+            {renderNumberField('load_dead_kpa')}
+            {renderNumberField('load_crop_kpa')}
+            {renderNumberField('load_maint_kpa')}
+            {renderNumberField('gust_factor')}
+          </div>
+        </section>
+
+        {/* 05. Module 2: Plumbing, Rainwater & Piping */}
+        <section
+          id="sec-5"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec5Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec5Desc}</p>
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            {renderNumberField('ref_raw_buffer_days')}
+            {renderNumberField('ref_runoff_coeff')}
+            {renderNumberField('ref_first_flush_mm')}
+            {renderNumberField('mep_rain_pond_m3', { isAutoOptional: true })}
+            {renderNumberField('ref_irrig_hours_day')}
+            {renderNumberField('ref_pump_safety_factor')}
+            {renderNumberField('ref_pipe_max_vel_ms')}
+          </div>
+        </section>
+
+        {/* 06. Module 3: HVAC, Heat Pump & Screen */}
+        <section
+          id="sec-6"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec6Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec6Desc}</p>
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            {renderNumberField('ref_t_in_cool_c')}
+            {renderNumberField('ref_rh_in_cool_pct')}
+            {renderNumberField('ref_t_target_cool_c')}
+            {renderNumberField('ref_rh_target_cool_pct')}
+            {renderNumberField('ref_screen1_shade_ratio')}
+            {renderNumberField('ref_tau_glass')}
+            {renderNumberField('ref_f_heat')}
+            {renderNumberField('q_cond_sensible_wm2')}
+            {renderNumberField('ref_crop_transp_wm2')}
+            {renderNumberField('ref_hp_unit_rt')}
+            {renderNumberField('ref_hp_redundancy')}
+            {renderNumberField('ref_vent_area_ratio')}
+            {renderNumberField('ref_vent_max_angle')}
+          </div>
+        </section>
+
+        {/* 07. Module 4: Heating, Boiler & Emergency Power */}
+        <section
+          id="sec-7"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec7Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec7Desc}</p>
+          </div>
+
+          <div className="flex flex-col gap-3.5">
+            {renderNumberField('arch_env_area_m2', { isAutoOptional: true })}
+            {renderNumberField('ref_u_value_wm2k')}
+            {renderNumberField('ref_infiltration_ach')}
+            {renderNumberField('ref_t_target_heat_c', { isAutoOptional: true })}
+            {renderNumberField('ref_heat_safety_factor')}
+            {renderNumberField('ref_buffer_tank_hr')}
+            {renderNumberField('ref_buffer_dt_c')}
+            {renderNumberField('ref_emer_load_kw')}
+            {renderNumberField('ref_emer_hours')}
+            {renderNumberField('ref_gen_load_factor')}
+            {renderNumberField('ref_fuel_spec_l_kwh')}
+          </div>
+        </section>
+
+        {/* 08. Respondent & A4 Print Sign-off Block */}
+        <section
+          id="sec-8"
+          className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
+        >
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec8Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec8Desc}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-respondent_name" className="text-[13px] font-semibold text-slate-800">
+                {t.respName}
+              </label>
+              <input
+                id="field-respondent_name"
+                type="text"
+                value={formData.respondent_name}
+                onChange={(e) => updateField('respondent_name', e.target.value)}
+                className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white text-[13.5px] focus:outline-none focus:border-[#0f4c5c]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-respondent_org" className="text-[13px] font-semibold text-slate-800">
+                {t.respOrg}
+              </label>
+              <input
+                id="field-respondent_org"
+                type="text"
+                value={formData.respondent_org}
+                onChange={(e) => updateField('respondent_org', e.target.value)}
+                className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white text-[13.5px] focus:outline-none focus:border-[#0f4c5c]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-respondent_contact" className="text-[13px] font-semibold text-slate-800">
+                {t.respContact}
+              </label>
+              <input
+                id="field-respondent_contact"
+                type="text"
+                value={formData.respondent_contact}
+                onChange={(e) => updateField('respondent_contact', e.target.value)}
+                className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white text-[13.5px] focus:outline-none focus:border-[#0f4c5c]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-respondent_date" className="text-[13px] font-semibold text-slate-800">
+                {t.respDate}
+              </label>
+              <input
+                id="field-respondent_date"
+                type="date"
+                value={formData.respondent_date}
+                onChange={(e) => updateField('respondent_date', e.target.value)}
+                className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] focus:outline-none focus:border-[#0f4c5c]"
+              />
+            </div>
+          </div>
+
+          <div className="print-flex items-end justify-between border border-slate-500 h-12 px-3 py-1.5 mt-3 text-[9pt] text-slate-600">
+            <span className="font-semibold">{t.respSignature}</span>
+            <span>(Signature / Stamp)</span>
+          </div>
+        </section>
+
+        {/* Bottom File Save / Import / Print Action Bar */}
+        <div className="no-print bg-white border border-slate-200 rounded-lg px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={isSendingJson}
+              onClick={() => handleSaveRequest('json')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {isSendingJson ? t.savingAndSendingJson : t.saveJsonBtn}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSaveRequest('csv')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#0f4c5c] shrink-0" aria-hidden="true" />
+              {t.saveCsvBtn}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Upload className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
+              {t.loadJsonBtn}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleJsonImport}
+              className="hidden"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Printer className="w-4 h-4 text-[#0f4c5c] shrink-0" aria-hidden="true" />
+              {t.printPdfBtn}
+            </button>
+          </div>
+        </div>
+      </main>
+
+      {/* Non-blocking Toast */}
+      {toastMsg && (
+        <div
+          role="status"
+          className="no-print fixed right-5 bottom-5 bg-slate-900 text-white px-4 py-2.5 rounded-lg text-[13px] font-medium shadow-lg z-50"
+        >
+          {toastMsg}
+        </div>
+      )}
+
+      {/* Pre-Save Validation Confirmation Modal */}
+      {pendingExport && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="no-print fixed inset-0 bg-slate-900/45 flex items-center justify-center p-4 z-50"
+        >
+          <div className="bg-white border border-slate-200 rounded-lg max-w-lg w-full p-6 shadow-xl">
+            <div className="flex items-start gap-2.5 mb-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <h3 className="text-[16px] font-bold text-slate-900">{t.warnModalTitle}</h3>
+            </div>
+            <p className="text-[13px] text-slate-600 mb-3">{t.warnModalDesc}</p>
+            <ul className="max-h-52 overflow-y-auto list-disc pl-5 mb-5 text-[12.5px] text-amber-900 space-y-1">
+              {validation.issues.map((issue, idx) => (
+                <li key={`${issue.field}-${idx}`}>
+                  {lang === 'ko' ? issue.message_ko : issue.message_en}
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingExport(null)}
+                className="px-4 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+              >
+                {t.warnModalReview}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = pendingExport;
+                  setPendingExport(null);
+                  executeExport(target);
+                }}
+                className="px-4 py-2 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-xs font-semibold text-white cursor-pointer"
+              >
+                {t.warnModalProceed}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
