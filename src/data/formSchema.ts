@@ -371,8 +371,6 @@ export interface SiteFormData {
   ref_f_heat: string;
   q_cond_sensible_wm2: string;
   ref_crop_transp_wm2: string;
-  ref_hp_unit_rt: string;
-  ref_hp_redundancy: string;
   ref_vent_area_ratio: string;
   ref_vent_max_angle: string;
 
@@ -424,8 +422,6 @@ export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   ref_f_heat: '0.6',
   q_cond_sensible_wm2: '25',
   ref_crop_transp_wm2: '120',
-  ref_hp_unit_rt: '100',
-  ref_hp_redundancy: '1',
   ref_vent_area_ratio: '20',
   ref_vent_max_angle: '40',
   ref_u_value_wm2k: '3.2',
@@ -1146,8 +1142,6 @@ export function createDefaultFormData(): SiteFormData {
     ref_f_heat: FIELD_DEFAULTS.ref_f_heat!,
     q_cond_sensible_wm2: FIELD_DEFAULTS.q_cond_sensible_wm2!,
     ref_crop_transp_wm2: FIELD_DEFAULTS.ref_crop_transp_wm2!,
-    ref_hp_unit_rt: FIELD_DEFAULTS.ref_hp_unit_rt!,
-    ref_hp_redundancy: FIELD_DEFAULTS.ref_hp_redundancy!,
     ref_vent_area_ratio: FIELD_DEFAULTS.ref_vent_area_ratio!,
     ref_vent_max_angle: FIELD_DEFAULTS.ref_vent_max_angle!,
 
@@ -1307,8 +1301,6 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_f_heat', 6, '일사 열획득 전환 계수', 'Solar Heat Gain Factor');
   checkRequired('q_cond_sensible_wm2', 6, '외피 전도 현열 부하', 'Conduction Sensible Load');
   checkRequired('ref_crop_transp_wm2', 6, '작물 증산 잠열 부하', 'Crop Transpiration Latent Load');
-  checkRequired('ref_hp_unit_rt', 6, '히트펌프 1대당 정격 용량', 'HP Unit Capacity');
-  checkRequired('ref_hp_redundancy', 6, '히트펌프 예비 대수', 'HP Redundancy');
   checkRequired('ref_vent_area_ratio', 6, '천창 환기창 개구 면적비', 'Vent Opening Area Ratio');
   checkRequired('ref_vent_max_angle', 6, '천창 최대 개방 각도', 'Max Vent Opening Angle');
 
@@ -1644,8 +1636,6 @@ export function buildExportPayload(data: SiteFormData) {
     ref_f_heat: toNumOrNull(data.ref_f_heat),
     q_cond_sensible_wm2: toNumOrNull(data.q_cond_sensible_wm2),
     ref_crop_transp_wm2: toNumOrNull(data.ref_crop_transp_wm2),
-    ref_hp_unit_rt: toNumOrNull(data.ref_hp_unit_rt),
-    ref_hp_redundancy: toNumOrNull(data.ref_hp_redundancy),
     ref_vent_area_ratio: toNumOrNull(data.ref_vent_area_ratio),
     ref_vent_max_angle: toNumOrNull(data.ref_vent_max_angle),
     // 07
@@ -1782,8 +1772,6 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['06. HVAC & Screen', 'ref_f_heat', lang === 'ko' ? '일사 열획득 전환 계수' : 'Solar Heat Conversion Factor', data.ref_f_heat, '-'],
     ['06. HVAC & Screen', 'q_cond_sensible_wm2', lang === 'ko' ? '외피 전도 현열 부하' : 'Envelope Conduction Sensible Load', data.q_cond_sensible_wm2, 'W/m2'],
     ['06. HVAC & Screen', 'ref_crop_transp_wm2', lang === 'ko' ? '작물 증산 잠열 부하' : 'Crop Transpiration Latent Load', data.ref_crop_transp_wm2, 'W/m2'],
-    ['06. HVAC & Screen', 'ref_hp_unit_rt', lang === 'ko' ? '히트펌프 1대당 정격 용량' : 'Heat Pump Unit Capacity', data.ref_hp_unit_rt, 'RT/unit'],
-    ['06. HVAC & Screen', 'ref_hp_redundancy', lang === 'ko' ? '히트펌프 예비 대수 (N+x)' : 'Heat Pump Redundancy', data.ref_hp_redundancy, 'units'],
     ['06. HVAC & Screen', 'ref_vent_area_ratio', lang === 'ko' ? '천창 환기창 개구 면적비' : 'Roof Vent Opening Ratio', data.ref_vent_area_ratio, '%'],
     ['06. HVAC & Screen', 'ref_vent_max_angle', lang === 'ko' ? '천창 최대 개방 각도' : 'Roof Vent Max Angle', data.ref_vent_max_angle, 'deg'],
 
@@ -2049,8 +2037,6 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     ref_f_heat: strOrDefault(obj.ref_f_heat, defaults.ref_f_heat),
     q_cond_sensible_wm2: strOrDefault(obj.q_cond_sensible_wm2, defaults.q_cond_sensible_wm2),
     ref_crop_transp_wm2: strOrDefault(obj.ref_crop_transp_wm2, defaults.ref_crop_transp_wm2),
-    ref_hp_unit_rt: strOrDefault(obj.ref_hp_unit_rt, defaults.ref_hp_unit_rt),
-    ref_hp_redundancy: strOrDefault(obj.ref_hp_redundancy, defaults.ref_hp_redundancy),
     ref_vent_area_ratio: strOrDefault(obj.ref_vent_area_ratio, defaults.ref_vent_area_ratio),
     ref_vent_max_angle: strOrDefault(obj.ref_vent_max_angle, defaults.ref_vent_max_angle),
 

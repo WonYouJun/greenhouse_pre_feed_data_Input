@@ -1582,8 +1582,6 @@ export default function App() {
             {renderNumberField('ref_f_heat')}
             {renderNumberField('q_cond_sensible_wm2')}
             {renderNumberField('ref_crop_transp_wm2')}
-            {renderNumberField('ref_hp_unit_rt')}
-            {renderNumberField('ref_hp_redundancy')}
             {renderNumberField('ref_vent_area_ratio')}
             {renderNumberField('ref_vent_max_angle')}
           </div>
