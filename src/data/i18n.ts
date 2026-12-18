@@ -115,6 +115,16 @@ export const FIELD_SPECS = {
     placeholder_ko: '예: 0.24',
     placeholder_en: 'e.g. 0.24',
   },
+  wind_snow_code_source: {
+    label_ko: '설계 풍속·적설하중 출처 (규준명)',
+    label_en: 'Wind & Snow Code / Hazard Source',
+    unit_ko: 'CODE',
+    unit_en: 'CODE',
+    guide_ko: '구조 모듈 연동용 출처 명기 (예: ASCE 7-22 Hazard Tool, KDS 41 12 00, NEN-EN 13031-1, JGHA)',
+    guide_en: 'Source standard linked to Structure module (e.g. ASCE 7-22 Hazard Tool, KDS 41 12 00, JGHA)',
+    placeholder_ko: '예: ASCE 7-22 / KDS 41 12 00',
+    placeholder_en: 'e.g. ASCE 7-22 / KDS 41 12 00',
+  },
   geo_rain_2yr_mm: {
     label_ko: '2년 빈도 강우량',
     label_en: '2-Year Return Rainfall',
@@ -318,7 +328,67 @@ export const FIELD_SPECS = {
     placeholder_en: '1.0',
   },
 
-  // 05. Module 2: Plumbing, Rainwater & Piping
+  // 05. Module 2: Plumbing, Rainwater & Tri-Source Water
+  water_source_type: {
+    label_ko: '보충수(원수) 인입원 구분',
+    label_en: 'Makeup Water Source Type',
+    unit_ko: 'SOURCE',
+    unit_en: 'SOURCE',
+    guide_ko: '기본값: municipal (지자체 상수도 / 지하수 관정 / 병용 중 선택 — 섹션 01 지하수 규제 여부와 연동)',
+    guide_en: 'Default: municipal (Municipal water, Groundwater well, or Hybrid)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  water_dechlor_needed: {
+    label_ko: '탈염소 전처리 필요 여부',
+    label_en: 'Dechlorination Pre-Treatment Required',
+    unit_ko: 'BOOL',
+    unit_en: 'BOOL',
+    guide_ko: '상수도 잔류염소(Cl₂) 제거용 활성탄·탈염소 필터 반영 필요 시 체크 (TRUE)',
+    guide_en: 'Check TRUE if activated carbon / dechlorination filter is required for municipal supply',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  water_ro_needed: {
+    label_ko: 'RO 역삼투 정수 설비 필요 여부',
+    label_en: 'RO Water Purification Required',
+    unit_ko: 'BOOL',
+    unit_en: 'BOOL',
+    guide_ko: '원수 고경도·고EC·나트륨(Na⁺) 저감용 RO 정수 설비 필요 시 체크 (TRUE)',
+    guide_en: 'Check TRUE if Reverse Osmosis (RO) purification is required for high EC/hardness raw water',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  rain_capture_share_pct: {
+    label_ko: '지붕 우수 포집 활용 목표율',
+    label_en: 'Roof Rainwater Utilization Target',
+    unit_ko: '%',
+    unit_en: '%',
+    guide_ko: '기본값: 40% (용수 3원화 중 지붕 우수 저류조 포집·활용 목표 비중, 0~100%)',
+    guide_en: 'Default: 40% (Target share of total water demand met by captured roof rainwater)',
+    placeholder_ko: '40',
+    placeholder_en: '40',
+  },
+  drain_reuse_pct: {
+    label_ko: '배액 재순환(회수) 목표율',
+    label_en: 'Drain Water Recirculation Target',
+    unit_ko: '%',
+    unit_en: '%',
+    guide_ko: '기본값: 85% (양액 배액 발생량 중 살균·여과 후 재순환 회수 목표치, 0~100%)',
+    guide_en: 'Default: 85% (Target recovery rate of drain solution after sterilization)',
+    placeholder_ko: '85',
+    placeholder_en: '85',
+  },
+  drain_steril_method: {
+    label_ko: '배액 재순환 살균 방식',
+    label_en: 'Drain Recirculation Sterilization',
+    unit_ko: 'TYPE',
+    unit_en: 'TYPE',
+    guide_ko: '기본값: uv_c (UV-C 자외선 / 오존(O₃) / UV-C+오존 복합 / 가열 살균 선택)',
+    guide_en: 'Default: uv_c (UV-C, Ozone, Combined UV-C+Ozone, or Heat pasteurization)',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
   ref_raw_buffer_days: {
     label_ko: '원수 탱크 비상 저류 일수',
     label_en: 'Raw Water Tank Buffer Days',
@@ -724,10 +794,14 @@ export const UI_COPY: Record<
     cropAreaLabel: string;
     cropDensityLabel: string;
     cropWaterLabel: string;
+    cropWaterM2Label: string;
     cropNightTempLabel: string;
+    cropDayTempLabel: string;
+    cropRhLabel: string;
     cropAddBtn: string;
     cropRemoveBtn: string;
     cropSumLabel: string;
+    cropGhAreaLabel: string;
     cropOverrideBadge: string;
     cropAreaSummaryNote: (ghArea: number, cropArea: number) => string;
     missingTag: string;
@@ -742,6 +816,11 @@ export const UI_COPY: Record<
     hailFalse: string;
     waterRegTrue: string;
     waterRegFalse: string;
+    waterDechlorTrue: string;
+    waterDechlorFalse: string;
+    waterRoTrue: string;
+    waterRoFalse: string;
+    triWaterBasisBanner: string;
     hvacNPlus1True: string;
     hvacNPlus1False: string;
     coolingAreaBasisBanner: string;
@@ -793,28 +872,32 @@ export const UI_COPY: Record<
     sec3Desc: '대표 작물 프리셋(7종) 선택 시 재식밀도·일일 관수·야간 목표온도가 자동 입력되며, 직접 수정하거나 작물 행을 추가·삭제할 수 있습니다.',
     sec4Title: '04. 모듈 ① 골조 · 하중 (Structure & Loads)',
     sec4Desc: '온실 기본 모듈 치수(스팬·간격·측고·지붕고), 거터 배치 및 구조 하중 기준을 입력합니다.',
-    sec5Title: '05. 모듈 ② 급배수 · 우수 · 배관 (ref_* / mep_*)',
-    sec5Desc: '원수 버퍼, 우수 포집 계수, 저류조 용량(공란 시 자동), 관수 시간 및 배관 유속 기준을 입력합니다.',
+    sec5Title: '05. 모듈 ② 용수 3원화 · 수질 · 급배수 배관 (water_* / ref_*)',
+    sec5Desc: '원수 인입·전처리(탈염소/RO), 지붕 우수 포집 활용률, 배액 재순환(UV-C/오존) 목표치 및 관수 배관 기준을 입력합니다.',
     sec6Title: '06. 모듈 ③ 공조 · 히트펌프 · 스크린 (ref_*)',
     sec6Desc: '냉방 설계/목표 온습도, 스크린·유리 투과율, 현열·잠열 부하, 히트펌프 및 천창 환기 기준을 입력합니다.',
     sec7Title: '07. 모듈 ④ 난방 · 열원 · 비상전원 (arch_env / ref_*)',
     sec7Desc: '외피 면적(공란 시 자동), 열관류율, 틈새 환기, 보일러·축열조 및 비상발전기 기준을 입력합니다.',
     sec8Title: '08. 작성자 정보 및 확인 서명 (회신 / 오프라인 출력용)',
     sec8Desc: '회신 담당자 정보를 기입해 주세요. 인쇄/PDF 저장 시 하단 결재·서명란으로 출력됩니다.',
-    cropTableTitle: '작물 프리셋 및 재배 조건 입력 카드 (crop_mix)',
-    cropTableGuide: '대표 작물 선택 시 기준값(DEFAULT)이 자동 채워지며, 값을 수정하면 OVERRIDE로 전환됩니다.',
+    cropTableTitle: '복합 작물 구획 및 재배 조건 입력 카드 (crop_mix)',
+    cropTableGuide: '대표 작물 선택 시 기준값(DEFAULT)이 자동 채워지며, 구획별 면적(m²/ha), 기준 관수량(L/m²·일), 주야간 목표 온·습도를 수정할 수 있습니다.',
     cropSelectLabel: '작물 프리셋 선택',
     cropCustomNamePlaceholder: '작물명 입력 (예: 블루베리)',
-    cropAreaLabel: '재배면적 (m²)',
+    cropAreaLabel: '구획 재배면적 (m²)',
     cropDensityLabel: '재식밀도 (주/m²)',
-    cropWaterLabel: '일일 관수 (L/주·일)',
+    cropWaterLabel: '개체 관수 (L/주·일)',
+    cropWaterM2Label: '기준 관수량 (L/m²·일)',
     cropNightTempLabel: '야간 목표온도 (℃)',
-    cropAddBtn: '+ 작물 행 추가',
+    cropDayTempLabel: '주간 목표온도 (℃)',
+    cropRhLabel: '목표 실내습도 (%)',
+    cropAddBtn: '+ 작물 구획 추가',
     cropRemoveBtn: '삭제',
-    cropSumLabel: '총 재배면적 합계',
+    cropSumLabel: '활성 작물 합산 면적 (crop_area_m2)',
+    cropGhAreaLabel: '총 온실 바닥면적 (gh_area_m2)',
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
-      `온실 바닥면적(${ghArea.toLocaleString()} m²) 대비 작물 합계 ${cropArea.toLocaleString()} m² (${((cropArea / ghArea) * 100).toFixed(1)}%)`,
+      `총 온실 면적 ${ghArea.toLocaleString()} m² 대비 작물 구획 ${((cropArea / ghArea) * 100).toFixed(1)}%`,
     missingTag: '미입력 · 회신 전 확인 필요',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (공란 허용)',
@@ -829,10 +912,16 @@ export const UI_COPY: Record<
     hailFalse: 'FALSE (일반 지역)',
     waterRegTrue: 'TRUE (지하수 취수 규제 구역 해당)',
     waterRegFalse: 'FALSE (일반 / 규제 없음)',
+    waterDechlorTrue: 'TRUE (탈염소 전처리 필터 필요)',
+    waterDechlorFalse: 'FALSE (탈염소 불필요)',
+    waterRoTrue: 'TRUE (RO 역삼투 정수 설비 필요)',
+    waterRoFalse: 'FALSE (RO 정수 불필요)',
+    triWaterBasisBanner:
+      '용수 3원화 기준: ① 보충 원수(상수도/지하수 + 탈염소·RO) + ② 지붕 우수 포집 활용 + ③ 양액 배액 재순환(UV-C/오존 살균) 비중을 설정합니다.',
     hvacNPlus1True: 'TRUE (N+1 예비기 1대 반영)',
     hvacNPlus1False: 'FALSE (예비기 미반영 / N대 기준)',
     coolingAreaBasisBanner:
-      '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적」을 기준으로 합니다.',
+      '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적(crop_area_m2)」을 기준으로 합니다.',
     airTubeShareLabel: (pct) => `에어튜브(HP): ${pct}%`,
     respName: '작성자 성명 (Prepared By)',
     respOrg: '소속 회사 / 기관 (Organization)',
@@ -880,28 +969,32 @@ export const UI_COPY: Record<
     sec3Desc: 'Select a crop preset (7 crops + Custom) to auto-fill baseline values, or override any parameter and add/remove crop cards.',
     sec4Title: '04. Module 1: Structure & Loads',
     sec4Desc: 'Specify baseline module geometry (span, bay spacing, eave/ridge heights), gutter layout, and structural loads.',
-    sec5Title: '05. Module 2: Plumbing, Rainwater & Piping (ref_* / mep_*)',
-    sec5Desc: 'Specify raw water buffer, runoff/first-flush parameters, rainwater pond (blank = auto), irrigation hours, and velocity limits.',
+    sec5Title: '05. Module 2: Tri-Source Water, Quality & Piping (water_* / ref_*)',
+    sec5Desc: 'Specify makeup water source & pretreatment (dechlor/RO), rainwater capture target, drain recirculation (UV-C/Ozone), and piping criteria.',
     sec6Title: '06. Module 3: HVAC, Heat Pump & Screen (ref_*)',
     sec6Desc: 'Specify cooling design/target setpoints, shading/transmittance ratios, sensible/latent loads, heat pumps, and roof vents.',
     sec7Title: '07. Module 4: Heating, Boiler & Emergency Power (arch_env / ref_*)',
     sec7Desc: 'Specify envelope area (blank = auto), U-value, infiltration ACH, boiler/buffer tank, and backup generator parameters.',
     sec8Title: '08. Respondent Information & Sign-off (Reply / Print)',
     sec8Desc: 'Provide preparer details. Rendered as an official A4 sign-off block when printed or saved as PDF.',
-    cropTableTitle: 'Crop Preset & Cultivation Cards (crop_mix)',
-    cropTableGuide: 'Selecting a crop preset fills DEFAULT parameters; editing values switches the badge to OVERRIDE.',
+    cropTableTitle: 'Multi-Crop Zone & Cultivation Cards (crop_mix)',
+    cropTableGuide: 'Selecting a crop preset fills DEFAULT parameters; edit zone area (m²/ha), daily water (L/m²·day), and target indoor temp/RH.',
     cropSelectLabel: 'Crop Preset',
     cropCustomNamePlaceholder: 'Enter crop name (e.g. Blueberry)',
-    cropAreaLabel: 'Cultivation Area (m²)',
+    cropAreaLabel: 'Zone Area (m²)',
     cropDensityLabel: 'Plant Density (plants/m²)',
-    cropWaterLabel: 'Daily Water (L/plant·day)',
+    cropWaterLabel: 'Per-Plant Water (L/plant·day)',
+    cropWaterM2Label: 'Daily Water Basis (L/m²·day)',
     cropNightTempLabel: 'Night Target Temp (℃)',
-    cropAddBtn: '+ Add Crop Row',
+    cropDayTempLabel: 'Day Target Temp (℃)',
+    cropRhLabel: 'Target Indoor RH (%)',
+    cropAddBtn: '+ Add Crop Zone',
     cropRemoveBtn: 'Remove',
-    cropSumLabel: 'Total Cultivation Area',
+    cropSumLabel: 'Active Crop Zone Total (crop_area_m2)',
+    cropGhAreaLabel: 'Total Greenhouse Area (gh_area_m2)',
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
-      `${((cropArea / ghArea) * 100).toFixed(1)}% of Greenhouse Floor Area (${ghArea.toLocaleString()} m²)`,
+      `${((cropArea / ghArea) * 100).toFixed(1)}% of Total Greenhouse Floor Area (${ghArea.toLocaleString()} m²)`,
     missingTag: 'Required before submission',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (Optional)',
@@ -916,10 +1009,16 @@ export const UI_COPY: Record<
     hailFalse: 'FALSE (Standard Zone)',
     waterRegTrue: 'TRUE (Groundwater Regulated Zone)',
     waterRegFalse: 'FALSE (Standard / Unregulated)',
+    waterDechlorTrue: 'TRUE (Dechlorination Filter Required)',
+    waterDechlorFalse: 'FALSE (No Dechlorination Needed)',
+    waterRoTrue: 'TRUE (RO Water Purification Required)',
+    waterRoFalse: 'FALSE (No RO Needed)',
+    triWaterBasisBanner:
+      'Tri-Source Water Basis: Configure (1) Makeup Water (Municipal/Well + Dechlor/RO), (2) Roof Rainwater Utilization, and (3) Drain Recirculation (UV-C/Ozone).',
     hvacNPlus1True: 'TRUE (Include N+1 Standby Unit)',
     hvacNPlus1False: 'FALSE (N Units Only / No Standby)',
     coolingAreaBasisBanner:
-      "Note: Cooling & dehumidification loads are calculated based on the 'Cultivation Area' (excluding packing/work areas and mechanical rooms).",
+      "Note: Cooling & dehumidification loads are calculated based on the active 'Cultivation Area (crop_area_m2)' (excluding packing/work areas and mechanical rooms).",
     airTubeShareLabel: (pct) => `Air Tube (HP): ${pct}%`,
     respName: 'Prepared By (Name)',
     respOrg: 'Organization / Company',

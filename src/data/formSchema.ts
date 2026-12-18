@@ -38,6 +38,10 @@ export type SoilTypeKey =
 
 export type CoolDistMode = 'fcu_chiller' | 'air_duct_hp' | 'hybrid';
 
+export type WaterSourceType = 'municipal' | 'groundwater' | 'hybrid';
+
+export type DrainSterilMethod = 'uv_c' | 'ozone' | 'uv_ozone' | 'heat';
+
 export type CropPresetKey =
   | 'strawberry'
   | 'tomato'
@@ -54,7 +58,10 @@ export interface CropPresetSpec {
   label_en: string;
   density: string;
   water_l_plant: string;
+  water_l_m2_day: string;
   target_temp_heat_c: string;
+  target_day_temp_c: string;
+  target_rh_pct: string;
 }
 
 export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
@@ -64,7 +71,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Strawberry (딸기)',
     density: '10.0',
     water_l_plant: '0.55',
+    water_l_m2_day: '5.50',
     target_temp_heat_c: '10.0',
+    target_day_temp_c: '23.0',
+    target_rh_pct: '70',
   },
   tomato: {
     key: 'tomato',
@@ -72,7 +82,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Tomato, Beefsteak (토마토)',
     density: '2.67',
     water_l_plant: '2.50',
+    water_l_m2_day: '6.68',
     target_temp_heat_c: '14.0',
+    target_day_temp_c: '25.0',
+    target_rh_pct: '72',
   },
   cherry_tomato: {
     key: 'cherry_tomato',
@@ -80,7 +93,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Cherry Tomato (방울토마토)',
     density: '3.0',
     water_l_plant: '2.20',
+    water_l_m2_day: '6.60',
     target_temp_heat_c: '14.0',
+    target_day_temp_c: '25.0',
+    target_rh_pct: '72',
   },
   paprika: {
     key: 'paprika',
@@ -88,7 +104,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Paprika / Sweet Pepper (파프리카)',
     density: '3.2',
     water_l_plant: '2.80',
+    water_l_m2_day: '8.96',
     target_temp_heat_c: '16.0',
+    target_day_temp_c: '26.0',
+    target_rh_pct: '75',
   },
   cucumber: {
     key: 'cucumber',
@@ -96,7 +115,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Cucumber (오이)',
     density: '2.2',
     water_l_plant: '3.00',
+    water_l_m2_day: '6.60',
     target_temp_heat_c: '16.0',
+    target_day_temp_c: '26.0',
+    target_rh_pct: '75',
   },
   melon: {
     key: 'melon',
@@ -104,7 +126,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Melon (멜론)',
     density: '2.5',
     water_l_plant: '2.50',
+    water_l_m2_day: '6.25',
     target_temp_heat_c: '17.0',
+    target_day_temp_c: '27.0',
+    target_rh_pct: '70',
   },
   lettuce: {
     key: 'lettuce',
@@ -112,7 +137,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Lettuce, Hydroponic (엽채류/상추)',
     density: '22.0',
     water_l_plant: '0.25',
+    water_l_m2_day: '5.50',
     target_temp_heat_c: '12.0',
+    target_day_temp_c: '22.0',
+    target_rh_pct: '70',
   },
   custom: {
     key: 'custom',
@@ -120,7 +148,10 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     label_en: 'Custom Crop (직접 입력)',
     density: '2.5',
     water_l_plant: '1.50',
+    water_l_m2_day: '3.75',
     target_temp_heat_c: '12.0',
+    target_day_temp_c: '24.0',
+    target_rh_pct: '70',
   },
 };
 
@@ -142,7 +173,10 @@ export interface CropMixItem {
   area_m2: string;
   plant_density: string;
   water_unit_l_plant_day: string;
+  water_l_m2_day: string;
   target_night_temp_c: string;
+  target_day_temp_c: string;
+  target_rh_pct: string;
 }
 
 export function createCropFromPreset(
@@ -158,7 +192,10 @@ export function createCropFromPreset(
     area_m2: areaM2,
     plant_density: preset.density,
     water_unit_l_plant_day: preset.water_l_plant,
+    water_l_m2_day: preset.water_l_m2_day,
     target_night_temp_c: preset.target_temp_heat_c,
+    target_day_temp_c: preset.target_day_temp_c,
+    target_rh_pct: preset.target_rh_pct,
   };
 }
 
@@ -167,21 +204,30 @@ export const DEFAULT_CROPS: Array<{
   area_m2: string;
   density: string;
   water_l_plant: string;
+  water_l_m2_day: string;
   target_temp_heat_c: string;
+  target_day_temp_c: string;
+  target_rh_pct: string;
 }> = [
   {
     preset_key: 'strawberry',
     area_m2: '35000',
     density: '10.0',
     water_l_plant: '0.55',
+    water_l_m2_day: '5.50',
     target_temp_heat_c: '10.0',
+    target_day_temp_c: '23.0',
+    target_rh_pct: '70',
   },
   {
     preset_key: 'tomato',
     area_m2: '15000',
     density: '2.67',
     water_l_plant: '2.50',
+    water_l_m2_day: '6.68',
     target_temp_heat_c: '14.0',
+    target_day_temp_c: '25.0',
+    target_rh_pct: '72',
   },
 ];
 
@@ -193,7 +239,10 @@ export function createDefaultCrops(): CropMixItem[] {
     area_m2: item.area_m2,
     plant_density: item.density,
     water_unit_l_plant_day: item.water_l_plant,
+    water_l_m2_day: item.water_l_m2_day,
     target_night_temp_c: item.target_temp_heat_c,
+    target_day_temp_c: item.target_day_temp_c,
+    target_rh_pct: item.target_rh_pct,
   }));
 }
 
@@ -244,7 +293,10 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
   return (
     eqNum(row.plant_density, preset.density) &&
     eqNum(row.water_unit_l_plant_day, preset.water_l_plant) &&
-    eqNum(row.target_night_temp_c, preset.target_temp_heat_c)
+    eqNum(row.water_l_m2_day, preset.water_l_m2_day) &&
+    eqNum(row.target_night_temp_c, preset.target_temp_heat_c) &&
+    eqNum(row.target_day_temp_c, preset.target_day_temp_c) &&
+    eqNum(row.target_rh_pct, preset.target_rh_pct)
   );
 }
 
@@ -262,6 +314,7 @@ export interface SiteFormData {
   // 02. Weather, Load & Geotechnical
   geo_wind_ms: string;
   geo_snow_kpa: string;
+  wind_snow_code_source: string;
   geo_rain_2yr_mm: string;
   geo_rain_10yr_mm: string;
   geo_temp_min_c: string;
@@ -288,7 +341,13 @@ export interface SiteFormData {
   load_maint_kpa: string;
   gust_factor: string;
 
-  // 05. Module 2: Plumbing, Rainwater & Piping
+  // 05. Module 2: Plumbing, Rainwater & Piping (Tri-Source Water Supply)
+  water_source_type: WaterSourceType;
+  water_dechlor_needed: boolean;
+  water_ro_needed: boolean;
+  rain_capture_share_pct: string;
+  drain_reuse_pct: string;
+  drain_steril_method: DrainSterilMethod;
   ref_raw_buffer_days: string;
   ref_runoff_coeff: string;
   ref_first_flush_mm: string;
@@ -338,9 +397,14 @@ export interface SiteFormData {
 }
 
 export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
+  wind_snow_code_source: 'ASCE 7-22 / KDS 41 12 00',
   arch_gutter_per_span: '5',
   arch_gutter_orthogonal: '1',
   gust_factor: '1.0',
+  water_source_type: 'municipal',
+  rain_capture_share_pct: '40',
+  drain_reuse_pct: '85',
+  drain_steril_method: 'uv_c',
   ref_raw_buffer_days: '3',
   ref_runoff_coeff: '0.95',
   ref_first_flush_mm: '1.5',
@@ -423,15 +487,30 @@ export const DESIGN_CODE_OPTIONS: Array<{
   },
   {
     value: 'JP_BCJ',
-    label_ko: 'JP_BCJ : [일본] 건축기준법 / 시설원예 구조안전기준',
-    label_en: 'JP_BCJ : [Japan] Building Standard Law / Greenhouse Structural Standard',
+    label_ko: 'JP_BCJ : [일본] 건축기준법 / JGHA 시설원예 구조안전기준',
+    label_en: 'JP_BCJ : [Japan] Building Standard Law / JGHA Structural Standard',
   },
   {
     value: 'NEN_EN_13031_1',
-    label_ko: 'NEN_EN_13031_1 : [네덜란드] NEN-EN 13031-1 (Venlo)',
-    label_en: 'NEN_EN_13031_1 : [Netherlands] NEN-EN 13031-1 (Venlo)',
+    label_ko: 'NEN_EN_13031_1 : [네덜란드/유럽] NEN-EN 13031-1 (Venlo)',
+    label_en: 'NEN_EN_13031_1 : [Netherlands/EU] NEN-EN 13031-1 (Venlo)',
   },
 ];
+
+export function getDefaultWindSnowCodeSource(designCode: DesignCode): string {
+  switch (designCode) {
+    case 'ASCE_7_22':
+      return 'ASCE 7-22 (3-sec Gust / Hazard Tool)';
+    case 'KDS_41_12_00':
+      return 'KDS 41 12 00 / 농림축산식품부 내재해형 규격';
+    case 'JP_BCJ':
+      return '일본 건축기준법 / JGHA 시설원예 구조안전기준';
+    case 'NEN_EN_13031_1':
+      return 'NEN-EN 13031-1 (Eurocode)';
+    default:
+      return FIELD_DEFAULTS.wind_snow_code_source!;
+  }
+}
 
 export const REGION_GROUPS: RegionGroupSpec[] = [
   { design_code: 'ASCE_7_22', label_ko: '미국 — ASCE 7-22', label_en: 'USA — ASCE 7-22' },
@@ -946,6 +1025,55 @@ export const AIR_HP_UNIT_RT_OPTIONS: Array<{
   { value: '45', label_ko: '45 RT (기존 보고서 환산 기준)', label_en: '45 RT (Legacy Report Basis)' },
 ];
 
+export const WATER_SOURCE_OPTIONS: Array<{
+  value: WaterSourceType;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'municipal',
+    label_ko: 'municipal : 지자체 상수도 인입',
+    label_en: 'municipal : Municipal Water Supply',
+  },
+  {
+    value: 'groundwater',
+    label_ko: 'groundwater : 지하수 관정 취수',
+    label_en: 'groundwater : Groundwater Well',
+  },
+  {
+    value: 'hybrid',
+    label_ko: 'hybrid : 상수도 + 지하수 병용',
+    label_en: 'hybrid : Municipal + Groundwater Hybrid',
+  },
+];
+
+export const DRAIN_STERIL_METHOD_OPTIONS: Array<{
+  value: DrainSterilMethod;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'uv_c',
+    label_ko: 'uv_c : UV-C 자외선 살균',
+    label_en: 'uv_c : UV-C Ultraviolet Sterilization',
+  },
+  {
+    value: 'ozone',
+    label_ko: 'ozone : 오존(O₃) 산화 살균',
+    label_en: 'ozone : Ozone (O₃) Oxidation Sterilization',
+  },
+  {
+    value: 'uv_ozone',
+    label_ko: 'uv_ozone : UV-C + 오존 복합 살균',
+    label_en: 'uv_ozone : Combined UV-C + Ozone',
+  },
+  {
+    value: 'heat',
+    label_ko: 'heat : 가열(열교환) 살균',
+    label_en: 'heat : Heat Pasteurization',
+  },
+];
+
 export function createDefaultFormData(): SiteFormData {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -960,6 +1088,7 @@ export function createDefaultFormData(): SiteFormData {
 
     geo_wind_ms: '',
     geo_snow_kpa: '',
+    wind_snow_code_source: FIELD_DEFAULTS.wind_snow_code_source!,
     geo_rain_2yr_mm: '',
     geo_rain_10yr_mm: '',
     geo_temp_min_c: '',
@@ -984,6 +1113,12 @@ export function createDefaultFormData(): SiteFormData {
     load_maint_kpa: '',
     gust_factor: FIELD_DEFAULTS.gust_factor!,
 
+    water_source_type: 'municipal',
+    water_dechlor_needed: true,
+    water_ro_needed: false,
+    rain_capture_share_pct: FIELD_DEFAULTS.rain_capture_share_pct!,
+    drain_reuse_pct: FIELD_DEFAULTS.drain_reuse_pct!,
+    drain_steril_method: 'uv_c',
     ref_raw_buffer_days: FIELD_DEFAULTS.ref_raw_buffer_days!,
     ref_runoff_coeff: FIELD_DEFAULTS.ref_runoff_coeff!,
     ref_first_flush_mm: FIELD_DEFAULTS.ref_first_flush_mm!,
@@ -1076,6 +1211,7 @@ export function validateFormData(data: SiteFormData): {
   // 02
   checkRequired('geo_wind_ms', 2, '설계 풍속', 'Design Wind Speed');
   checkRequired('geo_snow_kpa', 2, '지상 적설하중', 'Ground Snow Load');
+  checkRequired('wind_snow_code_source', 2, '설계 풍속·적설하중 출처', 'Wind & Snow Code Source');
   checkRequired('geo_rain_2yr_mm', 2, '2년 빈도 강우량', '2-yr Rainfall');
   checkRequired('geo_rain_10yr_mm', 2, '10년 빈도 강우량', '10-yr Rainfall');
   checkRequired('geo_temp_min_c', 2, '외기 최저온도', 'Min Outdoor Temp');
@@ -1098,6 +1234,38 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('gust_factor', 4, '돌풍 계수', 'Gust Factor');
 
   // 05 (mep_rain_pond_m3 is optional auto)
+  const rainShareNum = parseFloat(data.rain_capture_share_pct);
+  if (
+    !String(data.rain_capture_share_pct ?? '').trim() ||
+    Number.isNaN(rainShareNum) ||
+    rainShareNum < 0 ||
+    rainShareNum > 100
+  ) {
+    missingFields.add('rain_capture_share_pct');
+    issues.push({
+      field: 'rain_capture_share_pct',
+      section: 5,
+      message_ko: '지붕 우수 포집 활용률 (rain_capture_share_pct)은 0~100% 사이여야 합니다.',
+      message_en: 'Rainwater capture utilization (rain_capture_share_pct) must be between 0 and 100%.',
+      severity: 'logic',
+    });
+  }
+  const drainReuseNum = parseFloat(data.drain_reuse_pct);
+  if (
+    !String(data.drain_reuse_pct ?? '').trim() ||
+    Number.isNaN(drainReuseNum) ||
+    drainReuseNum < 0 ||
+    drainReuseNum > 100
+  ) {
+    missingFields.add('drain_reuse_pct');
+    issues.push({
+      field: 'drain_reuse_pct',
+      section: 5,
+      message_ko: '배액 재순환 목표율 (drain_reuse_pct)은 0~100% 사이여야 합니다.',
+      message_en: 'Drain recirculation target (drain_reuse_pct) must be between 0 and 100%.',
+      severity: 'logic',
+    });
+  }
   checkRequired('ref_raw_buffer_days', 5, '원수 탱크 비상 저류 일수', 'Raw Buffer Days');
   checkRequired('ref_runoff_coeff', 5, '지붕 유출 계수', 'Runoff Coefficient');
   checkRequired('ref_first_flush_mm', 5, '초기우수 배제 두께', 'First Flush Depth');
@@ -1208,7 +1376,10 @@ export function validateFormData(data: SiteFormData): {
       const area = parseFloat(row.area_m2);
       const dens = parseFloat(row.plant_density);
       const water = parseFloat(row.water_unit_l_plant_day);
+      const waterM2 = parseFloat(row.water_l_m2_day);
       const tNight = parseFloat(row.target_night_temp_c);
+      const tDay = parseFloat(row.target_day_temp_c);
+      const tRh = parseFloat(row.target_rh_pct);
       if (
         !effectiveName ||
         !row.area_m2.trim() ||
@@ -1220,8 +1391,17 @@ export function validateFormData(data: SiteFormData): {
         !row.water_unit_l_plant_day.trim() ||
         Number.isNaN(water) ||
         water < 0 ||
+        !row.water_l_m2_day.trim() ||
+        Number.isNaN(waterM2) ||
+        waterM2 < 0 ||
         !row.target_night_temp_c.trim() ||
-        Number.isNaN(tNight)
+        Number.isNaN(tNight) ||
+        !row.target_day_temp_c.trim() ||
+        Number.isNaN(tDay) ||
+        !row.target_rh_pct.trim() ||
+        Number.isNaN(tRh) ||
+        tRh < 0 ||
+        tRh > 100
       ) {
         hasEmptyCropRow = true;
       }
@@ -1234,8 +1414,8 @@ export function validateFormData(data: SiteFormData): {
       issues.push({
         field: 'crop_mix',
         section: 3,
-        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·일일관수·야간목표온도를 모두 올바르게 입력해 주세요.',
-        message_en: 'Complete crop name, area (m²), plant density, water unit, and target night temp for all crop_mix rows.',
+        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·기준 관수량(L/㎡·일)·주야간 목표온도·목표습도를 모두 올바르게 입력해 주세요.',
+        message_en: 'Complete crop name, area (m²), density, water (L/plant·day & L/m²·day), day/night temp, and target RH for all crop_mix rows.',
         severity: 'missing',
       });
     } else if (cropTotalAreaM2 <= 0) {
@@ -1272,22 +1452,44 @@ function toNumOrNull(val: string): number | null {
 }
 
 export function buildExportPayload(data: SiteFormData) {
+  const activeCrops = data.crop_mix.filter(
+    (c) =>
+      c.crop_name.trim() !== '' ||
+      c.area_m2.trim() !== '' ||
+      c.plant_density.trim() !== '' ||
+      c.water_unit_l_plant_day.trim() !== '' ||
+      c.water_l_m2_day.trim() !== '' ||
+      c.target_night_temp_c.trim() !== ''
+  );
+  const cropAreaM2 = activeCrops.reduce((sum, c) => {
+    const a = toNumOrNull(c.area_m2);
+    return sum + (a !== null && a > 0 ? a : 0);
+  }, 0);
+  const presetSpec = REGION_PRESETS.find((p) => p.key === data.region_preset);
+  const resolvedStructCode =
+    data.ref_design_code && data.ref_design_code !== 'ALL'
+      ? data.ref_design_code
+      : presetSpec?.design_code ?? '';
+
   return {
-    schema_version: '2.0',
+    schema_version: '2.1',
     form_type: 'greenhouse_pre_feed_site_input',
     exported_at: new Date().toISOString(),
     // 01
     geo_site_name: data.geo_site_name.trim(),
     ref_design_code: data.ref_design_code,
+    struct_design_code: resolvedStructCode,
     region_preset: data.region_preset,
     W_site: toNumOrNull(data.W_site),
     L_site: toNumOrNull(data.L_site),
     gh_area_m2: toNumOrNull(data.gh_area_m2),
+    crop_area_m2: Math.round(cropAreaM2 * 100) / 100,
     elevation_m: toNumOrNull(data.elevation_m),
     water_reg_flag: Boolean(data.water_reg_flag),
     // 02
     geo_wind_ms: toNumOrNull(data.geo_wind_ms),
     geo_snow_kpa: toNumOrNull(data.geo_snow_kpa),
+    wind_snow_code_source: data.wind_snow_code_source.trim(),
     geo_rain_2yr_mm: toNumOrNull(data.geo_rain_2yr_mm),
     geo_rain_10yr_mm: toNumOrNull(data.geo_rain_10yr_mm),
     geo_temp_min_c: toNumOrNull(data.geo_temp_min_c),
@@ -1299,45 +1501,37 @@ export function buildExportPayload(data: SiteFormData) {
     max_solar_wm2: toNumOrNull(data.max_solar_wm2),
     design_winter_min_temp_c: toNumOrNull(data.design_winter_min_temp_c),
     // 03
-    crop_mix: (() => {
-      const activeCrops = data.crop_mix.filter(
-        (c) =>
-          c.crop_name.trim() !== '' ||
-          c.area_m2.trim() !== '' ||
-          c.plant_density.trim() !== '' ||
-          c.water_unit_l_plant_day.trim() !== '' ||
-          c.target_night_temp_c.trim() !== ''
-      );
-      const totalArea = activeCrops.reduce((sum, c) => {
-        const a = toNumOrNull(c.area_m2);
-        return sum + (a !== null && a > 0 ? a : 0);
-      }, 0);
-      return activeCrops.map((c) => {
-        const resolvedName =
-          c.preset_key === 'custom'
-            ? c.crop_name.trim()
-            : CROP_PRESETS[c.preset_key]?.label || c.crop_name.trim();
-        const areaNum = toNumOrNull(c.area_m2);
-        const ratioPct =
-          totalArea > 0 && areaNum !== null
-            ? Math.round((areaNum / totalArea) * 1000) / 10
-            : null;
-        return {
-          preset_key: c.preset_key,
-          name: resolvedName,
-          crop_name: resolvedName,
-          area_m2: areaNum,
-          area_ratio_pct: ratioPct,
-          density: toNumOrNull(c.plant_density),
-          plant_density: toNumOrNull(c.plant_density),
-          water_l_plant: toNumOrNull(c.water_unit_l_plant_day),
-          water_unit_l_plant_day: toNumOrNull(c.water_unit_l_plant_day),
-          target_temp_heat_c: toNumOrNull(c.target_night_temp_c),
-          target_night_temp_c: toNumOrNull(c.target_night_temp_c),
-          is_default_preset: isCropPresetDefault(c),
-        };
-      });
-    })(),
+    crop_mix: activeCrops.map((c) => {
+      const resolvedName =
+        c.preset_key === 'custom'
+          ? c.crop_name.trim()
+          : CROP_PRESETS[c.preset_key]?.label || c.crop_name.trim();
+      const areaNum = toNumOrNull(c.area_m2);
+      const areaHa =
+        areaNum !== null ? Math.round((areaNum / 10000) * 10000) / 10000 : null;
+      const ratioPct =
+        cropAreaM2 > 0 && areaNum !== null
+          ? Math.round((areaNum / cropAreaM2) * 1000) / 10
+          : null;
+      return {
+        preset_key: c.preset_key,
+        name: resolvedName,
+        crop_name: resolvedName,
+        area_m2: areaNum,
+        area_ha: areaHa,
+        area_ratio_pct: ratioPct,
+        density: toNumOrNull(c.plant_density),
+        plant_density: toNumOrNull(c.plant_density),
+        water_l_plant: toNumOrNull(c.water_unit_l_plant_day),
+        water_unit_l_plant_day: toNumOrNull(c.water_unit_l_plant_day),
+        water_l_m2_day: toNumOrNull(c.water_l_m2_day),
+        target_temp_heat_c: toNumOrNull(c.target_night_temp_c),
+        target_night_temp_c: toNumOrNull(c.target_night_temp_c),
+        target_day_temp_c: toNumOrNull(c.target_day_temp_c),
+        target_rh_pct: toNumOrNull(c.target_rh_pct),
+        is_default_preset: isCropPresetDefault(c),
+      };
+    }),
     // 04
     arch_span_m: toNumOrNull(data.arch_span_m),
     arch_section_m: toNumOrNull(data.arch_section_m),
@@ -1350,6 +1544,20 @@ export function buildExportPayload(data: SiteFormData) {
     load_maint_kpa: toNumOrNull(data.load_maint_kpa),
     gust_factor: toNumOrNull(data.gust_factor),
     // 05
+    water_source_type: data.water_source_type,
+    water_dechlor_needed: Boolean(data.water_dechlor_needed),
+    water_ro_needed: Boolean(data.water_ro_needed),
+    rain_capture_share_pct: (() => {
+      const n = toNumOrNull(data.rain_capture_share_pct);
+      if (n === null) return 40;
+      return Math.min(100, Math.max(0, n));
+    })(),
+    drain_reuse_pct: (() => {
+      const n = toNumOrNull(data.drain_reuse_pct);
+      if (n === null) return 85;
+      return Math.min(100, Math.max(0, n));
+    })(),
+    drain_steril_method: data.drain_steril_method,
     ref_raw_buffer_days: toNumOrNull(data.ref_raw_buffer_days),
     ref_runoff_coeff: toNumOrNull(data.ref_runoff_coeff),
     ref_first_flush_mm: toNumOrNull(data.ref_first_flush_mm),
@@ -1425,6 +1633,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     // 02
     ['02. Weather & Soil', 'geo_wind_ms', lang === 'ko' ? '설계 풍속' : 'Design Wind Speed', data.geo_wind_ms, 'm/s'],
     ['02. Weather & Soil', 'geo_snow_kpa', lang === 'ko' ? '지상 적설하중' : 'Ground Snow Load', data.geo_snow_kpa, 'kN/m2'],
+    ['02. Weather & Soil', 'wind_snow_code_source', lang === 'ko' ? '풍속·적설 설계 규준 출처' : 'Wind & Snow Code Source', data.wind_snow_code_source, 'TEXT'],
     ['02. Weather & Soil', 'geo_rain_2yr_mm', lang === 'ko' ? '2년 빈도 강우량' : '2-yr Rainfall', data.geo_rain_2yr_mm, 'mm'],
     ['02. Weather & Soil', 'geo_rain_10yr_mm', lang === 'ko' ? '10년 빈도 강우량' : '10-yr Rainfall', data.geo_rain_10yr_mm, 'mm'],
     ['02. Weather & Soil', 'geo_temp_min_c', lang === 'ko' ? '외기 최저온도' : 'Min Outdoor Temp', data.geo_temp_min_c, 'degC'],
@@ -1442,6 +1651,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     const a = Number(c.area_m2);
     return sum + (Number.isFinite(a) && a > 0 ? a : 0);
   }, 0);
+  rows.push(['03. Crop Mix', 'crop_area_m2', lang === 'ko' ? '활성 작물 구획 합산 면적' : 'Active Crop Cultivation Area Total', String(Math.round(totalCropAreaCsv * 100) / 100), 'm2']);
   data.crop_mix.forEach((c, idx) => {
     const resolvedName =
       c.preset_key === 'custom'
@@ -1459,7 +1669,10 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].area_ratio_pct`, `Crop ${idx + 1} Area Ratio`, pctStr, '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].plant_density`, `Crop ${idx + 1} Plant Density`, c.plant_density.trim(), 'plants/m2']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_unit_l_plant_day`, `Crop ${idx + 1} Water Unit`, c.water_unit_l_plant_day.trim(), 'L/plant*day']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].water_l_m2_day`, `Crop ${idx + 1} Daily Water (m2)`, c.water_l_m2_day.trim(), 'L/m2*day']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp`, c.target_night_temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp`, c.target_day_temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH`, c.target_rh_pct.trim(), '%']);
     }
   });
 
@@ -1476,6 +1689,12 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'load_maint_kpa', lang === 'ko' ? '유지보수 활하중 기준' : 'Maintenance Live Load', data.load_maint_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'gust_factor', lang === 'ko' ? '돌풍 계수' : 'Gust Factor', data.gust_factor, '-'],
 
+    ['05. Plumbing & Rainwater', 'water_source_type', lang === 'ko' ? '원수(보충수) 인입원' : 'Makeup Water Source', data.water_source_type, '-'],
+    ['05. Plumbing & Rainwater', 'water_dechlor_needed', lang === 'ko' ? '탈염소 전처리 필요 여부' : 'Dechlorination Required', data.water_dechlor_needed ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['05. Plumbing & Rainwater', 'water_ro_needed', lang === 'ko' ? 'RO 역삼투 정수 필요 여부' : 'RO Treatment Required', data.water_ro_needed ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['05. Plumbing & Rainwater', 'rain_capture_share_pct', lang === 'ko' ? '지붕 우수 포집 활용 목표율' : 'Rainwater Capture Share Target', data.rain_capture_share_pct, '%'],
+    ['05. Plumbing & Rainwater', 'drain_reuse_pct', lang === 'ko' ? '배액 재순환 목표율' : 'Drain Recirculation Target', data.drain_reuse_pct, '%'],
+    ['05. Plumbing & Rainwater', 'drain_steril_method', lang === 'ko' ? '배액 살균 방식' : 'Drain Sterilization Method', data.drain_steril_method, '-'],
     ['05. Plumbing & Rainwater', 'ref_raw_buffer_days', lang === 'ko' ? '원수 탱크 비상 저류 일수' : 'Raw Water Buffer Days', data.ref_raw_buffer_days, 'days'],
     ['05. Plumbing & Rainwater', 'ref_runoff_coeff', lang === 'ko' ? '지붕 유출 계수' : 'Roof Runoff Coefficient', data.ref_runoff_coeff, '-'],
     ['05. Plumbing & Rainwater', 'ref_first_flush_mm', lang === 'ko' ? '초기우수 배제 두께' : 'First Flush Depth', data.ref_first_flush_mm, 'mm'],
@@ -1594,10 +1813,21 @@ export function parseImportedJson(raw: unknown): SiteFormData {
         rec.water_l_plant ?? rec.water_unit_l_plant_day,
         preset.water_l_plant
       );
+      const computedWaterM2 = (() => {
+        const d = Number(density);
+        const w = Number(water);
+        if (Number.isFinite(d) && Number.isFinite(w) && d >= 0 && w >= 0) {
+          return (d * w).toFixed(2);
+        }
+        return preset.water_l_m2_day;
+      })();
+      const waterM2 = strOrDefault(rec.water_l_m2_day, computedWaterM2);
       const targetTemp = strOrDefault(
         rec.target_temp_heat_c ?? rec.target_night_temp_c,
         preset.target_temp_heat_c
       );
+      const targetDayTemp = strOrDefault(rec.target_day_temp_c, preset.target_day_temp_c);
+      const targetRh = strOrDefault(rec.target_rh_pct, preset.target_rh_pct);
 
       return {
         id: `crop-import-${Date.now()}-${idx}`,
@@ -1606,7 +1836,10 @@ export function parseImportedJson(raw: unknown): SiteFormData {
         area_m2: areaM2,
         plant_density: density,
         water_unit_l_plant_day: water,
+        water_l_m2_day: waterM2,
         target_night_temp_c: targetTemp,
+        target_day_temp_c: targetDayTemp,
+        target_rh_pct: targetRh,
       };
     });
   }
@@ -1618,9 +1851,11 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     ? obj.respondent
     : {}) as Record<string, unknown>;
 
+  const resolvedDesignCode = (validCodes.has(codeRaw) ? codeRaw : 'ALL') as DesignCode;
+
   return {
     geo_site_name: str(obj.geo_site_name),
-    ref_design_code: (validCodes.has(codeRaw) ? codeRaw : 'ALL') as DesignCode,
+    ref_design_code: resolvedDesignCode,
     region_preset: (validPresets.has(presetRaw) ? presetRaw : 'CUSTOM') as RegionPresetKey,
     W_site: wSite,
     L_site: lSite,
@@ -1631,6 +1866,10 @@ export function parseImportedJson(raw: unknown): SiteFormData {
 
     geo_wind_ms: str(obj.geo_wind_ms),
     geo_snow_kpa: str(obj.geo_snow_kpa),
+    wind_snow_code_source: strOrDefault(
+      obj.wind_snow_code_source,
+      getDefaultWindSnowCodeSource(resolvedDesignCode)
+    ),
     geo_rain_2yr_mm: str(obj.geo_rain_2yr_mm),
     geo_rain_10yr_mm: str(obj.geo_rain_10yr_mm),
     geo_temp_min_c: str(obj.geo_temp_min_c),
@@ -1657,6 +1896,45 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     load_maint_kpa: str(obj.load_maint_kpa),
     gust_factor: strOrDefault(obj.gust_factor, defaults.gust_factor),
 
+    water_source_type: ((): WaterSourceType => {
+      const w = str(obj.water_source_type);
+      if (w === 'municipal' || w === 'groundwater' || w === 'hybrid') return w;
+      return 'municipal';
+    })(),
+    water_dechlor_needed:
+      obj.water_dechlor_needed === undefined || obj.water_dechlor_needed === null
+        ? true
+        : obj.water_dechlor_needed === true ||
+          String(obj.water_dechlor_needed).toUpperCase() === 'TRUE',
+    water_ro_needed:
+      obj.water_ro_needed === true || String(obj.water_ro_needed).toUpperCase() === 'TRUE',
+    rain_capture_share_pct: ((): string => {
+      const n = Number(obj.rain_capture_share_pct);
+      if (
+        obj.rain_capture_share_pct !== undefined &&
+        obj.rain_capture_share_pct !== null &&
+        Number.isFinite(n)
+      ) {
+        return String(Math.min(100, Math.max(0, n)));
+      }
+      return defaults.rain_capture_share_pct;
+    })(),
+    drain_reuse_pct: ((): string => {
+      const n = Number(obj.drain_reuse_pct);
+      if (
+        obj.drain_reuse_pct !== undefined &&
+        obj.drain_reuse_pct !== null &&
+        Number.isFinite(n)
+      ) {
+        return String(Math.min(100, Math.max(0, n)));
+      }
+      return defaults.drain_reuse_pct;
+    })(),
+    drain_steril_method: ((): DrainSterilMethod => {
+      const m = str(obj.drain_steril_method);
+      if (m === 'uv_c' || m === 'ozone' || m === 'uv_ozone' || m === 'heat') return m;
+      return 'uv_c';
+    })(),
     ref_raw_buffer_days: strOrDefault(obj.ref_raw_buffer_days, defaults.ref_raw_buffer_days),
     ref_runoff_coeff: strOrDefault(obj.ref_runoff_coeff, defaults.ref_runoff_coeff),
     ref_first_flush_mm: strOrDefault(obj.ref_first_flush_mm, defaults.ref_first_flush_mm),

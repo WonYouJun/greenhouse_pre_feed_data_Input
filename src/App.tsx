@@ -21,14 +21,17 @@ import {
   CROP_PRESETS,
   CROP_PRESET_ORDER,
   DESIGN_CODE_OPTIONS,
+  DRAIN_STERIL_METHOD_OPTIONS,
   FIELD_DEFAULTS,
   GUTTER_ORTHOGONAL_OPTIONS,
   REGION_PRESETS,
   SOIL_TYPE_OPTIONS,
+  WATER_SOURCE_OPTIONS,
   buildCsvContent,
   buildExportPayload,
   createCropFromPreset,
   createDefaultFormData,
+  getDefaultWindSnowCodeSource,
   getFilteredPresetGroups,
   getFilteredPresets,
   isCropPresetDefault,
@@ -38,10 +41,12 @@ import {
   type CoolDistMode,
   type CropPresetKey,
   type DesignCode,
+  type DrainSterilMethod,
   type Lang,
   type RegionPresetKey,
   type SiteFormData,
   type SoilTypeKey,
+  type WaterSourceType,
 } from './data/formSchema';
 import { FIELD_SPECS, UI_COPY, getFieldText } from './data/i18n';
 
@@ -205,10 +210,15 @@ export default function App() {
     const allowed = getFilteredPresets(code);
     setFormData((prev) => {
       const stillAllowed = allowed.some((p) => p.key === prev.region_preset);
+      const nextPreset = stillAllowed ? prev.region_preset : 'CUSTOM';
+      const presetSpec = REGION_PRESETS.find((p) => p.key === nextPreset);
+      const resolvedCode =
+        code !== 'ALL' ? code : presetSpec?.design_code ?? prev.ref_design_code;
       return {
         ...prev,
         ref_design_code: code,
-        region_preset: stillAllowed ? prev.region_preset : 'CUSTOM',
+        region_preset: nextPreset,
+        wind_snow_code_source: getDefaultWindSnowCodeSource(resolvedCode),
       };
     });
   };
@@ -219,13 +229,16 @@ export default function App() {
       if (!preset || !preset.values) {
         return { ...prev, region_preset: presetKey };
       }
+      const nextCode =
+        prev.ref_design_code === '' && preset.design_code
+          ? preset.design_code
+          : prev.ref_design_code;
+      const sourceCode = preset.design_code ?? nextCode;
       return {
         ...prev,
         region_preset: presetKey,
-        ref_design_code:
-          prev.ref_design_code === '' && preset.design_code
-            ? preset.design_code
-            : prev.ref_design_code,
+        ref_design_code: nextCode,
+        wind_snow_code_source: getDefaultWindSnowCodeSource(sourceCode),
         ...preset.values,
       };
     });
@@ -265,7 +278,10 @@ export default function App() {
               : preset.label,
           plant_density: preset.density,
           water_unit_l_plant_day: preset.water_l_plant,
+          water_l_m2_day: preset.water_l_m2_day,
           target_night_temp_c: preset.target_temp_heat_c,
+          target_day_temp_c: preset.target_day_temp_c,
+          target_rh_pct: preset.target_rh_pct,
         };
       }),
     }));
@@ -284,12 +300,26 @@ export default function App() {
       | 'area_m2'
       | 'plant_density'
       | 'water_unit_l_plant_day'
-      | 'target_night_temp_c',
+      | 'water_l_m2_day'
+      | 'target_night_temp_c'
+      | 'target_day_temp_c'
+      | 'target_rh_pct',
     value: string
   ) => {
     setFormData((prev) => ({
       ...prev,
-      crop_mix: prev.crop_mix.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+      crop_mix: prev.crop_mix.map((row) => {
+        if (row.id !== id) return row;
+        const nextRow = { ...row, [field]: value };
+        if (field === 'plant_density' || field === 'water_unit_l_plant_day') {
+          const d = parseFloat(nextRow.plant_density);
+          const w = parseFloat(nextRow.water_unit_l_plant_day);
+          if (Number.isFinite(d) && Number.isFinite(w) && d >= 0 && w >= 0) {
+            nextRow.water_l_m2_day = (d * w).toFixed(2);
+          }
+        }
+        return nextRow;
+      }),
     }));
   };
 
@@ -662,6 +692,21 @@ export default function App() {
           <div className="flex flex-col gap-3.5">
             {renderNumberField('geo_wind_ms', { lockable: true })}
             {renderNumberField('geo_snow_kpa', { lockable: true })}
+            <FieldRow
+              fieldKey="wind_snow_code_source"
+              lang={lang}
+              isMissing={validation.missingFields.has('wind_snow_code_source')}
+              isDefaultActive={isDefaultActive('wind_snow_code_source')}
+            >
+              <input
+                id="field-wind_snow_code_source"
+                type="text"
+                value={formData.wind_snow_code_source}
+                onChange={(e) => updateField('wind_snow_code_source', e.target.value)}
+                placeholder={getFieldText('wind_snow_code_source', lang).placeholder}
+                className={inputBaseClass('wind_snow_code_source')}
+              />
+            </FieldRow>
             {renderNumberField('geo_rain_2yr_mm', { lockable: true })}
             {renderNumberField('geo_rain_10yr_mm', { lockable: true })}
             {renderNumberField('geo_temp_min_c', { lockable: true })}
@@ -815,10 +860,23 @@ export default function App() {
                   </div>
 
                   <div className="crop-card-grid">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropAreaLabel}
-                      </label>
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[12.5px] font-semibold text-slate-700">
+                          {t.cropAreaLabel}
+                        </label>
+                        {(() => {
+                          const areaNum = parseFloat(row.area_m2);
+                          if (Number.isFinite(areaNum) && areaNum > 0) {
+                            return (
+                              <span className="font-mono text-[11.5px] font-semibold text-[#0f4c5c] tabular-nums">
+                                = {(areaNum / 10000).toFixed(2)} ha
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
+                      </div>
                       <input
                         type="number"
                         step="100"
@@ -866,6 +924,39 @@ export default function App() {
 
                     <div className="flex flex-col gap-1">
                       <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropWaterM2Label}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={row.water_l_m2_day}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'water_l_m2_day', e.target.value)
+                        }
+                        placeholder="5.50"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropDayTempLabel}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={row.target_day_temp_c}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'target_day_temp_c', e.target.value)
+                        }
+                        placeholder="24.0"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
                         {t.cropNightTempLabel}
                       </label>
                       <input
@@ -879,37 +970,69 @@ export default function App() {
                         className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
                     </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropRhLabel}
+                      </label>
+                      <input
+                        type="number"
+                        step="1"
+                        min="0"
+                        max="100"
+                        value={row.target_rh_pct}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'target_rh_pct', e.target.value)
+                        }
+                        placeholder="70"
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      />
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleAddCrop}
-              className="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              {t.cropAddBtn.replace(/^\+\s*/, '')}
-            </button>
+          <div className="mt-4 flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleAddCrop}
+                className="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                {t.cropAddBtn.replace(/^\+\s*/, '')}
+              </button>
 
-            <div className="flex flex-wrap items-center gap-3 text-[13px]">
-              <span className="font-mono font-semibold text-slate-800 tabular-nums">
-                {t.cropSumLabel}: {validation.cropTotalAreaM2.toLocaleString()} m²
-              </span>
-              {(() => {
-                const ghAreaNum = parseFloat(formData.gh_area_m2);
-                if (Number.isFinite(ghAreaNum) && ghAreaNum > 0) {
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2">
+                {(() => {
+                  const ghAreaNum = parseFloat(formData.gh_area_m2);
+                  const hasGh = Number.isFinite(ghAreaNum) && ghAreaNum > 0;
                   return (
-                    <span className="text-xs text-slate-600">
-                      ({t.cropAreaSummaryNote(ghAreaNum, validation.cropTotalAreaM2)})
-                    </span>
+                    <>
+                      <span className="font-mono text-slate-700 tabular-nums">
+                        {t.cropGhAreaLabel}:{' '}
+                        <strong>
+                          {hasGh
+                            ? `${ghAreaNum.toLocaleString()} m² (${(ghAreaNum / 10000).toFixed(2)} ha)`
+                            : '-'}
+                        </strong>
+                      </span>
+                      <span className="text-slate-300">|</span>
+                      <span className="font-mono font-semibold text-[#0f4c5c] tabular-nums">
+                        {t.cropSumLabel}: {validation.cropTotalAreaM2.toLocaleString()} m² (
+                        {(validation.cropTotalAreaM2 / 10000).toFixed(2)} ha)
+                      </span>
+                      {hasGh && (
+                        <span className="text-xs text-slate-600">
+                          ({t.cropAreaSummaryNote(ghAreaNum, validation.cropTotalAreaM2)})
+                        </span>
+                      )}
+                    </>
                   );
-                }
-                return null;
-              })()}
+                })()}
+              </div>
             </div>
           </div>
         </section>
@@ -960,7 +1083,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* 05. Module 2: Plumbing, Rainwater & Piping */}
+        {/* 05. Module 2: Plumbing, Rainwater & Tri-Source Water */}
         <section
           id="sec-5"
           className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
@@ -970,7 +1093,117 @@ export default function App() {
             <p className="text-[13px] text-slate-600 mt-0.5">{t.sec5Desc}</p>
           </div>
 
+          <div className="rounded-md border border-[#b6d8e0] bg-[#eef6f8] px-3.5 py-2.5 mb-4 flex items-start gap-2 text-[12.5px] text-[#0b3a46]">
+            <Info className="w-4 h-4 text-[#0f4c5c] mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="font-medium leading-snug">{t.triWaterBasisBanner}</span>
+          </div>
+
           <div className="flex flex-col gap-3.5">
+            <FieldRow
+              fieldKey="water_source_type"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={isDefaultActive('water_source_type')}
+              printOptions={WATER_SOURCE_OPTIONS.map((o) => o.value)}
+              selectedValue={formData.water_source_type}
+            >
+              <select
+                id="field-water_source_type"
+                value={formData.water_source_type}
+                onChange={(e) => updateField('water_source_type', e.target.value as WaterSourceType)}
+                className={inputBaseClass('water_source_type')}
+              >
+                {WATER_SOURCE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
+            <FieldRow
+              fieldKey="water_dechlor_needed"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={formData.water_dechlor_needed === true}
+            >
+              <label
+                htmlFor="field-water_dechlor_needed"
+                className="no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] font-medium cursor-pointer"
+              >
+                <input
+                  id="field-water_dechlor_needed"
+                  type="checkbox"
+                  checked={formData.water_dechlor_needed}
+                  onChange={(e) => updateField('water_dechlor_needed', e.target.checked)}
+                  className="w-4 h-4 accent-[#0f4c5c]"
+                />
+                <span>
+                  {formData.water_dechlor_needed ? t.waterDechlorTrue : t.waterDechlorFalse}
+                </span>
+              </label>
+
+              <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                <span>{formData.water_dechlor_needed ? '☑ TRUE' : '☐ TRUE'}</span>
+                <span>/</span>
+                <span>{!formData.water_dechlor_needed ? '☑ FALSE' : '☐ FALSE'}</span>
+              </div>
+            </FieldRow>
+
+            <FieldRow
+              fieldKey="water_ro_needed"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={formData.water_ro_needed === false}
+            >
+              <label
+                htmlFor="field-water_ro_needed"
+                className="no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] font-medium cursor-pointer"
+              >
+                <input
+                  id="field-water_ro_needed"
+                  type="checkbox"
+                  checked={formData.water_ro_needed}
+                  onChange={(e) => updateField('water_ro_needed', e.target.checked)}
+                  className="w-4 h-4 accent-[#0f4c5c]"
+                />
+                <span>{formData.water_ro_needed ? t.waterRoTrue : t.waterRoFalse}</span>
+              </label>
+
+              <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                <span>{formData.water_ro_needed ? '☑ TRUE' : '☐ TRUE'}</span>
+                <span>/</span>
+                <span>{!formData.water_ro_needed ? '☑ FALSE' : '☐ FALSE'}</span>
+              </div>
+            </FieldRow>
+
+            {renderNumberField('rain_capture_share_pct')}
+            {renderNumberField('drain_reuse_pct')}
+
+            <FieldRow
+              fieldKey="drain_steril_method"
+              lang={lang}
+              isMissing={false}
+              isDefaultActive={isDefaultActive('drain_steril_method')}
+              printOptions={DRAIN_STERIL_METHOD_OPTIONS.map((o) => o.value)}
+              selectedValue={formData.drain_steril_method}
+            >
+              <select
+                id="field-drain_steril_method"
+                value={formData.drain_steril_method}
+                onChange={(e) =>
+                  updateField('drain_steril_method', e.target.value as DrainSterilMethod)
+                }
+                className={inputBaseClass('drain_steril_method')}
+              >
+                {DRAIN_STERIL_METHOD_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {lang === 'ko' ? opt.label_ko : opt.label_en}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+
             {renderNumberField('ref_raw_buffer_days')}
             {renderNumberField('ref_runoff_coeff')}
             {renderNumberField('ref_first_flush_mm')}
