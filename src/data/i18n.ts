@@ -466,8 +466,8 @@ export const FIELD_SPECS = {
     label_en: 'Cooling & Dehum Distribution Mode',
     unit_ko: 'MODE',
     unit_en: 'MODE',
-    guide_ko: '기본값: hybrid (칠러 수배관 FCU/AHU 또는 공기열 VRF 에어튜브 선택)',
-    guide_en: 'Default: hybrid (Chiller FCU/AHU, Air-Source VRF Air Tube, or Hybrid)',
+    guide_ko: '기본값: hybrid (칠러 FCU / 공기열 VRF / 하이브리드 / none: 기계 냉방·제습 미도입)',
+    guide_en: 'Default: hybrid (FCU Chiller, Air-Source VRF, Hybrid, or none: no mechanical cooling)',
     placeholder_ko: '',
     placeholder_en: '',
   },
@@ -823,6 +823,12 @@ export const UI_COPY: Record<
     triWaterBasisBanner: string;
     hvacNPlus1True: string;
     hvacNPlus1False: string;
+    hvacNPlus1Excluded: string;
+    hvacExcludedBadge: string;
+    hvacNoneBanner: string;
+    hvacFixedShareBadge: (pct: number) => string;
+    hvacDisabledByModeNote: string;
+    hvacNoneOptionNote: string;
     coolingAreaBasisBanner: string;
     airTubeShareLabel: (pct: number) => string;
     respName: string;
@@ -920,6 +926,13 @@ export const UI_COPY: Record<
       '용수 3원화 기준: ① 보충 원수(상수도/지하수 + 탈염소·RO) + ② 지붕 우수 포집 활용 + ③ 양액 배액 재순환(UV-C/오존 살균) 비중을 설정합니다.',
     hvacNPlus1True: 'TRUE (N+1 예비기 1대 반영)',
     hvacNPlus1False: 'FALSE (예비기 미반영 / N대 기준)',
+    hvacNPlus1Excluded: 'FALSE (기계 냉방 미도입으로 입력 제외)',
+    hvacExcludedBadge: '기계 냉방 미도입으로 입력 제외',
+    hvacNoneBanner:
+      '기계 냉방·제습 미도입(none) 선택됨 — 아래 4개 장비 항목은 자동으로 비활성화되며, JSON 저장 시 0 / null / false로 출력됩니다.',
+    hvacFixedShareBadge: (pct) => `모드 연동 고정 (${pct}%)`,
+    hvacDisabledByModeNote: '선택한 분배 방식에서는 미사용 (JSON: null)',
+    hvacNoneOptionNote: '미적용 (null)',
     coolingAreaBasisBanner:
       '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적(crop_area_m2)」을 기준으로 합니다.',
     airTubeShareLabel: (pct) => `에어튜브(HP): ${pct}%`,
@@ -1017,6 +1030,13 @@ export const UI_COPY: Record<
       'Tri-Source Water Basis: Configure (1) Makeup Water (Municipal/Well + Dechlor/RO), (2) Roof Rainwater Utilization, and (3) Drain Recirculation (UV-C/Ozone).',
     hvacNPlus1True: 'TRUE (Include N+1 Standby Unit)',
     hvacNPlus1False: 'FALSE (N Units Only / No Standby)',
+    hvacNPlus1Excluded: 'FALSE (Excluded — No Mechanical Cooling)',
+    hvacExcludedBadge: 'Excluded — No Mechanical Cooling',
+    hvacNoneBanner:
+      'No Mechanical Cooling (none) selected — the 4 equipment fields below are disabled and exported as 0 / null / false in JSON.',
+    hvacFixedShareBadge: (pct) => `Fixed by mode (${pct}%)`,
+    hvacDisabledByModeNote: 'Not used in selected mode (JSON: null)',
+    hvacNoneOptionNote: 'N/A (null)',
     coolingAreaBasisBanner:
       "Note: Cooling & dehumidification loads are calculated based on the active 'Cultivation Area (crop_area_m2)' (excluding packing/work areas and mechanical rooms).",
     airTubeShareLabel: (pct) => `Air Tube (HP): ${pct}%`,

@@ -36,7 +36,7 @@ export type SoilTypeKey =
   | 'rock_gravel'
   | 'soft_clay';
 
-export type CoolDistMode = 'fcu_chiller' | 'air_duct_hp' | 'hybrid';
+export type CoolDistMode = 'fcu_chiller' | 'air_duct_hp' | 'hybrid' | 'none';
 
 export type WaterSourceType = 'municipal' | 'groundwater' | 'hybrid';
 
@@ -995,6 +995,11 @@ export const COOL_DIST_MODE_OPTIONS: Array<{
     label_ko: 'hybrid : 하이브리드 병용 (FCU 칠러 + 에어튜브 히트펌프)',
     label_en: 'hybrid : Hybrid (FCU Chiller + Air-Tube Heat Pump)',
   },
+  {
+    value: 'none',
+    label_ko: 'none : 사용 안함 (자연환기/스크린/포그만 사용, 기계 냉방·제습 미도입)',
+    label_en: 'none : None (Natural Vent / Screen / Fog Only — No Mechanical Cooling)',
+  },
 ];
 
 export const CHILLER_UNIT_RT_OPTIONS: Array<{
@@ -1451,7 +1456,66 @@ function toNumOrNull(val: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+export function resolveHvacExportValues(data: SiteFormData): {
+  cool_dist_mode: CoolDistMode;
+  cool_chiller_share_pct: number;
+  chiller_unit_rt: number | null;
+  air_hp_unit_rt: number | null;
+  hvac_n_plus_1: boolean;
+} {
+  const mode: CoolDistMode =
+    data.cool_dist_mode === 'fcu_chiller' ||
+    data.cool_dist_mode === 'air_duct_hp' ||
+    data.cool_dist_mode === 'hybrid' ||
+    data.cool_dist_mode === 'none'
+      ? data.cool_dist_mode
+      : 'hybrid';
+
+  if (mode === 'none') {
+    return {
+      cool_dist_mode: 'none',
+      cool_chiller_share_pct: 0,
+      chiller_unit_rt: null,
+      air_hp_unit_rt: null,
+      hvac_n_plus_1: false,
+    };
+  }
+
+  if (mode === 'fcu_chiller') {
+    return {
+      cool_dist_mode: 'fcu_chiller',
+      cool_chiller_share_pct: 100,
+      chiller_unit_rt: toNumOrNull(data.chiller_unit_rt) ?? 50,
+      air_hp_unit_rt: null,
+      hvac_n_plus_1: Boolean(data.hvac_n_plus_1),
+    };
+  }
+
+  if (mode === 'air_duct_hp') {
+    return {
+      cool_dist_mode: 'air_duct_hp',
+      cool_chiller_share_pct: 0,
+      chiller_unit_rt: null,
+      air_hp_unit_rt: toNumOrNull(data.air_hp_unit_rt) ?? 44,
+      hvac_n_plus_1: Boolean(data.hvac_n_plus_1),
+    };
+  }
+
+  const rawShare = toNumOrNull(data.cool_chiller_share_pct);
+  const clampedShare =
+    rawShare === null ? 70 : Math.min(100, Math.max(0, rawShare));
+
+  return {
+    cool_dist_mode: 'hybrid',
+    cool_chiller_share_pct: clampedShare,
+    chiller_unit_rt: toNumOrNull(data.chiller_unit_rt) ?? 50,
+    air_hp_unit_rt: toNumOrNull(data.air_hp_unit_rt) ?? 44,
+    hvac_n_plus_1: Boolean(data.hvac_n_plus_1),
+  };
+}
+
 export function buildExportPayload(data: SiteFormData) {
+  const hvacExport = resolveHvacExportValues(data);
   const activeCrops = data.crop_mix.filter(
     (c) =>
       c.crop_name.trim() !== '' ||
@@ -1566,15 +1630,11 @@ export function buildExportPayload(data: SiteFormData) {
     ref_pump_safety_factor: toNumOrNull(data.ref_pump_safety_factor),
     ref_pipe_max_vel_ms: toNumOrNull(data.ref_pipe_max_vel_ms),
     // 06
-    cool_dist_mode: data.cool_dist_mode,
-    cool_chiller_share_pct: (() => {
-      const n = toNumOrNull(data.cool_chiller_share_pct);
-      if (n === null) return 70;
-      return Math.min(100, Math.max(0, n));
-    })(),
-    chiller_unit_rt: toNumOrNull(data.chiller_unit_rt) ?? 50,
-    air_hp_unit_rt: toNumOrNull(data.air_hp_unit_rt) ?? 44,
-    hvac_n_plus_1: Boolean(data.hvac_n_plus_1),
+    cool_dist_mode: hvacExport.cool_dist_mode,
+    cool_chiller_share_pct: hvacExport.cool_chiller_share_pct,
+    chiller_unit_rt: hvacExport.chiller_unit_rt,
+    air_hp_unit_rt: hvacExport.air_hp_unit_rt,
+    hvac_n_plus_1: hvacExport.hvac_n_plus_1,
     ref_t_in_cool_c: toNumOrNull(data.ref_t_in_cool_c),
     ref_rh_in_cool_pct: toNumOrNull(data.ref_rh_in_cool_pct),
     ref_t_target_cool_c: toNumOrNull(data.ref_t_target_cool_c),
@@ -1703,11 +1763,16 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['05. Plumbing & Rainwater', 'ref_pump_safety_factor', lang === 'ko' ? '관수 펌프 안전율' : 'Pump Safety Factor', data.ref_pump_safety_factor, '-'],
     ['05. Plumbing & Rainwater', 'ref_pipe_max_vel_ms', lang === 'ko' ? '메인 배관 최대 허용 유속' : 'Main Pipe Max Velocity', data.ref_pipe_max_vel_ms, 'm/s'],
 
-    ['06. HVAC & Screen', 'cool_dist_mode', lang === 'ko' ? '냉방·제습 분배 방식' : 'Cooling Distribution Mode', data.cool_dist_mode, '-'],
-    ['06. HVAC & Screen', 'cool_chiller_share_pct', lang === 'ko' ? '칠러(FCU) 부하 분담률' : 'Chiller (FCU) Load Share', data.cool_chiller_share_pct, '%'],
-    ['06. HVAC & Screen', 'chiller_unit_rt', lang === 'ko' ? '히트펌프 칠러 단위 규격' : 'Heat Pump Chiller Unit Spec', data.chiller_unit_rt, 'RT'],
-    ['06. HVAC & Screen', 'air_hp_unit_rt', lang === 'ko' ? '공기열 히트펌프(VRF) 단위 규격' : 'Air-Source HP (VRF) Unit Spec', data.air_hp_unit_rt, 'RT'],
-    ['06. HVAC & Screen', 'hvac_n_plus_1', lang === 'ko' ? 'N+1 이중화(예비기 1대) 반영 여부' : 'N+1 Redundancy (1 Standby Unit)', data.hvac_n_plus_1 ? 'TRUE' : 'FALSE', 'BOOL'],
+    ...(() => {
+      const h = resolveHvacExportValues(data);
+      return [
+        ['06. HVAC & Screen', 'cool_dist_mode', lang === 'ko' ? '냉방·제습 분배 방식' : 'Cooling Distribution Mode', h.cool_dist_mode, '-'] as [string, string, string, string, string],
+        ['06. HVAC & Screen', 'cool_chiller_share_pct', lang === 'ko' ? '칠러(FCU) 부하 분담률' : 'Chiller (FCU) Load Share', String(h.cool_chiller_share_pct), '%'] as [string, string, string, string, string],
+        ['06. HVAC & Screen', 'chiller_unit_rt', lang === 'ko' ? '히트펌프 칠러 단위 규격' : 'Heat Pump Chiller Unit Spec', h.chiller_unit_rt === null ? '' : String(h.chiller_unit_rt), 'RT'] as [string, string, string, string, string],
+        ['06. HVAC & Screen', 'air_hp_unit_rt', lang === 'ko' ? '공기열 히트펌프(VRF) 단위 규격' : 'Air-Source HP (VRF) Unit Spec', h.air_hp_unit_rt === null ? '' : String(h.air_hp_unit_rt), 'RT'] as [string, string, string, string, string],
+        ['06. HVAC & Screen', 'hvac_n_plus_1', lang === 'ko' ? 'N+1 이중화(예비기 1대) 반영 여부' : 'N+1 Redundancy (1 Standby Unit)', h.hvac_n_plus_1 ? 'TRUE' : 'FALSE', 'BOOL'] as [string, string, string, string, string],
+      ];
+    })(),
     ['06. HVAC & Screen', 'ref_t_in_cool_c', lang === 'ko' ? '실내 냉방 설계 온도' : 'Indoor Cooling Design Temp', data.ref_t_in_cool_c, 'degC'],
     ['06. HVAC & Screen', 'ref_rh_in_cool_pct', lang === 'ko' ? '실내 냉방 설계 습도' : 'Indoor Cooling Design RH', data.ref_rh_in_cool_pct, '%'],
     ['06. HVAC & Screen', 'ref_t_target_cool_c', lang === 'ko' ? '냉방 목표 온도' : 'Cooling Target Temp', data.ref_t_target_cool_c, 'degC'],
@@ -1945,10 +2010,13 @@ export function parseImportedJson(raw: unknown): SiteFormData {
 
     cool_dist_mode: ((): CoolDistMode => {
       const m = str(obj.cool_dist_mode);
-      if (m === 'fcu_chiller' || m === 'air_duct_hp' || m === 'hybrid') return m;
+      if (m === 'fcu_chiller' || m === 'air_duct_hp' || m === 'hybrid' || m === 'none') return m;
       return 'hybrid';
     })(),
     cool_chiller_share_pct: ((): string => {
+      const m = str(obj.cool_dist_mode);
+      if (m === 'none' || m === 'air_duct_hp') return '0';
+      if (m === 'fcu_chiller') return '100';
       const n = Number(obj.cool_chiller_share_pct);
       if (obj.cool_chiller_share_pct !== undefined && obj.cool_chiller_share_pct !== null && Number.isFinite(n)) {
         return String(Math.min(100, Math.max(0, n)));
@@ -1965,10 +2033,12 @@ export function parseImportedJson(raw: unknown): SiteFormData {
       if (AIR_HP_UNIT_RT_OPTIONS.some((o) => o.value === raw)) return raw;
       return defaults.air_hp_unit_rt;
     })(),
-    hvac_n_plus_1:
-      obj.hvac_n_plus_1 === undefined || obj.hvac_n_plus_1 === null
-        ? true
-        : obj.hvac_n_plus_1 === true || String(obj.hvac_n_plus_1).toUpperCase() === 'TRUE',
+    hvac_n_plus_1: ((): boolean => {
+      const m = str(obj.cool_dist_mode);
+      if (m === 'none') return false;
+      if (obj.hvac_n_plus_1 === undefined || obj.hvac_n_plus_1 === null) return true;
+      return obj.hvac_n_plus_1 === true || String(obj.hvac_n_plus_1).toUpperCase() === 'TRUE';
+    })(),
 
     ref_t_in_cool_c: strOrDefault(obj.ref_t_in_cool_c, defaults.ref_t_in_cool_c),
     ref_rh_in_cool_pct: strOrDefault(obj.ref_rh_in_cool_pct, defaults.ref_rh_in_cool_pct),
