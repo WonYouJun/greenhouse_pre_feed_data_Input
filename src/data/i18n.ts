@@ -272,10 +272,10 @@ export const FIELD_SPECS = {
     label_en: 'Cultivation Gutters per Span',
     unit_ko: '열/span',
     unit_en: 'rows/span',
-    guide_ko: '기본값: 5 (1개 스팬 내 재배 행잉 거터 열 수)',
-    guide_en: 'Default: 5 (Number of hanging crop gutters per span)',
-    placeholder_ko: '5',
-    placeholder_en: '5',
+    guide_ko: '공란(null) = AUTO/DEFAULT — 비워두면 등록 작물 중 최대 거터 수가 자동 적용됩니다. 직접 입력 시 OVERRIDE로 저장됩니다.',
+    guide_en: 'Blank (null) = AUTO/DEFAULT — Uses max gutters across crop_mix. Enter a value to OVERRIDE.',
+    placeholder_ko: 'AUTO (작물 연동)',
+    placeholder_en: 'AUTO (from crops)',
   },
   arch_gutter_orthogonal: {
     label_ko: '거터-트러스 직교 여부',
@@ -297,15 +297,15 @@ export const FIELD_SPECS = {
     placeholder_ko: '예: 0.25',
     placeholder_en: 'e.g. 0.25',
   },
-  load_crop_kpa: {
+  ref_ll_crop_kpa: {
     label_ko: '작물하중 기준',
     label_en: 'Crop Load Basis',
     unit_ko: 'kN/m²',
     unit_en: 'kN/m²',
-    guide_ko: '예: 0.15 ~ 0.25 (트러스 현수 작물 및 행잉 거터 적재 하중)',
-    guide_en: 'e.g. 0.15 ~ 0.25 (Suspended crop & hanging gutter load)',
-    placeholder_ko: '예: 0.20',
-    placeholder_en: 'e.g. 0.20',
+    guide_ko: '공란(null) = AUTO/DEFAULT — 비워두면 등록 작물 중 최대(거터 수 × 열당 하중)이 자동 적용됩니다. 직접 입력 시 OVERRIDE로 저장됩니다.',
+    guide_en: 'Blank (null) = AUTO/DEFAULT — Uses max (gutters × load/gutter) across crop_mix. Enter a value to OVERRIDE.',
+    placeholder_ko: 'AUTO (작물 연동)',
+    placeholder_en: 'AUTO (from crops)',
   },
   load_maint_kpa: {
     label_ko: '유지보수 활하중 기준',
@@ -778,6 +778,11 @@ export const UI_COPY: Record<
     cropNightTempLabel: string;
     cropDayTempLabel: string;
     cropRhLabel: string;
+    cropGutterLabel: string;
+    cropGutterLoadLabel: string;
+    cropGutterLoadFormula: (gutters: number, unitLoad: number, loadKpa: number) => string;
+    cropAutoStructLabel: string;
+    cropAutoStructValue: (gutters: number, loadKpa: number) => string;
     cropAddBtn: string;
     cropRemoveBtn: string;
     cropSumLabel: string;
@@ -787,6 +792,13 @@ export const UI_COPY: Record<
     missingTag: string;
     defaultBadge: string;
     autoBadge: string;
+    autoDefaultBadge: string;
+    overrideBadge: string;
+    resetToAutoBtn: string;
+    autoGutterPreview: (val: number, crop: string) => string;
+    autoCropLoadPreview: (val: number, crop: string) => string;
+    overrideGutterHint: (val: number) => string;
+    overrideCropLoadHint: (val: number) => string;
     presetLockedBanner: (preset: string) => string;
     presetCustomBanner: string;
     switchToCustomBtn: string;
@@ -877,6 +889,13 @@ export const UI_COPY: Record<
     cropNightTempLabel: '야간 목표온도 (℃)',
     cropDayTempLabel: '주간 목표온도 (℃)',
     cropRhLabel: '목표 실내습도 (%)',
+    cropGutterLabel: 'Span당 거터 수 (개/span)',
+    cropGutterLoadLabel: '작물별 산정 하중 (자동)',
+    cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>
+      `${gutters}열 × ${unitLoad} = ${loadKpa.toFixed(3)} kN/m²`,
+    cropAutoStructLabel: '모듈 ① 구조 자동 연동 기준 (최대값)',
+    cropAutoStructValue: (gutters, loadKpa) =>
+      `거터 수 ${gutters} 열/span · 작물하중 ${loadKpa.toFixed(3)} kN/m²`,
     cropAddBtn: '+ 작물 구획 추가',
     cropRemoveBtn: '삭제',
     cropSumLabel: '활성 작물 합산 면적 (crop_area_m2)',
@@ -887,6 +906,17 @@ export const UI_COPY: Record<
     missingTag: '미입력 · 회신 전 확인 필요',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (공란 허용)',
+    autoDefaultBadge: 'AUTO/DEFAULT',
+    overrideBadge: 'OVERRIDE',
+    resetToAutoBtn: '자동값(AUTO) 복귀',
+    autoGutterPreview: (val, crop) =>
+      `자동 미리보기: ${val} 열/span${crop ? ` (최대: ${crop})` : ''} · JSON: null`,
+    autoCropLoadPreview: (val, crop) =>
+      `자동 미리보기: ${val.toFixed(3)} kN/m²${crop ? ` (최대: ${crop})` : ''} · JSON: null`,
+    overrideGutterHint: (val) =>
+      `수동 입력(OVERRIDE) 저장됨 · 작물 자동값: ${val} 열/span`,
+    overrideCropLoadHint: (val) =>
+      `수동 입력(OVERRIDE) 저장됨 · 작물 자동값: ${val.toFixed(3)} kN/m²`,
     presetLockedBanner: (preset) =>
       `현재 [${preset}] 대표 지역 프리셋 기본값이 자동 적용되어 있습니다. 직접 입력·수정이 필요하면 상단 지역 프리셋에서 [CUSTOM]을 선택하세요.`,
     presetCustomBanner:
@@ -981,6 +1011,13 @@ export const UI_COPY: Record<
     cropNightTempLabel: 'Night Target Temp (℃)',
     cropDayTempLabel: 'Day Target Temp (℃)',
     cropRhLabel: 'Target Indoor RH (%)',
+    cropGutterLabel: 'Gutters per Span (rows/span)',
+    cropGutterLoadLabel: 'Calculated Crop Load (Auto)',
+    cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>
+      `${gutters} rows × ${unitLoad} = ${loadKpa.toFixed(3)} kN/m²`,
+    cropAutoStructLabel: 'Module 1 Auto Struct Basis (Max)',
+    cropAutoStructValue: (gutters, loadKpa) =>
+      `Gutters ${gutters} rows/span · Crop Load ${loadKpa.toFixed(3)} kN/m²`,
     cropAddBtn: '+ Add Crop Zone',
     cropRemoveBtn: 'Remove',
     cropSumLabel: 'Active Crop Zone Total (crop_area_m2)',
@@ -991,6 +1028,17 @@ export const UI_COPY: Record<
     missingTag: 'Required before submission',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (Optional)',
+    autoDefaultBadge: 'AUTO/DEFAULT',
+    overrideBadge: 'OVERRIDE',
+    resetToAutoBtn: 'Reset to AUTO',
+    autoGutterPreview: (val, crop) =>
+      `Auto preview: ${val} rows/span${crop ? ` (Max: ${crop})` : ''} · JSON: null`,
+    autoCropLoadPreview: (val, crop) =>
+      `Auto preview: ${val.toFixed(3)} kN/m²${crop ? ` (Max: ${crop})` : ''} · JSON: null`,
+    overrideGutterHint: (val) =>
+      `Manual OVERRIDE saved · Crop auto value: ${val} rows/span`,
+    overrideCropLoadHint: (val) =>
+      `Manual OVERRIDE saved · Crop auto value: ${val.toFixed(3)} kN/m²`,
     presetLockedBanner: (preset) =>
       `Region preset [${preset}] defaults are automatically applied and locked. Select [CUSTOM] in Region Preset above to enable manual editing.`,
     presetCustomBanner:

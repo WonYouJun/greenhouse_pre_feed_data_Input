@@ -29,8 +29,10 @@ import {
   WATER_SOURCE_OPTIONS,
   buildCsvContent,
   buildExportPayload,
+  computeAutoStructCropValues,
   createCropFromPreset,
   createDefaultFormData,
+  getCropRowLoadKpa,
   getDefaultWindSnowCodeSource,
   getFilteredPresetGroups,
   getFilteredPresets,
@@ -61,6 +63,9 @@ interface FieldRowProps {
   disabledBadge?: string;
   isDefaultActive?: boolean;
   isAutoOptional?: boolean;
+  isOverrideActive?: boolean;
+  overrideBadgeText?: string;
+  autoBadgeText?: string;
   children: React.ReactNode;
   printOptions?: string[];
   selectedValue?: string;
@@ -75,6 +80,9 @@ function FieldRow({
   disabledBadge,
   isDefaultActive = false,
   isAutoOptional = false,
+  isOverrideActive = false,
+  overrideBadgeText,
+  autoBadgeText,
   children,
   printOptions,
   selectedValue,
@@ -98,14 +106,19 @@ function FieldRow({
           >
             {f.label}
           </label>
-          {isDefaultActive && !isDisabled && (
+          {isDefaultActive && !isDisabled && !isOverrideActive && (
             <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c] leading-none">
               {t.defaultBadge}
             </span>
           )}
-          {isAutoOptional && (
-            <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-slate-300 bg-slate-100 text-slate-700 leading-none">
-              {t.autoBadge}
+          {isAutoOptional && !isOverrideActive && (
+            <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c] leading-none">
+              {autoBadgeText ?? t.autoBadge}
+            </span>
+          )}
+          {isOverrideActive && (
+            <span className="no-print font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] border border-amber-400 bg-amber-50 text-amber-800 leading-none">
+              {overrideBadgeText ?? t.overrideBadge}
             </span>
           )}
           {isDisabled && disabledBadge && (
@@ -208,6 +221,10 @@ export default function App() {
   const t = UI_COPY[lang];
 
   const validation = useMemo(() => validateFormData(formData), [formData]);
+  const autoStructCrop = useMemo(
+    () => computeAutoStructCropValues(formData.crop_mix),
+    [formData.crop_mix]
+  );
   const isPresetLocked = formData.region_preset !== 'CUSTOM';
   const filteredPresets = useMemo(
     () => getFilteredPresets(formData.ref_design_code),
@@ -385,6 +402,8 @@ export default function App() {
           target_night_temp_c: preset.target_temp_heat_c,
           target_day_temp_c: preset.target_day_temp_c,
           target_rh_pct: preset.target_rh_pct,
+          gutter_per_span: String(preset.gutter_per_span),
+          load_kpa_per_gutter: String(preset.load_kpa_per_gutter),
         };
       }),
     }));
@@ -406,7 +425,9 @@ export default function App() {
       | 'water_l_m2_day'
       | 'target_night_temp_c'
       | 'target_day_temp_c'
-      | 'target_rh_pct',
+      | 'target_rh_pct'
+      | 'gutter_per_span'
+      | 'load_kpa_per_gutter',
     value: string
   ) => {
     setFormData((prev) => ({
@@ -1107,6 +1128,41 @@ export default function App() {
                         className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
                     </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropGutterLabel}
+                      </label>
+                      <input
+                        type="number"
+                        step="1"
+                        min="1"
+                        value={row.gutter_per_span}
+                        onChange={(e) =>
+                          handleCropChange(row.id, 'gutter_per_span', e.target.value)
+                        }
+                        placeholder={String(CROP_PRESETS[row.preset_key].gutter_per_span)}
+                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[12.5px] font-semibold text-slate-700">
+                        {t.cropGutterLoadLabel}
+                      </span>
+                      {(() => {
+                        const rowLoad = getCropRowLoadKpa(row);
+                        return (
+                          <div className="h-[38px] px-2.5 rounded-md border border-[#b6d8e0] bg-[#eef6f8] flex items-center font-mono text-[12.5px] font-semibold text-[#0b3a46] tabular-nums">
+                            {t.cropGutterLoadFormula(
+                              rowLoad.gutters,
+                              rowLoad.unitLoad,
+                              rowLoad.loadKpa
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
                   </div>
                 </div>
               );
@@ -1153,6 +1209,16 @@ export default function App() {
                 })()}
               </div>
             </div>
+
+            <div className="rounded-md border border-[#b6d8e0] bg-[#eef6f8] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#0b3a46]">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Info className="w-4 h-4 text-[#0f4c5c] shrink-0" aria-hidden="true" />
+                {t.cropAutoStructLabel}
+              </span>
+              <span className="font-mono font-bold tabular-nums">
+                {t.cropAutoStructValue(autoStructCrop.gutterPerSpan, autoStructCrop.cropLoadKpa)}
+              </span>
+            </div>
           </div>
         </section>
 
@@ -1171,34 +1237,142 @@ export default function App() {
             {renderNumberField('arch_section_m')}
             {renderNumberField('eave_height_m')}
             {renderNumberField('roof_height_m')}
-            {renderNumberField('arch_gutter_per_span')}
+            {(() => {
+              const isGutterOverride = formData.arch_gutter_per_span.trim() !== '';
+              const isCropLoadOverride = formData.ref_ll_crop_kpa.trim() !== '';
+              return (
+                <>
+                  <FieldRow
+                    fieldKey="arch_gutter_per_span"
+                    lang={lang}
+                    isMissing={validation.missingFields.has('arch_gutter_per_span')}
+                    isAutoOptional={!isGutterOverride}
+                    autoBadgeText={t.autoDefaultBadge}
+                    isOverrideActive={isGutterOverride}
+                    overrideBadgeText={t.overrideBadge}
+                  >
+                    <input
+                      id="field-arch_gutter_per_span"
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={formData.arch_gutter_per_span}
+                      onChange={(e) => updateField('arch_gutter_per_span', e.target.value)}
+                      placeholder={`AUTO: ${autoStructCrop.gutterPerSpan}`}
+                      className={`${inputBaseClass('arch_gutter_per_span')} font-mono tabular-nums ${
+                        isGutterOverride ? 'border-amber-400 bg-amber-50/30' : ''
+                      }`}
+                    />
+                    <div className="no-print flex items-center justify-between gap-2 text-[11.5px] leading-tight">
+                      <span
+                        className={`font-mono tabular-nums ${
+                          isGutterOverride ? 'text-amber-800 font-semibold' : 'text-[#0f4c5c] font-semibold'
+                        }`}
+                      >
+                        {isGutterOverride
+                          ? t.overrideGutterHint(autoStructCrop.gutterPerSpan)
+                          : t.autoGutterPreview(
+                              autoStructCrop.gutterPerSpan,
+                              autoStructCrop.gutterSourceCrop
+                            )}
+                      </span>
+                      {isGutterOverride && (
+                        <button
+                          type="button"
+                          onClick={() => updateField('arch_gutter_per_span', '')}
+                          className="text-[11px] font-semibold text-[#0f4c5c] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          {t.resetToAutoBtn}
+                        </button>
+                      )}
+                    </div>
+                    <div className="print-only text-[7.5pt] text-slate-600 font-mono">
+                      {isGutterOverride
+                        ? `OVERRIDE (${formData.arch_gutter_per_span})`
+                        : `AUTO: ${autoStructCrop.gutterPerSpan}`}
+                    </div>
+                  </FieldRow>
 
-            <FieldRow
-              fieldKey="arch_gutter_orthogonal"
-              lang={lang}
-              isMissing={false}
-              isDefaultActive={isDefaultActive('arch_gutter_orthogonal')}
-              printOptions={GUTTER_ORTHOGONAL_OPTIONS.map((o) => o.value)}
-              selectedValue={formData.arch_gutter_orthogonal}
-            >
-              <select
-                id="field-arch_gutter_orthogonal"
-                value={formData.arch_gutter_orthogonal}
-                onChange={(e) => updateField('arch_gutter_orthogonal', e.target.value)}
-                className={inputBaseClass('arch_gutter_orthogonal')}
-              >
-                {GUTTER_ORTHOGONAL_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {lang === 'ko' ? opt.label_ko : opt.label_en}
-                  </option>
-                ))}
-              </select>
-            </FieldRow>
+                  <FieldRow
+                    fieldKey="arch_gutter_orthogonal"
+                    lang={lang}
+                    isMissing={false}
+                    isDefaultActive={isDefaultActive('arch_gutter_orthogonal')}
+                    printOptions={GUTTER_ORTHOGONAL_OPTIONS.map((o) => o.value)}
+                    selectedValue={formData.arch_gutter_orthogonal}
+                  >
+                    <select
+                      id="field-arch_gutter_orthogonal"
+                      value={formData.arch_gutter_orthogonal}
+                      onChange={(e) => updateField('arch_gutter_orthogonal', e.target.value)}
+                      className={inputBaseClass('arch_gutter_orthogonal')}
+                    >
+                      {GUTTER_ORTHOGONAL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {lang === 'ko' ? opt.label_ko : opt.label_en}
+                        </option>
+                      ))}
+                    </select>
+                  </FieldRow>
 
-            {renderNumberField('load_dead_kpa')}
-            {renderNumberField('load_crop_kpa')}
-            {renderNumberField('load_maint_kpa')}
-            {renderNumberField('gust_factor')}
+                  {renderNumberField('load_dead_kpa')}
+
+                  <FieldRow
+                    fieldKey="ref_ll_crop_kpa"
+                    lang={lang}
+                    isMissing={validation.missingFields.has('ref_ll_crop_kpa')}
+                    isAutoOptional={!isCropLoadOverride}
+                    autoBadgeText={t.autoDefaultBadge}
+                    isOverrideActive={isCropLoadOverride}
+                    overrideBadgeText={t.overrideBadge}
+                  >
+                    <input
+                      id="field-ref_ll_crop_kpa"
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={formData.ref_ll_crop_kpa}
+                      onChange={(e) => updateField('ref_ll_crop_kpa', e.target.value)}
+                      placeholder={`AUTO: ${autoStructCrop.cropLoadKpa.toFixed(3)}`}
+                      className={`${inputBaseClass('ref_ll_crop_kpa')} font-mono tabular-nums ${
+                        isCropLoadOverride ? 'border-amber-400 bg-amber-50/30' : ''
+                      }`}
+                    />
+                    <div className="no-print flex items-center justify-between gap-2 text-[11.5px] leading-tight">
+                      <span
+                        className={`font-mono tabular-nums ${
+                          isCropLoadOverride ? 'text-amber-800 font-semibold' : 'text-[#0f4c5c] font-semibold'
+                        }`}
+                      >
+                        {isCropLoadOverride
+                          ? t.overrideCropLoadHint(autoStructCrop.cropLoadKpa)
+                          : t.autoCropLoadPreview(
+                              autoStructCrop.cropLoadKpa,
+                              autoStructCrop.loadSourceCrop
+                            )}
+                      </span>
+                      {isCropLoadOverride && (
+                        <button
+                          type="button"
+                          onClick={() => updateField('ref_ll_crop_kpa', '')}
+                          className="text-[11px] font-semibold text-[#0f4c5c] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          {t.resetToAutoBtn}
+                        </button>
+                      )}
+                    </div>
+                    <div className="print-only text-[7.5pt] text-slate-600 font-mono">
+                      {isCropLoadOverride
+                        ? `OVERRIDE (${formData.ref_ll_crop_kpa})`
+                        : `AUTO: ${autoStructCrop.cropLoadKpa.toFixed(3)}`}
+                    </div>
+                  </FieldRow>
+
+                  {renderNumberField('load_maint_kpa')}
+                  {renderNumberField('gust_factor')}
+                </>
+              );
+            })()}
           </div>
         </section>
 

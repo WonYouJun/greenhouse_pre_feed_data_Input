@@ -62,6 +62,8 @@ export interface CropPresetSpec {
   target_temp_heat_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
+  gutter_per_span: number;
+  load_kpa_per_gutter: number;
 }
 
 export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
@@ -75,6 +77,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '10.0',
     target_day_temp_c: '23.0',
     target_rh_pct: '70',
+    gutter_per_span: 6,
+    load_kpa_per_gutter: 0.04, // 6열 = 0.24 kN/m²
   },
   tomato: {
     key: 'tomato',
@@ -86,6 +90,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
     target_rh_pct: '72',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
   cherry_tomato: {
     key: 'cherry_tomato',
@@ -97,6 +103,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
     target_rh_pct: '72',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.06, // 5열 = 0.30 kN/m²
   },
   paprika: {
     key: 'paprika',
@@ -108,6 +116,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '16.0',
     target_day_temp_c: '26.0',
     target_rh_pct: '75',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
   cucumber: {
     key: 'cucumber',
@@ -119,6 +129,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '16.0',
     target_day_temp_c: '26.0',
     target_rh_pct: '75',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
   melon: {
     key: 'melon',
@@ -130,6 +142,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '17.0',
     target_day_temp_c: '27.0',
     target_rh_pct: '70',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.056, // 5열 = 0.28 kN/m²
   },
   lettuce: {
     key: 'lettuce',
@@ -141,6 +155,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '12.0',
     target_day_temp_c: '22.0',
     target_rh_pct: '70',
+    gutter_per_span: 8,
+    load_kpa_per_gutter: 0.025, // 8열 = 0.20 kN/m²
   },
   custom: {
     key: 'custom',
@@ -152,6 +168,8 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '12.0',
     target_day_temp_c: '24.0',
     target_rh_pct: '70',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.04, // 5열 = 0.20 kN/m²
   },
 };
 
@@ -177,6 +195,8 @@ export interface CropMixItem {
   target_night_temp_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
+  gutter_per_span: string;
+  load_kpa_per_gutter: string;
 }
 
 export function createCropFromPreset(
@@ -196,6 +216,8 @@ export function createCropFromPreset(
     target_night_temp_c: preset.target_temp_heat_c,
     target_day_temp_c: preset.target_day_temp_c,
     target_rh_pct: preset.target_rh_pct,
+    gutter_per_span: String(preset.gutter_per_span),
+    load_kpa_per_gutter: String(preset.load_kpa_per_gutter),
   };
 }
 
@@ -208,6 +230,8 @@ export const DEFAULT_CROPS: Array<{
   target_temp_heat_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
+  gutter_per_span: number;
+  load_kpa_per_gutter: number;
 }> = [
   {
     preset_key: 'strawberry',
@@ -218,6 +242,8 @@ export const DEFAULT_CROPS: Array<{
     target_temp_heat_c: '10.0',
     target_day_temp_c: '23.0',
     target_rh_pct: '70',
+    gutter_per_span: 6,
+    load_kpa_per_gutter: 0.04,
   },
   {
     preset_key: 'tomato',
@@ -228,6 +254,8 @@ export const DEFAULT_CROPS: Array<{
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
     target_rh_pct: '72',
+    gutter_per_span: 5,
+    load_kpa_per_gutter: 0.064,
   },
 ];
 
@@ -243,6 +271,8 @@ export function createDefaultCrops(): CropMixItem[] {
     target_night_temp_c: item.target_temp_heat_c,
     target_day_temp_c: item.target_day_temp_c,
     target_rh_pct: item.target_rh_pct,
+    gutter_per_span: String(item.gutter_per_span),
+    load_kpa_per_gutter: String(item.load_kpa_per_gutter),
   }));
 }
 
@@ -281,13 +311,75 @@ export function inferCropPresetKey(name: unknown): CropPresetKey {
   return 'custom';
 }
 
+export function getCropRowLoadKpa(row: CropMixItem): {
+  gutters: number;
+  unitLoad: number;
+  loadKpa: number;
+} {
+  const preset = CROP_PRESETS[row.preset_key] || CROP_PRESETS.custom;
+  const gRaw = parseFloat(String(row.gutter_per_span ?? '').trim());
+  const gutters = Number.isFinite(gRaw) && gRaw > 0 ? gRaw : preset.gutter_per_span;
+  const uRaw = parseFloat(String(row.load_kpa_per_gutter ?? '').trim());
+  const unitLoad = Number.isFinite(uRaw) && uRaw >= 0 ? uRaw : preset.load_kpa_per_gutter;
+  const loadKpa = Math.round(gutters * unitLoad * 1000) / 1000;
+  return { gutters, unitLoad, loadKpa };
+}
+
+export interface AutoStructCropValues {
+  gutterPerSpan: number;
+  cropLoadKpa: number;
+  gutterSourceCrop: string;
+  loadSourceCrop: string;
+}
+
+export function computeAutoStructCropValues(crops: CropMixItem[]): AutoStructCropValues {
+  if (!Array.isArray(crops) || crops.length === 0) {
+    return {
+      gutterPerSpan: 5,
+      cropLoadKpa: 0.2,
+      gutterSourceCrop: '',
+      loadSourceCrop: '',
+    };
+  }
+
+  let maxGutter = 0;
+  let maxLoad = 0;
+  let gutterSourceCrop = '';
+  let loadSourceCrop = '';
+
+  crops.forEach((row) => {
+    const preset = CROP_PRESETS[row.preset_key] || CROP_PRESETS.custom;
+    const label =
+      row.preset_key === 'custom'
+        ? row.crop_name.trim() || preset.label
+        : preset.label;
+    const { gutters, loadKpa } = getCropRowLoadKpa(row);
+
+    if (gutters > maxGutter) {
+      maxGutter = gutters;
+      gutterSourceCrop = label;
+    }
+    if (loadKpa > maxLoad) {
+      maxLoad = loadKpa;
+      loadSourceCrop = label;
+    }
+  });
+
+  return {
+    gutterPerSpan: maxGutter > 0 ? maxGutter : 5,
+    cropLoadKpa: Math.round((maxLoad > 0 ? maxLoad : 0.2) * 1000) / 1000,
+    gutterSourceCrop,
+    loadSourceCrop,
+  };
+}
+
 export function isCropPresetDefault(row: CropMixItem): boolean {
   if (row.preset_key === 'custom') return false;
   const preset = CROP_PRESETS[row.preset_key];
   if (!preset) return false;
-  const eqNum = (a: string, b: string) => {
+  const eqNum = (a: string, b: string | number) => {
     const na = parseFloat(String(a ?? '').trim());
-    const nb = parseFloat(b);
+    const nb = typeof b === 'number' ? b : parseFloat(b);
     return Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 1e-6;
   };
   return (
@@ -296,7 +388,9 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
     eqNum(row.water_l_m2_day, preset.water_l_m2_day) &&
     eqNum(row.target_night_temp_c, preset.target_temp_heat_c) &&
     eqNum(row.target_day_temp_c, preset.target_day_temp_c) &&
-    eqNum(row.target_rh_pct, preset.target_rh_pct)
+    eqNum(row.target_rh_pct, preset.target_rh_pct) &&
+    eqNum(row.gutter_per_span, preset.gutter_per_span) &&
+    eqNum(row.load_kpa_per_gutter, preset.load_kpa_per_gutter)
   );
 }
 
@@ -334,10 +428,10 @@ export interface SiteFormData {
   arch_section_m: string;
   eave_height_m: string;
   roof_height_m: string;
-  arch_gutter_per_span: string;
+  arch_gutter_per_span: string; // blank = null (AUTO/DEFAULT from crop_mix)
   arch_gutter_orthogonal: string; // '1' | '0'
   load_dead_kpa: string;
-  load_crop_kpa: string;
+  ref_ll_crop_kpa: string; // blank = null (AUTO/DEFAULT from crop_mix)
   load_maint_kpa: string;
   gust_factor: string;
 
@@ -396,7 +490,6 @@ export interface SiteFormData {
 
 export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   wind_snow_code_source: 'ASCE 7-22 / KDS 41 12 00',
-  arch_gutter_per_span: '5',
   arch_gutter_orthogonal: '1',
   gust_factor: '1.0',
   water_source_type: 'municipal',
@@ -1107,10 +1200,10 @@ export function createDefaultFormData(): SiteFormData {
     arch_section_m: '',
     eave_height_m: '',
     roof_height_m: '',
-    arch_gutter_per_span: FIELD_DEFAULTS.arch_gutter_per_span!,
+    arch_gutter_per_span: '',
     arch_gutter_orthogonal: FIELD_DEFAULTS.arch_gutter_orthogonal!,
     load_dead_kpa: '',
-    load_crop_kpa: '',
+    ref_ll_crop_kpa: '',
     load_maint_kpa: '',
     gust_factor: FIELD_DEFAULTS.gust_factor!,
 
@@ -1221,14 +1314,36 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('max_solar_wm2', 2, '최대 일사량', 'Max Solar Irradiance');
   checkRequired('design_winter_min_temp_c', 2, '동절기 설계 최저외기온도', 'Winter Design Min Temp');
 
-  // 04
+  // 04 (arch_gutter_per_span & ref_ll_crop_kpa are optional AUTO/DEFAULT — blank = null)
   checkRequired('arch_span_m', 4, '스팬 폭', 'Arch Span Width');
   checkRequired('arch_section_m', 4, '섹션 간격', 'Bay / Section Spacing');
   checkRequired('eave_height_m', 4, '측고', 'Eave Height');
   checkRequired('roof_height_m', 4, '지붕고', 'Roof Ridge Height');
-  checkRequired('arch_gutter_per_span', 4, 'Span당 재배 거터 수', 'Gutters per Span');
+  if (data.arch_gutter_per_span.trim() !== '') {
+    const gNum = parseFloat(data.arch_gutter_per_span);
+    if (Number.isNaN(gNum) || gNum <= 0) {
+      issues.push({
+        field: 'arch_gutter_per_span',
+        section: 4,
+        message_ko: 'Span당 재배 거터 수 (arch_gutter_per_span) OVERRIDE 값은 0보다 커야 합니다.',
+        message_en: 'Gutters per Span (arch_gutter_per_span) override must be greater than 0.',
+        severity: 'logic',
+      });
+    }
+  }
   checkRequired('load_dead_kpa', 4, '고정하중 기준', 'Dead Load');
-  checkRequired('load_crop_kpa', 4, '작물하중 기준', 'Crop Load');
+  if (data.ref_ll_crop_kpa.trim() !== '') {
+    const llNum = parseFloat(data.ref_ll_crop_kpa);
+    if (Number.isNaN(llNum) || llNum < 0) {
+      issues.push({
+        field: 'ref_ll_crop_kpa',
+        section: 4,
+        message_ko: '작물하중 기준 (ref_ll_crop_kpa) OVERRIDE 값은 0 이상이어야 합니다.',
+        message_en: 'Crop Load (ref_ll_crop_kpa) override must be 0 or greater.',
+        severity: 'logic',
+      });
+    }
+  }
   checkRequired('load_maint_kpa', 4, '유지보수 활하중 기준', 'Maintenance Live Load');
   checkRequired('gust_factor', 4, '돌풍 계수', 'Gust Factor');
 
@@ -1377,6 +1492,7 @@ export function validateFormData(data: SiteFormData): {
       const tNight = parseFloat(row.target_night_temp_c);
       const tDay = parseFloat(row.target_day_temp_c);
       const tRh = parseFloat(row.target_rh_pct);
+      const gutter = parseFloat(row.gutter_per_span);
       if (
         !effectiveName ||
         !row.area_m2.trim() ||
@@ -1398,7 +1514,10 @@ export function validateFormData(data: SiteFormData): {
         !row.target_rh_pct.trim() ||
         Number.isNaN(tRh) ||
         tRh < 0 ||
-        tRh > 100
+        tRh > 100 ||
+        !row.gutter_per_span.trim() ||
+        Number.isNaN(gutter) ||
+        gutter <= 0
       ) {
         hasEmptyCropRow = true;
       }
@@ -1411,8 +1530,8 @@ export function validateFormData(data: SiteFormData): {
       issues.push({
         field: 'crop_mix',
         section: 3,
-        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·기준 관수량(L/㎡·일)·주야간 목표온도·목표습도를 모두 올바르게 입력해 주세요.',
-        message_en: 'Complete crop name, area (m²), density, water (L/plant·day & L/m²·day), day/night temp, and target RH for all crop_mix rows.',
+        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·기준 관수량(L/㎡·일)·주야간 목표온도·목표습도·Span당 거터 수를 모두 올바르게 입력해 주세요.',
+        message_en: 'Complete crop name, area (m²), density, water (L/plant·day & L/m²·day), day/night temp, target RH, and gutters per span for all crop_mix rows.',
         severity: 'missing',
       });
     } else if (cropTotalAreaM2 <= 0) {
@@ -1585,6 +1704,8 @@ export function buildExportPayload(data: SiteFormData) {
         target_night_temp_c: toNumOrNull(c.target_night_temp_c),
         target_day_temp_c: toNumOrNull(c.target_day_temp_c),
         target_rh_pct: toNumOrNull(c.target_rh_pct),
+        gutter_per_span: toNumOrNull(c.gutter_per_span),
+        load_kpa_per_gutter: toNumOrNull(c.load_kpa_per_gutter),
         is_default_preset: isCropPresetDefault(c),
       };
     }),
@@ -1596,7 +1717,8 @@ export function buildExportPayload(data: SiteFormData) {
     arch_gutter_per_span: toNumOrNull(data.arch_gutter_per_span),
     arch_gutter_orthogonal: toNumOrNull(data.arch_gutter_orthogonal),
     load_dead_kpa: toNumOrNull(data.load_dead_kpa),
-    load_crop_kpa: toNumOrNull(data.load_crop_kpa),
+    ref_ll_crop_kpa: toNumOrNull(data.ref_ll_crop_kpa),
+    load_crop_kpa: toNumOrNull(data.ref_ll_crop_kpa),
     load_maint_kpa: toNumOrNull(data.load_maint_kpa),
     gust_factor: toNumOrNull(data.gust_factor),
     // 05
@@ -1723,6 +1845,8 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp`, c.target_night_temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp`, c.target_day_temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH`, c.target_rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].gutter_per_span`, `Crop ${idx + 1} Gutters per Span`, c.gutter_per_span.trim(), 'rows/span']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].load_kpa_per_gutter`, `Crop ${idx + 1} Load per Gutter`, c.load_kpa_per_gutter.trim(), 'kN/m2*row']);
     }
   });
 
@@ -1732,10 +1856,10 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'arch_section_m', lang === 'ko' ? '섹션 간격' : 'Bay / Section Spacing', data.arch_section_m, 'm'],
     ['04. Structure & Loads', 'eave_height_m', lang === 'ko' ? '측고' : 'Eave Height', data.eave_height_m, 'm'],
     ['04. Structure & Loads', 'roof_height_m', lang === 'ko' ? '지붕고' : 'Roof Ridge Height', data.roof_height_m, 'm'],
-    ['04. Structure & Loads', 'arch_gutter_per_span', lang === 'ko' ? 'Span당 재배 거터 수' : 'Gutters per Span', data.arch_gutter_per_span, 'rows/span'],
+    ['04. Structure & Loads', 'arch_gutter_per_span', lang === 'ko' ? 'Span당 재배 거터 수 (공란=AUTO)' : 'Gutters per Span (blank=AUTO)', data.arch_gutter_per_span, 'rows/span'],
     ['04. Structure & Loads', 'arch_gutter_orthogonal', lang === 'ko' ? '거터-트러스 직교 여부' : 'Gutter-Truss Orthogonal', data.arch_gutter_orthogonal, '1=Orth/0=Par'],
     ['04. Structure & Loads', 'load_dead_kpa', lang === 'ko' ? '고정하중 기준' : 'Dead Load', data.load_dead_kpa, 'kN/m2'],
-    ['04. Structure & Loads', 'load_crop_kpa', lang === 'ko' ? '작물하중 기준' : 'Crop Load', data.load_crop_kpa, 'kN/m2'],
+    ['04. Structure & Loads', 'ref_ll_crop_kpa', lang === 'ko' ? '작물하중 기준 (공란=AUTO)' : 'Crop Load (blank=AUTO)', data.ref_ll_crop_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'load_maint_kpa', lang === 'ko' ? '유지보수 활하중 기준' : 'Maintenance Live Load', data.load_maint_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'gust_factor', lang === 'ko' ? '돌풍 계수' : 'Gust Factor', data.gust_factor, '-'],
 
@@ -1881,6 +2005,14 @@ export function parseImportedJson(raw: unknown): SiteFormData {
       );
       const targetDayTemp = strOrDefault(rec.target_day_temp_c, preset.target_day_temp_c);
       const targetRh = strOrDefault(rec.target_rh_pct, preset.target_rh_pct);
+      const gutterPerSpan = strOrDefault(
+        rec.gutter_per_span,
+        String(preset.gutter_per_span)
+      );
+      const loadPerGutter = strOrDefault(
+        rec.load_kpa_per_gutter,
+        String(preset.load_kpa_per_gutter)
+      );
 
       return {
         id: `crop-import-${Date.now()}-${idx}`,
@@ -1893,6 +2025,8 @@ export function parseImportedJson(raw: unknown): SiteFormData {
         target_night_temp_c: targetTemp,
         target_day_temp_c: targetDayTemp,
         target_rh_pct: targetRh,
+        gutter_per_span: gutterPerSpan,
+        load_kpa_per_gutter: loadPerGutter,
       };
     });
   }
@@ -1942,10 +2076,10 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     arch_section_m: str(obj.arch_section_m),
     eave_height_m: str(obj.eave_height_m),
     roof_height_m: str(obj.roof_height_m),
-    arch_gutter_per_span: strOrDefault(obj.arch_gutter_per_span, defaults.arch_gutter_per_span),
+    arch_gutter_per_span: str(obj.arch_gutter_per_span),
     arch_gutter_orthogonal: strOrDefault(obj.arch_gutter_orthogonal, defaults.arch_gutter_orthogonal),
     load_dead_kpa: str(obj.load_dead_kpa),
-    load_crop_kpa: str(obj.load_crop_kpa),
+    ref_ll_crop_kpa: str(obj.ref_ll_crop_kpa ?? obj.load_crop_kpa),
     load_maint_kpa: str(obj.load_maint_kpa),
     gust_factor: strOrDefault(obj.gust_factor, defaults.gust_factor),
 
