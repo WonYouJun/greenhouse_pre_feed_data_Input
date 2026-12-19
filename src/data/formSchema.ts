@@ -42,6 +42,272 @@ export type WaterSourceType = 'municipal' | 'groundwater' | 'hybrid';
 
 export type DrainSterilMethod = 'uv_c' | 'ozone' | 'uv_ozone' | 'heat';
 
+export type HeatSourceMode = 'hybrid_hp_boiler' | 'boiler_only';
+export type HeatBufferMode = 'shift' | 'peak';
+export type TariffCurrency = 'KRW' | 'USD';
+export type ChamberFootprintMode = 'inside' | 'outside';
+
+export interface StructuralSpecTier {
+  grade: 'light' | 'standard' | 'heavy';
+  col: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
+  truss: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
+  web: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
+}
+
+export interface StructuralSpecCatalogEntry {
+  code: 'KDS_41_12_00' | 'ASCE_7_22' | 'EN_13031_1' | 'JP_JGHA';
+  label: string;
+  labelEn: string;
+  tiers: StructuralSpecTier[];
+}
+
+export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'], StructuralSpecCatalogEntry> = {
+  KDS_41_12_00: {
+    code: 'KDS_41_12_00',
+    label: '한국 (KDS 41 12 00)',
+    labelEn: 'Korea (KDS 41 12 00)',
+    tiers: [
+      {
+        grade: 'light',
+        col: { spec: 'C-100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+        truss: { spec: 'C-60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+        web: { spec: 'C-30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+      },
+      {
+        grade: 'standard',
+        col: { spec: 'C-120x120x4.0t', area_mm2: 1824, b_mm: 120, h_mm: 120, t_mm: 4.0 },
+        truss: { spec: 'C-75x45x3.2t', area_mm2: 690, b_mm: 75, h_mm: 45, t_mm: 3.2 },
+        web: { spec: 'C-40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+      },
+      {
+        grade: 'heavy',
+        col: { spec: 'C-150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+        truss: { spec: 'C-100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
+        web: { spec: 'C-50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+      },
+    ],
+  },
+  ASCE_7_22: {
+    code: 'ASCE_7_22',
+    label: '미국 (ASCE 7-22)',
+    labelEn: 'US (ASCE 7-22)',
+    tiers: [
+      {
+        grade: 'light',
+        col: { spec: 'HSS 4x4x1/4', area_mm2: 2174, b_mm: 101.6, h_mm: 101.6, t_mm: 6.35, nominal: '4" × 4" × 1/4"' },
+        truss: { spec: 'HSS 2-1/2x2-1/2x3/16', area_mm2: 1058, b_mm: 63.5, h_mm: 63.5, t_mm: 4.76, nominal: '2-1/2" × 2-1/2" × 3/16"' },
+        web: { spec: 'HSS 1-1/2x1-1/2x1/8', area_mm2: 403, b_mm: 38.1, h_mm: 38.1, t_mm: 3.18, nominal: '1-1/2" × 1-1/2" × 1/8"' },
+      },
+      {
+        grade: 'standard',
+        col: { spec: 'HSS 5x5x1/4', area_mm2: 2794, b_mm: 127.0, h_mm: 127.0, t_mm: 6.35, nominal: '5" × 5" × 1/4"' },
+        truss: { spec: 'HSS 3x3x3/16', area_mm2: 1297, b_mm: 76.2, h_mm: 76.2, t_mm: 4.76, nominal: '3" × 3" × 3/16"' },
+        web: { spec: 'HSS 2x2x1/8', area_mm2: 554, b_mm: 50.8, h_mm: 50.8, t_mm: 3.18, nominal: '2" × 2" × 1/8"' },
+      },
+      {
+        grade: 'heavy',
+        col: { spec: 'HSS 6x6x1/4', area_mm2: 3413, b_mm: 152.4, h_mm: 152.4, t_mm: 6.35, nominal: '6" × 6" × 1/4"' },
+        truss: { spec: 'HSS 4x3x1/4', area_mm2: 2000, b_mm: 101.6, h_mm: 76.2, t_mm: 6.35, nominal: '4" × 3" × 1/4"' },
+        web: { spec: 'HSS 2x2x3/16', area_mm2: 800, b_mm: 50.8, h_mm: 50.8, t_mm: 4.76, nominal: '2" × 2" × 3/16"' },
+      },
+    ],
+  },
+  EN_13031_1: {
+    code: 'EN_13031_1',
+    label: '유럽 (EN 13031-1)',
+    labelEn: 'Europe (EN 13031-1)',
+    tiers: [
+      {
+        grade: 'light',
+        col: { spec: 'SHS 100x100x3.0', area_mm2: 1144, b_mm: 100, h_mm: 100, t_mm: 3.0 },
+        truss: { spec: 'SHS 60x60x2.5', area_mm2: 554, b_mm: 60, h_mm: 60, t_mm: 2.5 },
+        web: { spec: 'SHS 30x30x2.0', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+      },
+      {
+        grade: 'standard',
+        col: { spec: 'SHS 120x120x4.0', area_mm2: 1816, b_mm: 120, h_mm: 120, t_mm: 4.0 },
+        truss: { spec: 'RHS 80x40x3.0', area_mm2: 664, b_mm: 80, h_mm: 40, t_mm: 3.0 },
+        web: { spec: 'SHS 40x40x2.0', area_mm2: 297, b_mm: 40, h_mm: 40, t_mm: 2.0 },
+      },
+      {
+        grade: 'heavy',
+        col: { spec: 'SHS 150x150x4.5', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+        truss: { spec: 'RHS 100x50x3.0', area_mm2: 844, b_mm: 100, h_mm: 50, t_mm: 3.0 },
+        web: { spec: 'SHS 50x50x2.5', area_mm2: 463, b_mm: 50, h_mm: 50, t_mm: 2.5 },
+      },
+    ],
+  },
+  JP_JGHA: {
+    code: 'JP_JGHA',
+    label: '일본 (JP_JGHA)',
+    labelEn: 'Japan (JP_JGHA)',
+    tiers: [
+      {
+        grade: 'light',
+        col: { spec: 'C-100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+        truss: { spec: 'C-60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+        web: { spec: 'C-30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+      },
+      {
+        grade: 'standard',
+        col: { spec: 'C-125x125x4.5t', area_mm2: 2118, b_mm: 125, h_mm: 125, t_mm: 4.5 },
+        truss: { spec: 'C-75x45x3.2t', area_mm2: 690, b_mm: 75, h_mm: 45, t_mm: 3.2 },
+        web: { spec: 'C-40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+      },
+      {
+        grade: 'heavy',
+        col: { spec: 'C-150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+        truss: { spec: 'C-100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
+        web: { spec: 'C-50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+      },
+    ],
+  },
+};
+
+export function getStructuralCatalogByDesignCode(
+  designCode: DesignCode,
+  regionPreset?: RegionPresetKey
+): StructuralSpecCatalogEntry {
+  const effectiveCode =
+    designCode && designCode !== 'ALL'
+      ? designCode
+      : REGION_PRESETS.find((p) => p.key === regionPreset)?.design_code || 'ASCE_7_22';
+  switch (effectiveCode) {
+    case 'KDS_41_12_00':
+      return STRUCTURAL_SPEC_CATALOG.KDS_41_12_00;
+    case 'NEN_EN_13031_1':
+      return STRUCTURAL_SPEC_CATALOG.EN_13031_1;
+    case 'JP_BCJ':
+      return STRUCTURAL_SPEC_CATALOG.JP_JGHA;
+    default:
+      return STRUCTURAL_SPEC_CATALOG.ASCE_7_22;
+  }
+}
+
+export const MOD5_KEYS = [
+  'heat_source_mode',
+  'heat_buffer_mode',
+  'hp_heat_cap_kw',
+  'boiler_heat_cap_kw',
+  'hp_cool_cap_kw',
+  'buffer_shift_heat_h',
+  'buffer_dt_heat_k',
+  'buffer_shift_cold_h',
+  'buffer_dt_cold_k',
+  'buffer_tank_height_m',
+  'heat_buffer_vol_m3_override',
+  'cold_buffer_vol_m3_override',
+  'annual_heat_demand_kwh_m2',
+  'annual_cool_demand_kwh_m2',
+  'hp_heat_share_ratio',
+  'hp_cop_heating',
+  'hp_cop_cooling',
+  'boiler_thermal_eff',
+  'lng_lhv_mj_kg',
+  'elec_base_kwh_m2',
+  'elec_fans_kwh_m2',
+  'elec_lights_kwh_m2',
+  'liquid_co2_cap_kg_h_ha',
+  'boiler_co2_factor_kg_kwh',
+  'boiler_co2_util_ratio',
+  'annual_co2_gross_kg_m2',
+  'liquid_co2_import_kg_m2_override',
+  'tariff_currency',
+  'tariff_elec_per_kwh',
+  'tariff_lng_per_kg',
+  'tariff_co2_per_kg',
+] as const;
+
+export const MOD5_NULLABLE_KEYS: readonly string[] = [
+  'hp_heat_cap_kw',
+  'boiler_heat_cap_kw',
+  'hp_cool_cap_kw',
+  'heat_buffer_vol_m3_override',
+  'cold_buffer_vol_m3_override',
+  'elec_lights_kwh_m2',
+  'liquid_co2_import_kg_m2_override',
+  'tariff_elec_per_kwh',
+  'tariff_lng_per_kg',
+  'tariff_co2_per_kg',
+];
+
+export const MOD6_KEYS = [
+  'semi_closed_enabled',
+  'sc_duct_pitch_m',
+  'sc_duct_run_sides',
+  'sc_central_corridor_w_m',
+  'sc_duct_count_override',
+  'sc_duct_od_mm',
+  'sc_duct_id_mm',
+  'sc_duct_friction_f',
+  'sc_design_vent_rate_m3_m2h',
+  'sc_fan_total_eff',
+  'sc_dp_coil_pa',
+  'sc_dp_nozzle_pa',
+  'sc_dp_pad_pa_override',
+  'sc_fan_motor_margin',
+  'sc_fan_rated_kw_override',
+  'sc_fan_eflh_yr',
+  'sc_pad_thickness_mm',
+  'sc_pad_eff_override',
+  'sc_pad_face_vel_target_ms',
+  'sc_pad_wall_count',
+  'sc_pad_h_m_override',
+  'sc_pad_flush_ratio',
+  'sc_cool_shr',
+  'sc_winter_flow_ratio',
+  'sc_night_cool_flow_ratio',
+  'sc_chamber_count',
+  'sc_chamber_depth_m',
+  'sc_chamber_footprint_mode',
+  'sc_chamber_diffused_glass',
+  'sc_louver_vel_target_ms',
+] as const;
+
+export const MOD6_NULLABLE_KEYS: readonly string[] = [
+  'sc_duct_pitch_m',
+  'sc_duct_count_override',
+  'sc_dp_pad_pa_override',
+  'sc_fan_rated_kw_override',
+  'sc_pad_eff_override',
+  'sc_pad_wall_count',
+  'sc_pad_h_m_override',
+];
+
+export const MOD7_KEYS = [
+  'wb_general_m3_m2_yr',
+  'wb_irrig_annual_factor',
+  'wb_irrig_gross_m3_m2_override',
+  'wb_drain_ratio',
+  'wb_drain_recirc_eff',
+  'wb_pad_equiv_h_yr',
+  'wb_pad_peak_hours_day',
+  'wb_pad_flush_ratio_override',
+  'wb_pad_annual_m3_m2_override',
+  'wb_cond_recovery_eff',
+  'wb_cond_shr_annual',
+  'wb_cond_annual_m3_m2_override',
+  'wb_annual_rain_mm',
+  'wb_rain_days_yr',
+  'wb_rain_util_eff',
+  'wb_ro_enabled',
+  'wb_ro_recovery_ratio',
+  'wb_raw_tank_actual_days_target',
+  'wb_tariff_external_per_m3',
+  'wb_tariff_wastewater_per_m3',
+] as const;
+
+export const MOD7_NULLABLE_KEYS: readonly string[] = [
+  'wb_irrig_gross_m3_m2_override',
+  'wb_pad_flush_ratio_override',
+  'wb_pad_annual_m3_m2_override',
+  'wb_cond_shr_annual',
+  'wb_cond_annual_m3_m2_override',
+  'wb_raw_tank_actual_days_target',
+  'wb_tariff_external_per_m3',
+  'wb_tariff_wastewater_per_m3',
+];
+
 export type CropPresetKey =
   | 'strawberry'
   | 'tomato'
@@ -428,12 +694,19 @@ export interface SiteFormData {
   arch_section_m: string;
   eave_height_m: string;
   roof_height_m: string;
+  arch_truss_height_m: string;
+  arch_col_spec: string; // blank = null (AUTO catalog selection)
+  arch_truss_spec: string; // blank = null (AUTO catalog selection)
+  arch_truss_web_spec: string; // blank = null (AUTO catalog matching)
   arch_gutter_per_span: string; // blank = null (AUTO/DEFAULT from crop_mix)
   arch_gutter_orthogonal: string; // '1' | '0'
   load_dead_kpa: string;
   ref_ll_crop_kpa: string; // blank = null (AUTO/DEFAULT from crop_mix)
   load_maint_kpa: string;
   gust_factor: string;
+  ref_q_env_kpa: string; // blank = null (AUTO max(S_eff, W))
+  ref_fa_col_mpa: string;
+  ref_fa_truss_mpa: string;
 
   // 05. Module 2: Plumbing, Rainwater & Piping (Tri-Source Water Supply)
   water_source_type: WaterSourceType;
@@ -481,7 +754,94 @@ export interface SiteFormData {
   ref_gen_load_factor: string;
   ref_fuel_spec_l_kwh: string;
 
-  // 08. Respondent & Sign-off
+  // 08. Module 5: Energy, Buffer & CO2 Balance (31 MOD5_KEYS)
+  heat_source_mode: HeatSourceMode;
+  heat_buffer_mode: HeatBufferMode;
+  hp_heat_cap_kw: string; // nullable
+  boiler_heat_cap_kw: string; // nullable
+  hp_cool_cap_kw: string; // nullable
+  buffer_shift_heat_h: string;
+  buffer_dt_heat_k: string;
+  buffer_shift_cold_h: string;
+  buffer_dt_cold_k: string;
+  buffer_tank_height_m: string;
+  heat_buffer_vol_m3_override: string; // nullable
+  cold_buffer_vol_m3_override: string; // nullable
+  annual_heat_demand_kwh_m2: string;
+  annual_cool_demand_kwh_m2: string;
+  hp_heat_share_ratio: string;
+  hp_cop_heating: string;
+  hp_cop_cooling: string;
+  boiler_thermal_eff: string;
+  lng_lhv_mj_kg: string;
+  elec_base_kwh_m2: string;
+  elec_fans_kwh_m2: string;
+  elec_lights_kwh_m2: string; // nullable
+  liquid_co2_cap_kg_h_ha: string;
+  boiler_co2_factor_kg_kwh: string;
+  boiler_co2_util_ratio: string;
+  annual_co2_gross_kg_m2: string;
+  liquid_co2_import_kg_m2_override: string; // nullable
+  tariff_currency: TariffCurrency;
+  tariff_elec_per_kwh: string; // nullable
+  tariff_lng_per_kg: string; // nullable
+  tariff_co2_per_kg: string; // nullable
+
+  // 09. Module 6: Semi-Closed (ModulAir) Duct, Fan, Pad & Climate Chamber (30 MOD6_KEYS)
+  semi_closed_enabled: boolean;
+  sc_duct_pitch_m: string; // nullable
+  sc_duct_run_sides: string; // '2' | '1'
+  sc_central_corridor_w_m: string;
+  sc_duct_count_override: string; // nullable
+  sc_duct_od_mm: string;
+  sc_duct_id_mm: string;
+  sc_duct_friction_f: string;
+  sc_design_vent_rate_m3_m2h: string;
+  sc_fan_total_eff: string;
+  sc_dp_coil_pa: string;
+  sc_dp_nozzle_pa: string;
+  sc_dp_pad_pa_override: string; // nullable
+  sc_fan_motor_margin: string;
+  sc_fan_rated_kw_override: string; // nullable
+  sc_fan_eflh_yr: string;
+  sc_pad_thickness_mm: string; // '100' | '150' | '200' | '300'
+  sc_pad_eff_override: string; // nullable
+  sc_pad_face_vel_target_ms: string;
+  sc_pad_wall_count: string; // nullable
+  sc_pad_h_m_override: string; // nullable
+  sc_pad_flush_ratio: string;
+  sc_cool_shr: string;
+  sc_winter_flow_ratio: string;
+  sc_night_cool_flow_ratio: string;
+  sc_chamber_count: string; // '2' | '1'
+  sc_chamber_depth_m: string;
+  sc_chamber_footprint_mode: ChamberFootprintMode;
+  sc_chamber_diffused_glass: boolean;
+  sc_louver_vel_target_ms: string;
+
+  // 10. Module 7: Integrated Water Balance (20 MOD7_KEYS)
+  wb_general_m3_m2_yr: string;
+  wb_irrig_annual_factor: string;
+  wb_irrig_gross_m3_m2_override: string; // nullable
+  wb_drain_ratio: string;
+  wb_drain_recirc_eff: string;
+  wb_pad_equiv_h_yr: string;
+  wb_pad_peak_hours_day: string;
+  wb_pad_flush_ratio_override: string; // nullable
+  wb_pad_annual_m3_m2_override: string; // nullable
+  wb_cond_recovery_eff: string;
+  wb_cond_shr_annual: string; // nullable
+  wb_cond_annual_m3_m2_override: string; // nullable
+  wb_annual_rain_mm: string;
+  wb_rain_days_yr: string;
+  wb_rain_util_eff: string;
+  wb_ro_enabled: boolean;
+  wb_ro_recovery_ratio: string;
+  wb_raw_tank_actual_days_target: string; // nullable
+  wb_tariff_external_per_m3: string; // nullable
+  wb_tariff_wastewater_per_m3: string; // nullable
+
+  // 11. Respondent & Sign-off
   respondent_name: string;
   respondent_org: string;
   respondent_contact: string;
@@ -526,6 +886,66 @@ export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   ref_emer_hours: '72',
   ref_gen_load_factor: '0.8',
   ref_fuel_spec_l_kwh: '0.27',
+  // Mod 1 extra defaults
+  arch_truss_height_m: '0.7',
+  ref_fa_col_mpa: '80.0',
+  ref_fa_truss_mpa: '120.0',
+  // Mod 5 defaults (MOD5_KEYS)
+  heat_source_mode: 'hybrid_hp_boiler',
+  heat_buffer_mode: 'shift',
+  buffer_shift_heat_h: '14.0',
+  buffer_dt_heat_k: '15.0',
+  buffer_shift_cold_h: '7.0',
+  buffer_dt_cold_k: '6.0',
+  buffer_tank_height_m: '10.0',
+  annual_heat_demand_kwh_m2: '228.6',
+  annual_cool_demand_kwh_m2: '62.3',
+  hp_heat_share_ratio: '0.683',
+  hp_cop_heating: '2.97',
+  hp_cop_cooling: '5.54',
+  boiler_thermal_eff: '0.89',
+  lng_lhv_mj_kg: '49.0',
+  elec_base_kwh_m2: '26.0',
+  elec_fans_kwh_m2: '12.5',
+  liquid_co2_cap_kg_h_ha: '270.0',
+  boiler_co2_factor_kg_kwh: '0.20',
+  boiler_co2_util_ratio: '1.0',
+  annual_co2_gross_kg_m2: '39.8',
+  tariff_currency: 'KRW',
+  // Mod 6 defaults (MOD6_KEYS)
+  sc_duct_run_sides: '2',
+  sc_central_corridor_w_m: '4.0',
+  sc_duct_od_mm: '800',
+  sc_duct_id_mm: '730',
+  sc_duct_friction_f: '0.025',
+  sc_design_vent_rate_m3_m2h: '60.0',
+  sc_fan_total_eff: '0.52',
+  sc_dp_coil_pa: '90',
+  sc_dp_nozzle_pa: '120',
+  sc_fan_motor_margin: '1.35',
+  sc_fan_eflh_yr: '1180',
+  sc_pad_thickness_mm: '300',
+  sc_pad_face_vel_target_ms: '2.0',
+  sc_pad_flush_ratio: '0.10',
+  sc_cool_shr: '0.70',
+  sc_winter_flow_ratio: '0.30',
+  sc_night_cool_flow_ratio: '0.35',
+  sc_chamber_count: '2',
+  sc_chamber_depth_m: '4.0',
+  sc_chamber_footprint_mode: 'inside',
+  sc_louver_vel_target_ms: '2.5',
+  // Mod 7 defaults (MOD7_KEYS)
+  wb_general_m3_m2_yr: '0.30',
+  wb_irrig_annual_factor: '0.55',
+  wb_drain_ratio: '0.25',
+  wb_drain_recirc_eff: '0.85',
+  wb_pad_equiv_h_yr: '650',
+  wb_pad_peak_hours_day: '8.0',
+  wb_cond_recovery_eff: '0.90',
+  wb_annual_rain_mm: '1200',
+  wb_rain_days_yr: '60',
+  wb_rain_util_eff: '0.65',
+  wb_ro_recovery_ratio: '0.75',
 };
 
 export interface RegionGroupSpec {
@@ -1168,6 +1588,308 @@ export const DRAIN_STERIL_METHOD_OPTIONS: Array<{
   },
 ];
 
+export const HEAT_SOURCE_MODE_OPTIONS: Array<{
+  value: HeatSourceMode;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'hybrid_hp_boiler',
+    label_ko: 'hybrid_hp_boiler : 히트펌프 + 보일러 하이브리드 (권장)',
+    label_en: 'hybrid_hp_boiler : Heat Pump + Boiler Hybrid (Recommended)',
+  },
+  {
+    value: 'boiler_only',
+    label_ko: 'boiler_only : 보일러 단독 난방 (HP 난방 용량/분담률 = 0)',
+    label_en: 'boiler_only : Boiler Only Heating (HP heating = 0)',
+  },
+];
+
+export const HEAT_BUFFER_MODE_OPTIONS: Array<{
+  value: HeatBufferMode;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'shift',
+    label_ko: 'shift : 주·야간 부하 시프트 (대용량 축열/축냉 버퍼)',
+    label_en: 'shift : Day/Night Load Shift (Large Thermal Buffer)',
+  },
+  {
+    value: 'peak',
+    label_ko: 'peak : 피크 보완형 버퍼 (단시간 완충)',
+    label_en: 'peak : Peak-Shaving Buffer (Short-Duration)',
+  },
+];
+
+export const TARIFF_CURRENCY_OPTIONS: Array<{
+  value: TariffCurrency;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: 'KRW', label_ko: 'KRW (원화, 원)', label_en: 'KRW (Korean Won)' },
+  { value: 'USD', label_ko: 'USD (미국 달러, $)', label_en: 'USD (US Dollar)' },
+];
+
+export const DUCT_RUN_SIDES_OPTIONS: Array<{
+  value: string;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: '2', label_ko: '2 : 양측 분배 (중앙 통로 기준 좌·우)', label_en: '2 : Dual-Side Distribution (Left & Right)' },
+  { value: '1', label_ko: '1 : 편측 분배 (단일 방향)', label_en: '1 : Single-Side Distribution' },
+];
+
+export const PAD_THICKNESS_OPTIONS: Array<{
+  value: string;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: '100', label_ko: '100 mm (효율 약 75%)', label_en: '100 mm (~75% efficiency)' },
+  { value: '150', label_ko: '150 mm (효율 약 82%)', label_en: '150 mm (~82% efficiency)' },
+  { value: '200', label_ko: '200 mm (효율 약 87%)', label_en: '200 mm (~87% efficiency)' },
+  { value: '300', label_ko: '300 mm (효율 약 90%, 권장 기본값)', label_en: '300 mm (~90% efficiency, Default)' },
+];
+
+export const CHAMBER_COUNT_OPTIONS: Array<{
+  value: string;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: '2', label_ko: '2 : 양단 공조 코리도 (2면)', label_en: '2 : Dual Climate Chambers (2 ends)' },
+  { value: '1', label_ko: '1 : 편측 공조 코리도 (1면)', label_en: '1 : Single Climate Chamber (1 end)' },
+];
+
+export const CHAMBER_FOOTPRINT_OPTIONS: Array<{
+  value: ChamberFootprintMode;
+  label_ko: string;
+  label_en: string;
+}> = [
+  { value: 'inside', label_ko: 'inside : 온실 내측 포함 (재배면적에서 차감)', label_en: 'inside : Inside Greenhouse Footprint' },
+  { value: 'outside', label_ko: 'outside : 온실 외측 증축 (재배면적 유지)', label_en: 'outside : Outside Extension (Area Preserved)' },
+];
+
+export const MOD5_DEFAULTS = {
+  heat_source_mode: 'hybrid_hp_boiler' as HeatSourceMode,
+  heat_buffer_mode: 'shift' as HeatBufferMode,
+  hp_heat_cap_kw: '',
+  boiler_heat_cap_kw: '',
+  hp_cool_cap_kw: '',
+  buffer_shift_heat_h: '14.0',
+  buffer_dt_heat_k: '15.0',
+  buffer_shift_cold_h: '7.0',
+  buffer_dt_cold_k: '6.0',
+  buffer_tank_height_m: '10.0',
+  heat_buffer_vol_m3_override: '',
+  cold_buffer_vol_m3_override: '',
+  annual_heat_demand_kwh_m2: '228.6',
+  annual_cool_demand_kwh_m2: '62.3',
+  hp_heat_share_ratio: '0.683',
+  hp_cop_heating: '2.97',
+  hp_cop_cooling: '5.54',
+  boiler_thermal_eff: '0.89',
+  lng_lhv_mj_kg: '49.0',
+  elec_base_kwh_m2: '26.0',
+  elec_fans_kwh_m2: '12.5',
+  elec_lights_kwh_m2: '',
+  liquid_co2_cap_kg_h_ha: '270.0',
+  boiler_co2_factor_kg_kwh: '0.20',
+  boiler_co2_util_ratio: '1.0',
+  annual_co2_gross_kg_m2: '39.8',
+  liquid_co2_import_kg_m2_override: '',
+  tariff_currency: 'KRW' as TariffCurrency,
+  tariff_elec_per_kwh: '',
+  tariff_lng_per_kg: '',
+  tariff_co2_per_kg: '',
+};
+
+export const MOD6_DEFAULTS = {
+  semi_closed_enabled: true,
+  sc_duct_pitch_m: '',
+  sc_duct_run_sides: '2',
+  sc_central_corridor_w_m: '4.0',
+  sc_duct_count_override: '',
+  sc_duct_od_mm: '800',
+  sc_duct_id_mm: '730',
+  sc_duct_friction_f: '0.025',
+  sc_design_vent_rate_m3_m2h: '60.0',
+  sc_fan_total_eff: '0.52',
+  sc_dp_coil_pa: '90',
+  sc_dp_nozzle_pa: '120',
+  sc_dp_pad_pa_override: '',
+  sc_fan_motor_margin: '1.35',
+  sc_fan_rated_kw_override: '',
+  sc_fan_eflh_yr: '1180',
+  sc_pad_thickness_mm: '300',
+  sc_pad_eff_override: '',
+  sc_pad_face_vel_target_ms: '2.0',
+  sc_pad_wall_count: '',
+  sc_pad_h_m_override: '',
+  sc_pad_flush_ratio: '0.10',
+  sc_cool_shr: '0.70',
+  sc_winter_flow_ratio: '0.30',
+  sc_night_cool_flow_ratio: '0.35',
+  sc_chamber_count: '2',
+  sc_chamber_depth_m: '4.0',
+  sc_chamber_footprint_mode: 'inside' as ChamberFootprintMode,
+  sc_chamber_diffused_glass: true,
+  sc_louver_vel_target_ms: '2.5',
+};
+
+export const MOD7_DEFAULTS = {
+  wb_general_m3_m2_yr: '0.30',
+  wb_irrig_annual_factor: '0.55',
+  wb_irrig_gross_m3_m2_override: '',
+  wb_drain_ratio: '0.25',
+  wb_drain_recirc_eff: '0.85',
+  wb_pad_equiv_h_yr: '650',
+  wb_pad_peak_hours_day: '8.0',
+  wb_pad_flush_ratio_override: '',
+  wb_pad_annual_m3_m2_override: '',
+  wb_cond_recovery_eff: '0.90',
+  wb_cond_shr_annual: '',
+  wb_cond_annual_m3_m2_override: '',
+  wb_annual_rain_mm: '1200',
+  wb_rain_days_yr: '60',
+  wb_rain_util_eff: '0.65',
+  wb_ro_enabled: false,
+  wb_ro_recovery_ratio: '0.75',
+  wb_raw_tank_actual_days_target: '',
+  wb_tariff_external_per_m3: '',
+  wb_tariff_wastewater_per_m3: '',
+};
+
+export const SEOSAN_LBA_PRESET: Partial<SiteFormData> = {
+  gh_area_m2: '49464',
+  W_site: '216',
+  L_site: '229',
+  heat_source_mode: 'hybrid_hp_boiler',
+  heat_buffer_mode: 'shift',
+  hp_heat_cap_kw: '2500',
+  boiler_heat_cap_kw: '6000',
+  hp_cool_cap_kw: '2500',
+  buffer_shift_heat_h: '14.0',
+  buffer_dt_heat_k: '15.0',
+  buffer_shift_cold_h: '7.0',
+  buffer_dt_cold_k: '6.0',
+  buffer_tank_height_m: '10.0',
+  heat_buffer_vol_m3_override: '',
+  cold_buffer_vol_m3_override: '',
+  annual_heat_demand_kwh_m2: '228.6',
+  annual_cool_demand_kwh_m2: '62.3',
+  hp_heat_share_ratio: '0.683',
+  hp_cop_heating: '2.97',
+  hp_cop_cooling: '5.54',
+  boiler_thermal_eff: '0.89',
+  lng_lhv_mj_kg: '49.0',
+  elec_base_kwh_m2: '26.0',
+  elec_fans_kwh_m2: '12.5',
+  elec_lights_kwh_m2: '',
+  liquid_co2_cap_kg_h_ha: '270.0',
+  boiler_co2_factor_kg_kwh: '0.20',
+  boiler_co2_util_ratio: '1.0',
+  annual_co2_gross_kg_m2: '39.8',
+  liquid_co2_import_kg_m2_override: '',
+};
+
+export const SEOSAN_SC_LBA_PRESET: Partial<SiteFormData> = {
+  semi_closed_enabled: true,
+  W_site: '216',
+  L_site: '229',
+  gh_area_m2: '49464',
+  eave_height_m: '7',
+  arch_span_m: '9',
+  sc_duct_pitch_m: '1.8',
+  sc_duct_run_sides: '2',
+  sc_central_corridor_w_m: '4.0',
+  sc_duct_count_override: '238',
+  sc_duct_od_mm: '800',
+  sc_duct_id_mm: '730',
+  sc_duct_friction_f: '0.025',
+  sc_design_vent_rate_m3_m2h: '60.0',
+  sc_fan_total_eff: '0.52',
+  sc_dp_coil_pa: '90',
+  sc_dp_nozzle_pa: '120',
+  sc_dp_pad_pa_override: '',
+  sc_fan_motor_margin: '1.35',
+  sc_fan_rated_kw_override: '3.2',
+  sc_fan_eflh_yr: '1180',
+  sc_pad_thickness_mm: '300',
+  sc_pad_eff_override: '',
+  sc_pad_face_vel_target_ms: '2.0',
+  sc_pad_wall_count: '',
+  sc_pad_h_m_override: '',
+  sc_pad_flush_ratio: '0.10',
+  sc_cool_shr: '0.70',
+  sc_winter_flow_ratio: '0.30',
+  sc_night_cool_flow_ratio: '0.35',
+  sc_chamber_count: '2',
+  sc_chamber_depth_m: '4.0',
+  sc_chamber_footprint_mode: 'inside',
+  sc_chamber_diffused_glass: true,
+  sc_louver_vel_target_ms: '2.5',
+};
+
+export const TEXAS_5HA_SC_PRESET: Partial<SiteFormData> = {
+  semi_closed_enabled: true,
+  W_site: '250',
+  L_site: '200',
+  gh_area_m2: '50000',
+  sc_duct_pitch_m: '',
+  sc_duct_run_sides: '2',
+  sc_central_corridor_w_m: '10.0',
+  sc_duct_count_override: '',
+  sc_duct_od_mm: '800',
+  sc_duct_id_mm: '730',
+  sc_duct_friction_f: '0.025',
+  sc_design_vent_rate_m3_m2h: '60.0',
+  sc_fan_total_eff: '0.52',
+  sc_dp_coil_pa: '90',
+  sc_dp_nozzle_pa: '120',
+  sc_dp_pad_pa_override: '',
+  sc_fan_motor_margin: '1.35',
+  sc_fan_rated_kw_override: '',
+  sc_fan_eflh_yr: '1180',
+  sc_pad_thickness_mm: '300',
+  sc_pad_eff_override: '',
+  sc_pad_face_vel_target_ms: '2.0',
+  sc_pad_wall_count: '1',
+  sc_pad_h_m_override: '',
+  sc_pad_flush_ratio: '0.10',
+  sc_cool_shr: '0.70',
+  sc_winter_flow_ratio: '0.30',
+  sc_night_cool_flow_ratio: '0.35',
+  sc_chamber_count: '1',
+  sc_chamber_depth_m: '4.5',
+  sc_chamber_footprint_mode: 'inside',
+  sc_chamber_diffused_glass: true,
+  sc_louver_vel_target_ms: '2.5',
+};
+
+export const SEOSAN_WB_LBA_PRESET: Partial<SiteFormData> = {
+  gh_area_m2: '49464',
+  W_site: '216',
+  L_site: '229',
+  wb_general_m3_m2_yr: '0.30',
+  wb_irrig_annual_factor: '0.55',
+  wb_irrig_gross_m3_m2_override: '',
+  wb_drain_ratio: '0.25',
+  wb_drain_recirc_eff: '0.85',
+  wb_pad_equiv_h_yr: '650',
+  wb_pad_peak_hours_day: '8.0',
+  wb_pad_flush_ratio_override: '',
+  wb_pad_annual_m3_m2_override: '',
+  wb_cond_recovery_eff: '0.90',
+  wb_cond_shr_annual: '',
+  wb_cond_annual_m3_m2_override: '0.05',
+  wb_annual_rain_mm: '1200',
+  wb_rain_days_yr: '60',
+  wb_rain_util_eff: '0.65',
+  wb_ro_enabled: false,
+  wb_ro_recovery_ratio: '0.75',
+  wb_raw_tank_actual_days_target: '',
+};
+
 export function createDefaultFormData(): SiteFormData {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -1200,12 +1922,19 @@ export function createDefaultFormData(): SiteFormData {
     arch_section_m: '',
     eave_height_m: '',
     roof_height_m: '',
+    arch_truss_height_m: FIELD_DEFAULTS.arch_truss_height_m!,
+    arch_col_spec: '',
+    arch_truss_spec: '',
+    arch_truss_web_spec: '',
     arch_gutter_per_span: '',
     arch_gutter_orthogonal: FIELD_DEFAULTS.arch_gutter_orthogonal!,
     load_dead_kpa: '',
     ref_ll_crop_kpa: '',
     load_maint_kpa: '',
     gust_factor: FIELD_DEFAULTS.gust_factor!,
+    ref_q_env_kpa: '',
+    ref_fa_col_mpa: FIELD_DEFAULTS.ref_fa_col_mpa!,
+    ref_fa_truss_mpa: FIELD_DEFAULTS.ref_fa_truss_mpa!,
 
     water_source_type: 'municipal',
     water_dechlor_needed: true,
@@ -1250,6 +1979,10 @@ export function createDefaultFormData(): SiteFormData {
     ref_gen_load_factor: FIELD_DEFAULTS.ref_gen_load_factor!,
     ref_fuel_spec_l_kwh: FIELD_DEFAULTS.ref_fuel_spec_l_kwh!,
 
+    ...MOD5_DEFAULTS,
+    ...MOD6_DEFAULTS,
+    ...MOD7_DEFAULTS,
+
     respondent_name: '',
     respondent_org: '',
     respondent_contact: '',
@@ -1259,7 +1992,7 @@ export function createDefaultFormData(): SiteFormData {
 
 export interface ValidationIssue {
   field: string;
-  section: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  section: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   message_ko: string;
   message_en: string;
   severity: 'missing' | 'logic';
@@ -1275,7 +2008,7 @@ export function validateFormData(data: SiteFormData): {
 
   const checkRequired = (
     key: keyof SiteFormData,
-    section: 1 | 2 | 3 | 4 | 5 | 6 | 7,
+    section: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
     labelKo: string,
     labelEn: string
   ) => {
@@ -1429,6 +2162,51 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_emer_hours', 7, '비상 운전 지속 시간', 'Emergency Runtime Hours');
   checkRequired('ref_gen_load_factor', 7, '비상발전기 부하율', 'Generator Load Factor');
   checkRequired('ref_fuel_spec_l_kwh', 7, '발전기 비연료 소비율', 'Specific Fuel Consumption');
+
+  // 08. Module 5 basic sanity checks
+  const hpShare = parseFloat(data.hp_heat_share_ratio);
+  if (
+    data.heat_source_mode !== 'boiler_only' &&
+    data.hp_heat_share_ratio.trim() !== '' &&
+    (Number.isNaN(hpShare) || hpShare < 0 || hpShare > 1)
+  ) {
+    issues.push({
+      field: 'hp_heat_share_ratio',
+      section: 8,
+      message_ko: 'HP 난방 분담률 (hp_heat_share_ratio)은 0~1 사이여야 합니다.',
+      message_en: 'HP heating share ratio (hp_heat_share_ratio) must be between 0 and 1.',
+      severity: 'logic',
+    });
+  }
+
+  // 09. Module 6 duct ID/OD sanity check
+  if (data.semi_closed_enabled) {
+    const od = parseFloat(data.sc_duct_od_mm);
+    const id = parseFloat(data.sc_duct_id_mm);
+    if (!Number.isNaN(od) && !Number.isNaN(id) && id >= od) {
+      issues.push({
+        field: 'sc_duct_id_mm',
+        section: 9,
+        message_ko: '덕트 유효 내경(sc_duct_id_mm)은 외경(sc_duct_od_mm)보다 작아야 합니다.',
+        message_en: 'Duct inner diameter (sc_duct_id_mm) must be smaller than outer diameter (sc_duct_od_mm).',
+        severity: 'logic',
+      });
+    }
+  }
+
+  // 10. Module 7 ratio sanity check
+  if (data.wb_ro_enabled) {
+    const roRec = parseFloat(data.wb_ro_recovery_ratio);
+    if (data.wb_ro_recovery_ratio.trim() !== '' && (Number.isNaN(roRec) || roRec <= 0 || roRec > 1)) {
+      issues.push({
+        field: 'wb_ro_recovery_ratio',
+        section: 10,
+        message_ko: 'RO 회수율 (wb_ro_recovery_ratio)은 0 초과 1 이하이어야 합니다.',
+        message_en: 'RO recovery ratio (wb_ro_recovery_ratio) must be between 0 (excl.) and 1.',
+        severity: 'logic',
+      });
+    }
+  }
 
   // Logic checks
   const tMin = parseFloat(data.geo_temp_min_c);
@@ -1647,7 +2425,7 @@ export function buildExportPayload(data: SiteFormData) {
       : presetSpec?.design_code ?? '';
 
   return {
-    schema_version: '2.1',
+    schema_version: '2.2',
     form_type: 'greenhouse_pre_feed_site_input',
     exported_at: new Date().toISOString(),
     // 01
@@ -1714,6 +2492,10 @@ export function buildExportPayload(data: SiteFormData) {
     arch_section_m: toNumOrNull(data.arch_section_m),
     eave_height_m: toNumOrNull(data.eave_height_m),
     roof_height_m: toNumOrNull(data.roof_height_m),
+    arch_truss_height_m: toNumOrNull(data.arch_truss_height_m),
+    arch_col_spec: data.arch_col_spec.trim() || null,
+    arch_truss_spec: data.arch_truss_spec.trim() || null,
+    arch_truss_web_spec: data.arch_truss_web_spec.trim() || null,
     arch_gutter_per_span: toNumOrNull(data.arch_gutter_per_span),
     arch_gutter_orthogonal: toNumOrNull(data.arch_gutter_orthogonal),
     load_dead_kpa: toNumOrNull(data.load_dead_kpa),
@@ -1721,6 +2503,9 @@ export function buildExportPayload(data: SiteFormData) {
     load_crop_kpa: toNumOrNull(data.ref_ll_crop_kpa),
     load_maint_kpa: toNumOrNull(data.load_maint_kpa),
     gust_factor: toNumOrNull(data.gust_factor),
+    ref_q_env_kpa: toNumOrNull(data.ref_q_env_kpa),
+    ref_fa_col_mpa: toNumOrNull(data.ref_fa_col_mpa),
+    ref_fa_truss_mpa: toNumOrNull(data.ref_fa_truss_mpa),
     // 05
     water_source_type: data.water_source_type,
     water_dechlor_needed: Boolean(data.water_dechlor_needed),
@@ -1772,7 +2557,91 @@ export function buildExportPayload(data: SiteFormData) {
     ref_emer_hours: toNumOrNull(data.ref_emer_hours),
     ref_gen_load_factor: toNumOrNull(data.ref_gen_load_factor),
     ref_fuel_spec_l_kwh: toNumOrNull(data.ref_fuel_spec_l_kwh),
-    // 08
+    // 08 (MOD5_KEYS: 31 keys)
+    heat_source_mode: data.heat_source_mode,
+    heat_buffer_mode: data.heat_buffer_mode,
+    hp_heat_cap_kw: toNumOrNull(data.hp_heat_cap_kw),
+    boiler_heat_cap_kw: toNumOrNull(data.boiler_heat_cap_kw),
+    hp_cool_cap_kw: toNumOrNull(data.hp_cool_cap_kw),
+    buffer_shift_heat_h: toNumOrNull(data.buffer_shift_heat_h),
+    buffer_dt_heat_k: toNumOrNull(data.buffer_dt_heat_k),
+    buffer_shift_cold_h: toNumOrNull(data.buffer_shift_cold_h),
+    buffer_dt_cold_k: toNumOrNull(data.buffer_dt_cold_k),
+    buffer_tank_height_m: toNumOrNull(data.buffer_tank_height_m),
+    heat_buffer_vol_m3_override: toNumOrNull(data.heat_buffer_vol_m3_override),
+    cold_buffer_vol_m3_override: toNumOrNull(data.cold_buffer_vol_m3_override),
+    annual_heat_demand_kwh_m2: toNumOrNull(data.annual_heat_demand_kwh_m2),
+    annual_cool_demand_kwh_m2: toNumOrNull(data.annual_cool_demand_kwh_m2),
+    hp_heat_share_ratio: toNumOrNull(data.hp_heat_share_ratio),
+    hp_cop_heating: toNumOrNull(data.hp_cop_heating),
+    hp_cop_cooling: toNumOrNull(data.hp_cop_cooling),
+    boiler_thermal_eff: toNumOrNull(data.boiler_thermal_eff),
+    lng_lhv_mj_kg: toNumOrNull(data.lng_lhv_mj_kg),
+    elec_base_kwh_m2: toNumOrNull(data.elec_base_kwh_m2),
+    elec_fans_kwh_m2: toNumOrNull(data.elec_fans_kwh_m2),
+    elec_lights_kwh_m2: toNumOrNull(data.elec_lights_kwh_m2),
+    liquid_co2_cap_kg_h_ha: toNumOrNull(data.liquid_co2_cap_kg_h_ha),
+    boiler_co2_factor_kg_kwh: toNumOrNull(data.boiler_co2_factor_kg_kwh),
+    boiler_co2_util_ratio: toNumOrNull(data.boiler_co2_util_ratio),
+    annual_co2_gross_kg_m2: toNumOrNull(data.annual_co2_gross_kg_m2),
+    liquid_co2_import_kg_m2_override: toNumOrNull(data.liquid_co2_import_kg_m2_override),
+    tariff_currency: data.tariff_currency,
+    tariff_elec_per_kwh: toNumOrNull(data.tariff_elec_per_kwh),
+    tariff_lng_per_kg: toNumOrNull(data.tariff_lng_per_kg),
+    tariff_co2_per_kg: toNumOrNull(data.tariff_co2_per_kg),
+    // 09 (MOD6_KEYS: 30 keys)
+    semi_closed_enabled: Boolean(data.semi_closed_enabled),
+    sc_duct_pitch_m: toNumOrNull(data.sc_duct_pitch_m),
+    sc_duct_run_sides: toNumOrNull(data.sc_duct_run_sides) !== null ? Math.round(toNumOrNull(data.sc_duct_run_sides)!) : 2,
+    sc_central_corridor_w_m: toNumOrNull(data.sc_central_corridor_w_m),
+    sc_duct_count_override: toNumOrNull(data.sc_duct_count_override),
+    sc_duct_od_mm: toNumOrNull(data.sc_duct_od_mm),
+    sc_duct_id_mm: toNumOrNull(data.sc_duct_id_mm),
+    sc_duct_friction_f: toNumOrNull(data.sc_duct_friction_f),
+    sc_design_vent_rate_m3_m2h: toNumOrNull(data.sc_design_vent_rate_m3_m2h),
+    sc_fan_total_eff: toNumOrNull(data.sc_fan_total_eff),
+    sc_dp_coil_pa: toNumOrNull(data.sc_dp_coil_pa),
+    sc_dp_nozzle_pa: toNumOrNull(data.sc_dp_nozzle_pa),
+    sc_dp_pad_pa_override: toNumOrNull(data.sc_dp_pad_pa_override),
+    sc_fan_motor_margin: toNumOrNull(data.sc_fan_motor_margin),
+    sc_fan_rated_kw_override: toNumOrNull(data.sc_fan_rated_kw_override),
+    sc_fan_eflh_yr: toNumOrNull(data.sc_fan_eflh_yr),
+    sc_pad_thickness_mm: toNumOrNull(data.sc_pad_thickness_mm) !== null ? Math.round(toNumOrNull(data.sc_pad_thickness_mm)!) : 300,
+    sc_pad_eff_override: toNumOrNull(data.sc_pad_eff_override),
+    sc_pad_face_vel_target_ms: toNumOrNull(data.sc_pad_face_vel_target_ms),
+    sc_pad_wall_count: toNumOrNull(data.sc_pad_wall_count),
+    sc_pad_h_m_override: toNumOrNull(data.sc_pad_h_m_override),
+    sc_pad_flush_ratio: toNumOrNull(data.sc_pad_flush_ratio),
+    sc_cool_shr: toNumOrNull(data.sc_cool_shr),
+    sc_winter_flow_ratio: toNumOrNull(data.sc_winter_flow_ratio),
+    sc_night_cool_flow_ratio: toNumOrNull(data.sc_night_cool_flow_ratio),
+    sc_chamber_count: toNumOrNull(data.sc_chamber_count) !== null ? Math.round(toNumOrNull(data.sc_chamber_count)!) : 2,
+    sc_chamber_depth_m: toNumOrNull(data.sc_chamber_depth_m),
+    sc_chamber_footprint_mode: data.sc_chamber_footprint_mode,
+    sc_chamber_diffused_glass: Boolean(data.sc_chamber_diffused_glass),
+    sc_louver_vel_target_ms: toNumOrNull(data.sc_louver_vel_target_ms),
+    // 10 (MOD7_KEYS: 20 keys)
+    wb_general_m3_m2_yr: toNumOrNull(data.wb_general_m3_m2_yr),
+    wb_irrig_annual_factor: toNumOrNull(data.wb_irrig_annual_factor),
+    wb_irrig_gross_m3_m2_override: toNumOrNull(data.wb_irrig_gross_m3_m2_override),
+    wb_drain_ratio: toNumOrNull(data.wb_drain_ratio),
+    wb_drain_recirc_eff: toNumOrNull(data.wb_drain_recirc_eff),
+    wb_pad_equiv_h_yr: toNumOrNull(data.wb_pad_equiv_h_yr),
+    wb_pad_peak_hours_day: toNumOrNull(data.wb_pad_peak_hours_day),
+    wb_pad_flush_ratio_override: toNumOrNull(data.wb_pad_flush_ratio_override),
+    wb_pad_annual_m3_m2_override: toNumOrNull(data.wb_pad_annual_m3_m2_override),
+    wb_cond_recovery_eff: toNumOrNull(data.wb_cond_recovery_eff),
+    wb_cond_shr_annual: toNumOrNull(data.wb_cond_shr_annual),
+    wb_cond_annual_m3_m2_override: toNumOrNull(data.wb_cond_annual_m3_m2_override),
+    wb_annual_rain_mm: toNumOrNull(data.wb_annual_rain_mm),
+    wb_rain_days_yr: toNumOrNull(data.wb_rain_days_yr),
+    wb_rain_util_eff: toNumOrNull(data.wb_rain_util_eff),
+    wb_ro_enabled: Boolean(data.wb_ro_enabled),
+    wb_ro_recovery_ratio: toNumOrNull(data.wb_ro_recovery_ratio),
+    wb_raw_tank_actual_days_target: toNumOrNull(data.wb_raw_tank_actual_days_target),
+    wb_tariff_external_per_m3: toNumOrNull(data.wb_tariff_external_per_m3),
+    wb_tariff_wastewater_per_m3: toNumOrNull(data.wb_tariff_wastewater_per_m3),
+    // 11
     respondent: {
       name: data.respondent_name.trim(),
       organization: data.respondent_org.trim(),
@@ -1856,12 +2725,19 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'arch_section_m', lang === 'ko' ? '섹션 간격' : 'Bay / Section Spacing', data.arch_section_m, 'm'],
     ['04. Structure & Loads', 'eave_height_m', lang === 'ko' ? '측고' : 'Eave Height', data.eave_height_m, 'm'],
     ['04. Structure & Loads', 'roof_height_m', lang === 'ko' ? '지붕고' : 'Roof Ridge Height', data.roof_height_m, 'm'],
+    ['04. Structure & Loads', 'arch_truss_height_m', lang === 'ko' ? '트러스 유효 높이' : 'Truss Depth', data.arch_truss_height_m, 'm'],
+    ['04. Structure & Loads', 'arch_col_spec', lang === 'ko' ? '기둥 단면 규격 (공란=AUTO)' : 'Column Section Spec (blank=AUTO)', data.arch_col_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_truss_spec', lang === 'ko' ? '트러스 주부재 규격 (공란=AUTO)' : 'Truss Chord Spec (blank=AUTO)', data.arch_truss_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_truss_web_spec', lang === 'ko' ? '트러스 래티스 규격 (공란=AUTO)' : 'Truss Web Spec (blank=AUTO)', data.arch_truss_web_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_gutter_per_span', lang === 'ko' ? 'Span당 재배 거터 수 (공란=AUTO)' : 'Gutters per Span (blank=AUTO)', data.arch_gutter_per_span, 'rows/span'],
     ['04. Structure & Loads', 'arch_gutter_orthogonal', lang === 'ko' ? '거터-트러스 직교 여부' : 'Gutter-Truss Orthogonal', data.arch_gutter_orthogonal, '1=Orth/0=Par'],
     ['04. Structure & Loads', 'load_dead_kpa', lang === 'ko' ? '고정하중 기준' : 'Dead Load', data.load_dead_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'ref_ll_crop_kpa', lang === 'ko' ? '작물하중 기준 (공란=AUTO)' : 'Crop Load (blank=AUTO)', data.ref_ll_crop_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'load_maint_kpa', lang === 'ko' ? '유지보수 활하중 기준' : 'Maintenance Live Load', data.load_maint_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'gust_factor', lang === 'ko' ? '돌풍 계수' : 'Gust Factor', data.gust_factor, '-'],
+    ['04. Structure & Loads', 'ref_q_env_kpa', lang === 'ko' ? '설계 환경하중 (공란=AUTO)' : 'Design Env Load (blank=AUTO)', data.ref_q_env_kpa, 'kN/m2'],
+    ['04. Structure & Loads', 'ref_fa_col_mpa', lang === 'ko' ? '기둥 허용응력' : 'Column Allowable Stress', data.ref_fa_col_mpa, 'MPa'],
+    ['04. Structure & Loads', 'ref_fa_truss_mpa', lang === 'ko' ? '트러스 주부재 허용응력' : 'Truss Chord Allowable Stress', data.ref_fa_truss_mpa, 'MPa'],
 
     ['05. Plumbing & Rainwater', 'water_source_type', lang === 'ko' ? '원수(보충수) 인입원' : 'Makeup Water Source', data.water_source_type, '-'],
     ['05. Plumbing & Rainwater', 'water_dechlor_needed', lang === 'ko' ? '탈염소 전처리 필요 여부' : 'Dechlorination Required', data.water_dechlor_needed ? 'TRUE' : 'FALSE', 'BOOL'],
@@ -1911,10 +2787,97 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['07. Heating & Power', 'ref_gen_load_factor', lang === 'ko' ? '비상발전기 부하율' : 'Generator Load Factor', data.ref_gen_load_factor, '-'],
     ['07. Heating & Power', 'ref_fuel_spec_l_kwh', lang === 'ko' ? '발전기 비연료 소비율' : 'Generator Fuel Consumption', data.ref_fuel_spec_l_kwh, 'L/kWh'],
 
-    ['08. Sign-off', 'respondent_name', lang === 'ko' ? '작성자' : 'Prepared By', data.respondent_name, '-'],
-    ['08. Sign-off', 'respondent_org', lang === 'ko' ? '소속' : 'Organization', data.respondent_org, '-'],
-    ['08. Sign-off', 'respondent_contact', lang === 'ko' ? '연락처' : 'Contact', data.respondent_contact, '-'],
-    ['08. Sign-off', 'respondent_date', lang === 'ko' ? '작성일' : 'Date', data.respondent_date, 'YYYY-MM-DD']
+    // 08. Module 5 (31 keys)
+    ['08. Mod5 Energy & CO2', 'heat_source_mode', 'Heat Source Mode', data.heat_source_mode, '-'],
+    ['08. Mod5 Energy & CO2', 'heat_buffer_mode', 'Heat Buffer Mode', data.heat_buffer_mode, '-'],
+    ['08. Mod5 Energy & CO2', 'hp_heat_cap_kw', 'HP Heating Capacity (blank=AUTO)', data.hp_heat_cap_kw, 'kW'],
+    ['08. Mod5 Energy & CO2', 'boiler_heat_cap_kw', 'Boiler Heating Capacity (blank=AUTO)', data.boiler_heat_cap_kw, 'kW'],
+    ['08. Mod5 Energy & CO2', 'hp_cool_cap_kw', 'HP Cooling Capacity (blank=AUTO)', data.hp_cool_cap_kw, 'kW'],
+    ['08. Mod5 Energy & CO2', 'buffer_shift_heat_h', 'Heat Buffer Shift Hours', data.buffer_shift_heat_h, 'h'],
+    ['08. Mod5 Energy & CO2', 'buffer_dt_heat_k', 'Heat Buffer Delta-T', data.buffer_dt_heat_k, 'K'],
+    ['08. Mod5 Energy & CO2', 'buffer_shift_cold_h', 'Cold Buffer Shift Hours', data.buffer_shift_cold_h, 'h'],
+    ['08. Mod5 Energy & CO2', 'buffer_dt_cold_k', 'Cold Buffer Delta-T', data.buffer_dt_cold_k, 'K'],
+    ['08. Mod5 Energy & CO2', 'buffer_tank_height_m', 'Buffer Tank Height', data.buffer_tank_height_m, 'm'],
+    ['08. Mod5 Energy & CO2', 'heat_buffer_vol_m3_override', 'Heat Buffer Vol Override (blank=AUTO)', data.heat_buffer_vol_m3_override, 'm3'],
+    ['08. Mod5 Energy & CO2', 'cold_buffer_vol_m3_override', 'Cold Buffer Vol Override (blank=AUTO)', data.cold_buffer_vol_m3_override, 'm3'],
+    ['08. Mod5 Energy & CO2', 'annual_heat_demand_kwh_m2', 'Annual Heating Demand', data.annual_heat_demand_kwh_m2, 'kWh/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'annual_cool_demand_kwh_m2', 'Annual Cooling Demand', data.annual_cool_demand_kwh_m2, 'kWh/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'hp_heat_share_ratio', 'HP Heating Share Ratio', data.hp_heat_share_ratio, '-'],
+    ['08. Mod5 Energy & CO2', 'hp_cop_heating', 'HP Heating COP', data.hp_cop_heating, '-'],
+    ['08. Mod5 Energy & CO2', 'hp_cop_cooling', 'HP Cooling COP', data.hp_cop_cooling, '-'],
+    ['08. Mod5 Energy & CO2', 'boiler_thermal_eff', 'Boiler Thermal Efficiency', data.boiler_thermal_eff, '-'],
+    ['08. Mod5 Energy & CO2', 'lng_lhv_mj_kg', 'LNG Lower Heating Value', data.lng_lhv_mj_kg, 'MJ/kg'],
+    ['08. Mod5 Energy & CO2', 'elec_base_kwh_m2', 'Annual Base Electricity', data.elec_base_kwh_m2, 'kWh/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'elec_fans_kwh_m2', 'Annual Fan Electricity', data.elec_fans_kwh_m2, 'kWh/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'elec_lights_kwh_m2', 'Annual Lighting Electricity (blank=AUTO)', data.elec_lights_kwh_m2, 'kWh/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'liquid_co2_cap_kg_h_ha', 'Liquid CO2 Peak Capacity', data.liquid_co2_cap_kg_h_ha, 'kg/h*ha'],
+    ['08. Mod5 Energy & CO2', 'boiler_co2_factor_kg_kwh', 'Boiler CO2 Factor', data.boiler_co2_factor_kg_kwh, 'kg/kWh'],
+    ['08. Mod5 Energy & CO2', 'boiler_co2_util_ratio', 'Boiler CO2 Utilization Ratio', data.boiler_co2_util_ratio, '-'],
+    ['08. Mod5 Energy & CO2', 'annual_co2_gross_kg_m2', 'Annual Gross CO2 Demand', data.annual_co2_gross_kg_m2, 'kg/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'liquid_co2_import_kg_m2_override', 'Liquid CO2 Import Override (blank=AUTO)', data.liquid_co2_import_kg_m2_override, 'kg/m2*yr'],
+    ['08. Mod5 Energy & CO2', 'tariff_currency', 'Tariff Currency', data.tariff_currency, 'CODE'],
+    ['08. Mod5 Energy & CO2', 'tariff_elec_per_kwh', 'Electricity Tariff', data.tariff_elec_per_kwh, data.tariff_currency === 'USD' ? '$/kWh' : 'KRW/kWh'],
+    ['08. Mod5 Energy & CO2', 'tariff_lng_per_kg', 'LNG Tariff', data.tariff_lng_per_kg, data.tariff_currency === 'USD' ? '$/kg' : 'KRW/kg'],
+    ['08. Mod5 Energy & CO2', 'tariff_co2_per_kg', 'Liquid CO2 Tariff', data.tariff_co2_per_kg, data.tariff_currency === 'USD' ? '$/kg' : 'KRW/kg'],
+
+    // 09. Module 6 (30 keys)
+    ['09. Mod6 Semi-Closed', 'semi_closed_enabled', 'Semi-Closed Enabled', data.semi_closed_enabled ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_pitch_m', 'Duct Pitch (blank=AUTO)', data.sc_duct_pitch_m, 'm'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_run_sides', 'Duct Run Sides', data.sc_duct_run_sides, 'sides'],
+    ['09. Mod6 Semi-Closed', 'sc_central_corridor_w_m', 'Central Corridor Width', data.sc_central_corridor_w_m, 'm'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_count_override', 'Duct Count Override (blank=AUTO)', data.sc_duct_count_override, 'ea'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_od_mm', 'Duct Outer Diameter', data.sc_duct_od_mm, 'mm'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_id_mm', 'Duct Inner Diameter', data.sc_duct_id_mm, 'mm'],
+    ['09. Mod6 Semi-Closed', 'sc_duct_friction_f', 'Duct Friction Factor', data.sc_duct_friction_f, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_design_vent_rate_m3_m2h', 'Design Vent Rate', data.sc_design_vent_rate_m3_m2h, 'm3/m2*h'],
+    ['09. Mod6 Semi-Closed', 'sc_fan_total_eff', 'Fan Total Efficiency', data.sc_fan_total_eff, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_dp_coil_pa', 'Coil Pressure Drop', data.sc_dp_coil_pa, 'Pa'],
+    ['09. Mod6 Semi-Closed', 'sc_dp_nozzle_pa', 'Nozzle Pressure Drop', data.sc_dp_nozzle_pa, 'Pa'],
+    ['09. Mod6 Semi-Closed', 'sc_dp_pad_pa_override', 'Pad Pressure Drop Override (blank=AUTO)', data.sc_dp_pad_pa_override, 'Pa'],
+    ['09. Mod6 Semi-Closed', 'sc_fan_motor_margin', 'Fan Motor Safety Margin', data.sc_fan_motor_margin, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_fan_rated_kw_override', 'Fan Rated kW Override (blank=AUTO)', data.sc_fan_rated_kw_override, 'kW/ea'],
+    ['09. Mod6 Semi-Closed', 'sc_fan_eflh_yr', 'Fan Annual EFLH', data.sc_fan_eflh_yr, 'h/yr'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_thickness_mm', 'Cooling Pad Thickness', data.sc_pad_thickness_mm, 'mm'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_eff_override', 'Pad Efficiency Override (blank=AUTO)', data.sc_pad_eff_override, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_face_vel_target_ms', 'Pad Target Face Velocity', data.sc_pad_face_vel_target_ms, 'm/s'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_wall_count', 'Pad Wall Count (blank=AUTO)', data.sc_pad_wall_count, 'walls'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_h_m_override', 'Pad Height Override (blank=AUTO)', data.sc_pad_h_m_override, 'm'],
+    ['09. Mod6 Semi-Closed', 'sc_pad_flush_ratio', 'Pad Bleed/Flush Ratio', data.sc_pad_flush_ratio, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_cool_shr', 'Cooling Coil SHR', data.sc_cool_shr, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_winter_flow_ratio', 'Winter Airflow Ratio', data.sc_winter_flow_ratio, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_night_cool_flow_ratio', 'Night Cooling Airflow Ratio', data.sc_night_cool_flow_ratio, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_chamber_count', 'Climate Chamber Count', data.sc_chamber_count, 'ea'],
+    ['09. Mod6 Semi-Closed', 'sc_chamber_depth_m', 'Climate Chamber Depth', data.sc_chamber_depth_m, 'm'],
+    ['09. Mod6 Semi-Closed', 'sc_chamber_footprint_mode', 'Chamber Footprint Mode', data.sc_chamber_footprint_mode, '-'],
+    ['09. Mod6 Semi-Closed', 'sc_chamber_diffused_glass', 'Chamber Diffused Glass', data.sc_chamber_diffused_glass ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['09. Mod6 Semi-Closed', 'sc_louver_vel_target_ms', 'Overpressure Louver Velocity', data.sc_louver_vel_target_ms, 'm/s'],
+
+    // 10. Module 7 (20 keys)
+    ['10. Mod7 Water Balance', 'wb_general_m3_m2_yr', 'General Water Use', data.wb_general_m3_m2_yr, 'm3/m2*yr'],
+    ['10. Mod7 Water Balance', 'wb_irrig_annual_factor', 'Annual Irrigation Load Factor', data.wb_irrig_annual_factor, '-'],
+    ['10. Mod7 Water Balance', 'wb_irrig_gross_m3_m2_override', 'Annual Gross Irrigation Override (blank=AUTO)', data.wb_irrig_gross_m3_m2_override, 'm3/m2*yr'],
+    ['10. Mod7 Water Balance', 'wb_drain_ratio', 'Drain Ratio', data.wb_drain_ratio, '-'],
+    ['10. Mod7 Water Balance', 'wb_drain_recirc_eff', 'Drain Recirculation Efficiency', data.wb_drain_recirc_eff, '-'],
+    ['10. Mod7 Water Balance', 'wb_pad_equiv_h_yr', 'Pad Equivalent Full-Load Hours', data.wb_pad_equiv_h_yr, 'h/yr'],
+    ['10. Mod7 Water Balance', 'wb_pad_peak_hours_day', 'Pad Peak Operating Hours/Day', data.wb_pad_peak_hours_day, 'h/day'],
+    ['10. Mod7 Water Balance', 'wb_pad_flush_ratio_override', 'Pad Flush Ratio Override (blank=AUTO)', data.wb_pad_flush_ratio_override, '-'],
+    ['10. Mod7 Water Balance', 'wb_pad_annual_m3_m2_override', 'Pad Annual Water Override (blank=AUTO)', data.wb_pad_annual_m3_m2_override, 'm3/m2*yr'],
+    ['10. Mod7 Water Balance', 'wb_cond_recovery_eff', 'Condensate Recovery Efficiency', data.wb_cond_recovery_eff, '-'],
+    ['10. Mod7 Water Balance', 'wb_cond_shr_annual', 'Annual Effective SHR (blank=AUTO)', data.wb_cond_shr_annual, '-'],
+    ['10. Mod7 Water Balance', 'wb_cond_annual_m3_m2_override', 'Condensate Recovery Override (blank=AUTO)', data.wb_cond_annual_m3_m2_override, 'm3/m2*yr'],
+    ['10. Mod7 Water Balance', 'wb_annual_rain_mm', 'Annual Rainfall', data.wb_annual_rain_mm, 'mm/yr'],
+    ['10. Mod7 Water Balance', 'wb_rain_days_yr', 'Annual Rain Days', data.wb_rain_days_yr, 'days/yr'],
+    ['10. Mod7 Water Balance', 'wb_rain_util_eff', 'Rainwater Capture Util Efficiency', data.wb_rain_util_eff, '-'],
+    ['10. Mod7 Water Balance', 'wb_ro_enabled', 'RO Treatment Enabled', data.wb_ro_enabled ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['10. Mod7 Water Balance', 'wb_ro_recovery_ratio', 'RO Recovery Ratio', data.wb_ro_recovery_ratio, '-'],
+    ['10. Mod7 Water Balance', 'wb_raw_tank_actual_days_target', 'Raw Tank Target Days (blank=AUTO)', data.wb_raw_tank_actual_days_target, 'days'],
+    ['10. Mod7 Water Balance', 'wb_tariff_external_per_m3', 'External Water Tariff', data.wb_tariff_external_per_m3, data.tariff_currency === 'USD' ? 'USD/m3' : 'KRW/m3'],
+    ['10. Mod7 Water Balance', 'wb_tariff_wastewater_per_m3', 'Wastewater Tariff', data.wb_tariff_wastewater_per_m3, data.tariff_currency === 'USD' ? 'USD/m3' : 'KRW/m3'],
+
+    ['11. Sign-off', 'respondent_name', lang === 'ko' ? '작성자' : 'Prepared By', data.respondent_name, '-'],
+    ['11. Sign-off', 'respondent_org', lang === 'ko' ? '소속' : 'Organization', data.respondent_org, '-'],
+    ['11. Sign-off', 'respondent_contact', lang === 'ko' ? '연락처' : 'Contact', data.respondent_contact, '-'],
+    ['11. Sign-off', 'respondent_date', lang === 'ko' ? '작성일' : 'Date', data.respondent_date, 'YYYY-MM-DD']
   );
 
   return '\uFEFF' + rows.map((r) => r.map(escapeCsv).join(',')).join('\r\n');
@@ -2074,14 +3037,21 @@ export function parseImportedJson(raw: unknown): SiteFormData {
 
     arch_span_m: str(obj.arch_span_m),
     arch_section_m: str(obj.arch_section_m),
-    eave_height_m: str(obj.eave_height_m),
-    roof_height_m: str(obj.roof_height_m),
+    eave_height_m: str(obj.eave_height_m ?? obj.arch_eave_h_m),
+    roof_height_m: str(obj.roof_height_m ?? obj.arch_roof_h_m),
+    arch_truss_height_m: strOrDefault(obj.arch_truss_height_m, defaults.arch_truss_height_m),
+    arch_col_spec: str(obj.arch_col_spec),
+    arch_truss_spec: str(obj.arch_truss_spec),
+    arch_truss_web_spec: str(obj.arch_truss_web_spec),
     arch_gutter_per_span: str(obj.arch_gutter_per_span),
     arch_gutter_orthogonal: strOrDefault(obj.arch_gutter_orthogonal, defaults.arch_gutter_orthogonal),
-    load_dead_kpa: str(obj.load_dead_kpa),
+    load_dead_kpa: str(obj.load_dead_kpa ?? obj.ref_dl_struct_kpa),
     ref_ll_crop_kpa: str(obj.ref_ll_crop_kpa ?? obj.load_crop_kpa),
-    load_maint_kpa: str(obj.load_maint_kpa),
-    gust_factor: strOrDefault(obj.gust_factor, defaults.gust_factor),
+    load_maint_kpa: str(obj.load_maint_kpa ?? obj.ref_ll_maint_kpa),
+    gust_factor: strOrDefault(obj.gust_factor ?? obj.ref_gust_factor, defaults.gust_factor),
+    ref_q_env_kpa: str(obj.ref_q_env_kpa),
+    ref_fa_col_mpa: strOrDefault(obj.ref_fa_col_mpa, defaults.ref_fa_col_mpa),
+    ref_fa_truss_mpa: strOrDefault(obj.ref_fa_truss_mpa, defaults.ref_fa_truss_mpa),
 
     water_source_type: ((): WaterSourceType => {
       const w = str(obj.water_source_type);
@@ -2185,6 +3155,103 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     ref_emer_hours: strOrDefault(obj.ref_emer_hours, defaults.ref_emer_hours),
     ref_gen_load_factor: strOrDefault(obj.ref_gen_load_factor, defaults.ref_gen_load_factor),
     ref_fuel_spec_l_kwh: strOrDefault(obj.ref_fuel_spec_l_kwh, defaults.ref_fuel_spec_l_kwh),
+
+    // 08. Module 5 (MOD5_KEYS: 31 keys)
+    heat_source_mode: (obj.heat_source_mode === 'boiler_only' ? 'boiler_only' : 'hybrid_hp_boiler') as HeatSourceMode,
+    heat_buffer_mode: (obj.heat_buffer_mode === 'peak' ? 'peak' : 'shift') as HeatBufferMode,
+    hp_heat_cap_kw: str(obj.hp_heat_cap_kw),
+    boiler_heat_cap_kw: str(obj.boiler_heat_cap_kw),
+    hp_cool_cap_kw: str(obj.hp_cool_cap_kw),
+    buffer_shift_heat_h: strOrDefault(obj.buffer_shift_heat_h, MOD5_DEFAULTS.buffer_shift_heat_h),
+    buffer_dt_heat_k: strOrDefault(obj.buffer_dt_heat_k, MOD5_DEFAULTS.buffer_dt_heat_k),
+    buffer_shift_cold_h: strOrDefault(obj.buffer_shift_cold_h, MOD5_DEFAULTS.buffer_shift_cold_h),
+    buffer_dt_cold_k: strOrDefault(obj.buffer_dt_cold_k, MOD5_DEFAULTS.buffer_dt_cold_k),
+    buffer_tank_height_m: strOrDefault(obj.buffer_tank_height_m, MOD5_DEFAULTS.buffer_tank_height_m),
+    heat_buffer_vol_m3_override: str(obj.heat_buffer_vol_m3_override),
+    cold_buffer_vol_m3_override: str(obj.cold_buffer_vol_m3_override),
+    annual_heat_demand_kwh_m2: strOrDefault(obj.annual_heat_demand_kwh_m2, MOD5_DEFAULTS.annual_heat_demand_kwh_m2),
+    annual_cool_demand_kwh_m2: strOrDefault(obj.annual_cool_demand_kwh_m2, MOD5_DEFAULTS.annual_cool_demand_kwh_m2),
+    hp_heat_share_ratio: strOrDefault(obj.hp_heat_share_ratio, MOD5_DEFAULTS.hp_heat_share_ratio),
+    hp_cop_heating: strOrDefault(obj.hp_cop_heating, MOD5_DEFAULTS.hp_cop_heating),
+    hp_cop_cooling: strOrDefault(obj.hp_cop_cooling, MOD5_DEFAULTS.hp_cop_cooling),
+    boiler_thermal_eff: strOrDefault(obj.boiler_thermal_eff, MOD5_DEFAULTS.boiler_thermal_eff),
+    lng_lhv_mj_kg: strOrDefault(obj.lng_lhv_mj_kg, MOD5_DEFAULTS.lng_lhv_mj_kg),
+    elec_base_kwh_m2: strOrDefault(obj.elec_base_kwh_m2, MOD5_DEFAULTS.elec_base_kwh_m2),
+    elec_fans_kwh_m2: strOrDefault(obj.elec_fans_kwh_m2, MOD5_DEFAULTS.elec_fans_kwh_m2),
+    elec_lights_kwh_m2: str(obj.elec_lights_kwh_m2),
+    liquid_co2_cap_kg_h_ha: strOrDefault(obj.liquid_co2_cap_kg_h_ha, MOD5_DEFAULTS.liquid_co2_cap_kg_h_ha),
+    boiler_co2_factor_kg_kwh: strOrDefault(obj.boiler_co2_factor_kg_kwh, MOD5_DEFAULTS.boiler_co2_factor_kg_kwh),
+    boiler_co2_util_ratio: strOrDefault(obj.boiler_co2_util_ratio, MOD5_DEFAULTS.boiler_co2_util_ratio),
+    annual_co2_gross_kg_m2: strOrDefault(obj.annual_co2_gross_kg_m2, MOD5_DEFAULTS.annual_co2_gross_kg_m2),
+    liquid_co2_import_kg_m2_override: str(obj.liquid_co2_import_kg_m2_override),
+    tariff_currency: (obj.tariff_currency === 'USD' ? 'USD' : 'KRW') as TariffCurrency,
+    tariff_elec_per_kwh: str(obj.tariff_elec_per_kwh),
+    tariff_lng_per_kg: str(obj.tariff_lng_per_kg),
+    tariff_co2_per_kg: str(obj.tariff_co2_per_kg),
+
+    // 09. Module 6 (MOD6_KEYS: 30 keys)
+    semi_closed_enabled:
+      obj.semi_closed_enabled === undefined || obj.semi_closed_enabled === null
+        ? true
+        : obj.semi_closed_enabled === true || String(obj.semi_closed_enabled).toUpperCase() === 'TRUE',
+    sc_duct_pitch_m: str(obj.sc_duct_pitch_m),
+    sc_duct_run_sides: String(obj.sc_duct_run_sides) === '1' ? '1' : '2',
+    sc_central_corridor_w_m: strOrDefault(obj.sc_central_corridor_w_m, MOD6_DEFAULTS.sc_central_corridor_w_m),
+    sc_duct_count_override: str(obj.sc_duct_count_override),
+    sc_duct_od_mm: strOrDefault(obj.sc_duct_od_mm, MOD6_DEFAULTS.sc_duct_od_mm),
+    sc_duct_id_mm: strOrDefault(obj.sc_duct_id_mm, MOD6_DEFAULTS.sc_duct_id_mm),
+    sc_duct_friction_f: strOrDefault(obj.sc_duct_friction_f, MOD6_DEFAULTS.sc_duct_friction_f),
+    sc_design_vent_rate_m3_m2h: strOrDefault(obj.sc_design_vent_rate_m3_m2h, MOD6_DEFAULTS.sc_design_vent_rate_m3_m2h),
+    sc_fan_total_eff: strOrDefault(obj.sc_fan_total_eff, MOD6_DEFAULTS.sc_fan_total_eff),
+    sc_dp_coil_pa: strOrDefault(obj.sc_dp_coil_pa, MOD6_DEFAULTS.sc_dp_coil_pa),
+    sc_dp_nozzle_pa: strOrDefault(obj.sc_dp_nozzle_pa, MOD6_DEFAULTS.sc_dp_nozzle_pa),
+    sc_dp_pad_pa_override: str(obj.sc_dp_pad_pa_override),
+    sc_fan_motor_margin: strOrDefault(obj.sc_fan_motor_margin, MOD6_DEFAULTS.sc_fan_motor_margin),
+    sc_fan_rated_kw_override: str(obj.sc_fan_rated_kw_override),
+    sc_fan_eflh_yr: strOrDefault(obj.sc_fan_eflh_yr, MOD6_DEFAULTS.sc_fan_eflh_yr),
+    sc_pad_thickness_mm: ((): string => {
+      const v = String(obj.sc_pad_thickness_mm ?? '').trim();
+      return ['100', '150', '200', '300'].includes(v) ? v : MOD6_DEFAULTS.sc_pad_thickness_mm;
+    })(),
+    sc_pad_eff_override: str(obj.sc_pad_eff_override),
+    sc_pad_face_vel_target_ms: strOrDefault(obj.sc_pad_face_vel_target_ms, MOD6_DEFAULTS.sc_pad_face_vel_target_ms),
+    sc_pad_wall_count: str(obj.sc_pad_wall_count),
+    sc_pad_h_m_override: str(obj.sc_pad_h_m_override),
+    sc_pad_flush_ratio: strOrDefault(obj.sc_pad_flush_ratio, MOD6_DEFAULTS.sc_pad_flush_ratio),
+    sc_cool_shr: strOrDefault(obj.sc_cool_shr, MOD6_DEFAULTS.sc_cool_shr),
+    sc_winter_flow_ratio: strOrDefault(obj.sc_winter_flow_ratio, MOD6_DEFAULTS.sc_winter_flow_ratio),
+    sc_night_cool_flow_ratio: strOrDefault(obj.sc_night_cool_flow_ratio, MOD6_DEFAULTS.sc_night_cool_flow_ratio),
+    sc_chamber_count: String(obj.sc_chamber_count) === '1' ? '1' : '2',
+    sc_chamber_depth_m: strOrDefault(obj.sc_chamber_depth_m, MOD6_DEFAULTS.sc_chamber_depth_m),
+    sc_chamber_footprint_mode: (obj.sc_chamber_footprint_mode === 'outside' ? 'outside' : 'inside') as ChamberFootprintMode,
+    sc_chamber_diffused_glass:
+      obj.sc_chamber_diffused_glass === undefined || obj.sc_chamber_diffused_glass === null
+        ? true
+        : obj.sc_chamber_diffused_glass === true || String(obj.sc_chamber_diffused_glass).toUpperCase() === 'TRUE',
+    sc_louver_vel_target_ms: strOrDefault(obj.sc_louver_vel_target_ms, MOD6_DEFAULTS.sc_louver_vel_target_ms),
+
+    // 10. Module 7 (MOD7_KEYS: 20 keys)
+    wb_general_m3_m2_yr: strOrDefault(obj.wb_general_m3_m2_yr, MOD7_DEFAULTS.wb_general_m3_m2_yr),
+    wb_irrig_annual_factor: strOrDefault(obj.wb_irrig_annual_factor, MOD7_DEFAULTS.wb_irrig_annual_factor),
+    wb_irrig_gross_m3_m2_override: str(obj.wb_irrig_gross_m3_m2_override),
+    wb_drain_ratio: strOrDefault(obj.wb_drain_ratio, MOD7_DEFAULTS.wb_drain_ratio),
+    wb_drain_recirc_eff: strOrDefault(obj.wb_drain_recirc_eff, MOD7_DEFAULTS.wb_drain_recirc_eff),
+    wb_pad_equiv_h_yr: strOrDefault(obj.wb_pad_equiv_h_yr, MOD7_DEFAULTS.wb_pad_equiv_h_yr),
+    wb_pad_peak_hours_day: strOrDefault(obj.wb_pad_peak_hours_day, MOD7_DEFAULTS.wb_pad_peak_hours_day),
+    wb_pad_flush_ratio_override: str(obj.wb_pad_flush_ratio_override),
+    wb_pad_annual_m3_m2_override: str(obj.wb_pad_annual_m3_m2_override),
+    wb_cond_recovery_eff: strOrDefault(obj.wb_cond_recovery_eff, MOD7_DEFAULTS.wb_cond_recovery_eff),
+    wb_cond_shr_annual: str(obj.wb_cond_shr_annual),
+    wb_cond_annual_m3_m2_override: str(obj.wb_cond_annual_m3_m2_override),
+    wb_annual_rain_mm: strOrDefault(obj.wb_annual_rain_mm, MOD7_DEFAULTS.wb_annual_rain_mm),
+    wb_rain_days_yr: strOrDefault(obj.wb_rain_days_yr, MOD7_DEFAULTS.wb_rain_days_yr),
+    wb_rain_util_eff: strOrDefault(obj.wb_rain_util_eff, MOD7_DEFAULTS.wb_rain_util_eff),
+    wb_ro_enabled:
+      obj.wb_ro_enabled === true || String(obj.wb_ro_enabled).toUpperCase() === 'TRUE',
+    wb_ro_recovery_ratio: strOrDefault(obj.wb_ro_recovery_ratio, MOD7_DEFAULTS.wb_ro_recovery_ratio),
+    wb_raw_tank_actual_days_target: str(obj.wb_raw_tank_actual_days_target),
+    wb_tariff_external_per_m3: str(obj.wb_tariff_external_per_m3),
+    wb_tariff_wastewater_per_m3: str(obj.wb_tariff_wastewater_per_m3),
 
     respondent_name: str(resp.name ?? obj.respondent_name),
     respondent_org: str(resp.organization ?? obj.respondent_org),

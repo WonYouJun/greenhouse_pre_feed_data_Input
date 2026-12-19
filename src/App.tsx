@@ -36,6 +36,7 @@ import {
   getDefaultWindSnowCodeSource,
   getFilteredPresetGroups,
   getFilteredPresets,
+  getStructuralCatalogByDesignCode,
   isCropPresetDefault,
   parseImportedJson,
   sanitizeFileSlug,
@@ -51,6 +52,7 @@ import {
   type WaterSourceType,
 } from './data/formSchema';
 import { FIELD_SPECS, UI_COPY, getFieldText } from './data/i18n';
+import { ExtendedModules } from './components/ExtendedModules';
 
 type FieldKey = keyof typeof FIELD_SPECS;
 
@@ -555,6 +557,11 @@ export default function App() {
     showToast(t.toastReset);
   };
 
+  const applyPresetPatch = (patch: Partial<SiteFormData>, toastMessage: string) => {
+    setFormData((prev) => ({ ...prev, ...patch }));
+    showToast(toastMessage);
+  };
+
   const isDefaultActive = (key: keyof SiteFormData) => {
     const def = FIELD_DEFAULTS[key];
     return def !== undefined && String(formData[key] ?? '').trim() === def;
@@ -611,7 +618,7 @@ export default function App() {
             {t.brandTitle}
           </a>
 
-          <nav className="no-print hidden lg:flex items-center gap-6 text-[13px] font-medium text-slate-200">
+          <nav className="no-print hidden lg:flex items-center gap-5 text-[13px] font-medium text-slate-200">
             <a href="#sec-1" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
               {t.nav1}
             </a>
@@ -623,6 +630,9 @@ export default function App() {
             </a>
             <a href="#sec-8" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
               {t.nav4}
+            </a>
+            <a href="#sec-11" className="hover:text-white hover:underline whitespace-nowrap shrink-0">
+              {t.nav5}
             </a>
           </nav>
         </div>
@@ -1237,6 +1247,91 @@ export default function App() {
             {renderNumberField('arch_section_m')}
             {renderNumberField('eave_height_m')}
             {renderNumberField('roof_height_m')}
+            {renderNumberField('arch_truss_height_m')}
+            {(() => {
+              const catalog = getStructuralCatalogByDesignCode(
+                formData.ref_design_code,
+                formData.region_preset
+              );
+              const specRows: Array<{
+                key: 'arch_col_spec' | 'arch_truss_spec' | 'arch_truss_web_spec';
+                options: string[];
+              }> = [
+                { key: 'arch_col_spec', options: catalog.tiers.map((tier) => tier.col.spec) },
+                { key: 'arch_truss_spec', options: catalog.tiers.map((tier) => tier.truss.spec) },
+                { key: 'arch_truss_web_spec', options: catalog.tiers.map((tier) => tier.web.spec) },
+              ];
+              return (
+                <>
+                  <div className="no-print text-[12px] text-[#0b3a46] bg-[#eef6f8] border border-[#b6d8e0] rounded-md px-3 py-1.5 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-[#0f4c5c] shrink-0" aria-hidden="true" />
+                    <span className="font-medium">
+                      {t.structSpecCatalogHint(lang === 'ko' ? catalog.label : catalog.labelEn)}
+                    </span>
+                  </div>
+                  {specRows.map(({ key, options }) => {
+                    const currentVal = formData[key];
+                    const isCustom = currentVal.trim() !== '' && !options.includes(currentVal);
+                    const selectVal = currentVal.trim() === '' ? '' : isCustom ? '__CUSTOM__' : currentVal;
+                    const isOverride = currentVal.trim() !== '';
+                    return (
+                      <FieldRow
+                        key={key}
+                        fieldKey={key}
+                        lang={lang}
+                        isMissing={false}
+                        isAutoOptional={!isOverride}
+                        autoBadgeText={t.autoDefaultBadge}
+                        isOverrideActive={isOverride}
+                        overrideBadgeText={t.overrideBadge}
+                      >
+                        <select
+                          id={`field-${key}`}
+                          value={selectVal}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            if (v === '__CUSTOM__') {
+                              updateField(key, options[1] || 'CUSTOM');
+                            } else {
+                              updateField(key, v);
+                            }
+                          }}
+                          className={`${inputBaseClass(key)} font-mono ${
+                            isOverride ? 'border-amber-400 bg-amber-50/30' : ''
+                          }`}
+                        >
+                          <option value="">{t.structSpecAutoOption}</option>
+                          {options.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          <option value="__CUSTOM__">{t.structSpecCustomOption}</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={currentVal}
+                          onChange={(e) => updateField(key, e.target.value)}
+                          placeholder={t.structSpecCustomPlaceholder}
+                          className="print-input w-full h-[32px] px-2.5 rounded-md border border-slate-200 bg-slate-50/70 font-mono text-[12px] text-slate-800 focus:outline-none focus:border-[#0f4c5c] focus:bg-white"
+                        />
+                        {isOverride && (
+                          <div className="no-print flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => updateField(key, '')}
+                              className="text-[11px] font-semibold text-[#0f4c5c] hover:underline cursor-pointer"
+                            >
+                              {t.resetToAutoBtn}
+                            </button>
+                          </div>
+                        )}
+                      </FieldRow>
+                    );
+                  })}
+                </>
+              );
+            })()}
             {(() => {
               const isGutterOverride = formData.arch_gutter_per_span.trim() !== '';
               const isCropLoadOverride = formData.ref_ll_crop_kpa.trim() !== '';
@@ -1370,6 +1465,9 @@ export default function App() {
 
                   {renderNumberField('load_maint_kpa')}
                   {renderNumberField('gust_factor')}
+                  {renderNumberField('ref_q_env_kpa', { isAutoOptional: true })}
+                  {renderNumberField('ref_fa_col_mpa')}
+                  {renderNumberField('ref_fa_truss_mpa')}
                 </>
               );
             })()}
@@ -1779,6 +1877,10 @@ export default function App() {
             {renderNumberField('ref_heat_safety_factor')}
             {renderNumberField('ref_buffer_tank_hr')}
             {renderNumberField('ref_buffer_dt_c')}
+            <div className="rounded-md border border-amber-300 bg-amber-50/70 px-3.5 py-2.5 flex items-start gap-2 text-[12.5px] text-amber-900">
+              <Info className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
+              <span className="font-medium leading-snug">{t.mod4BufferNote}</span>
+            </div>
             {renderNumberField('ref_emer_load_kw')}
             {renderNumberField('ref_emer_hours')}
             {renderNumberField('ref_gen_load_factor')}
@@ -1786,14 +1888,24 @@ export default function App() {
           </div>
         </section>
 
-        {/* 08. Respondent & A4 Print Sign-off Block */}
+        {/* 08–10. Modules 5, 6, 7 (calculator26 1:1 parity) */}
+        <ExtendedModules
+          formData={formData}
+          lang={lang}
+          missingFields={validation.missingFields}
+          updateField={updateField}
+          applyPresetPatch={applyPresetPatch}
+          isDefaultActive={isDefaultActive}
+        />
+
+        {/* 11. Respondent & A4 Print Sign-off Block */}
         <section
-          id="sec-8"
+          id="sec-11"
           className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
         >
           <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
-            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec8Title}</h2>
-            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec8Desc}</p>
+            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec11Title}</h2>
+            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec11Desc}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
