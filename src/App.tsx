@@ -38,13 +38,14 @@ import {
   getFilteredPresets,
   getStructuralCatalogByDesignCode,
   isCropPresetDefault,
-  parseImportedJson,
+  parseImportedJsonWithMeta,
   sanitizeFileSlug,
   validateFormData,
   type CoolDistMode,
   type CropPresetKey,
   type DesignCode,
   type DrainSterilMethod,
+  type ImportMigrationMeta,
   type Lang,
   type RegionPresetKey,
   type SiteFormData,
@@ -178,7 +179,7 @@ function loadInitialFormData(): SiteFormData {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return parseImportedJson(parsed);
+      return parseImportedJsonWithMeta(parsed).data;
     }
   } catch {
     // Fallback cleanly to defaults
@@ -190,6 +191,7 @@ export default function App() {
   const [lang, setLang] = useState<Lang>('ko');
   const [formData, setFormData] = useState<SiteFormData>(loadInitialFormData);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [migrationNotice, setMigrationNotice] = useState<ImportMigrationMeta | null>(null);
   const [pendingExport, setPendingExport] = useState<'json' | 'csv' | null>(null);
   const [isSendingJson, setIsSendingJson] = useState(false);
   const [emailSuccessFilename, setEmailSuccessFilename] = useState<string | null>(null);
@@ -238,14 +240,14 @@ export default function App() {
   );
   const customPreset = REGION_PRESETS[0];
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, durationMs = 3400) => {
     setToastMsg(msg);
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMsg(null);
-    }, 3400);
+    }, durationMs);
   };
 
   const updateField = <K extends keyof SiteFormData>(key: K, value: SiteFormData[K]) => {
@@ -519,7 +521,7 @@ export default function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const restored = parseImportedJson(parsed);
+        const { data: restored, meta } = parseImportedJsonWithMeta(parsed);
         prevHvacRef.current = {
           cool_chiller_share_pct:
             restored.cool_dist_mode === 'hybrid'
@@ -531,7 +533,22 @@ export default function App() {
             restored.cool_dist_mode === 'none' ? true : Boolean(restored.hvac_n_plus_1),
         };
         setFormData(restored);
-        showToast(t.toastLoaded);
+        if (meta.isLegacy) {
+          setMigrationNotice(meta);
+          const verLabel =
+            meta.detectedVersion !== null
+              ? meta.detectedVersion
+              : lang === 'ko'
+                ? '버전 미표기'
+                : 'unversioned';
+          showToast(
+            t.legacyMigrationNotice(verLabel, meta.missingGroups, meta.semiClosedDefaultedFalse),
+            6500
+          );
+        } else {
+          setMigrationNotice(null);
+          showToast(t.toastLoaded);
+        }
       } catch {
         showToast(t.toastLoadError);
       }
@@ -549,6 +566,7 @@ export default function App() {
       hvac_n_plus_1: true,
     };
     setFormData(fresh);
+    setMigrationNotice(null);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
     } catch {
@@ -648,7 +666,12 @@ export default function App() {
         {/* Workspace Toolbar */}
         <div className="no-print bg-white border border-slate-200 rounded-lg px-5 py-3.5 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div className="text-[14px] font-semibold text-slate-900">{t.docSubtitle}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[14px] font-semibold text-slate-900">{t.docSubtitle}</span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0f4c5c]/10 border border-[#0f4c5c]/25 text-[11px] font-mono font-semibold text-[#0f4c5c] whitespace-nowrap">
+                {t.versionBadge}
+              </span>
+            </div>
             <p className="text-[12.5px] text-slate-600 mt-0.5">{t.docTagline}</p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -670,6 +693,36 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Legacy JSON Migration Notice Banner */}
+        {migrationNotice && (
+          <div
+            role="status"
+            className="no-print rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 mb-5 flex items-start justify-between gap-3 text-[13px] text-sky-950"
+          >
+            <div className="flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-sky-700 mt-0.5 shrink-0" aria-hidden="true" />
+              <span className="font-medium">
+                {t.legacyMigrationNotice(
+                  migrationNotice.detectedVersion !== null
+                    ? migrationNotice.detectedVersion
+                    : lang === 'ko'
+                      ? '버전 미표기'
+                      : 'unversioned',
+                  migrationNotice.missingGroups,
+                  migrationNotice.semiClosedDefaultedFalse
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMigrationNotice(null)}
+              className="text-xs font-semibold text-sky-800 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {t.dismissBtn}
+            </button>
+          </div>
+        )}
 
         {/* Live Pre-Submission Validation Summary */}
         <div

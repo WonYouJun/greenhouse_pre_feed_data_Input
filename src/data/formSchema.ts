@@ -2338,10 +2338,43 @@ export function sanitizeFileSlug(name: string): string {
   );
 }
 
+export const MOD1_EXTRA_KEYS = [
+  'arch_truss_height_m',
+  'arch_col_spec',
+  'arch_truss_spec',
+  'arch_truss_web_spec',
+  'ref_q_env_kpa',
+  'ref_fa_col_mpa',
+  'ref_fa_truss_mpa',
+] as const;
+
+export interface ImportMigrationMeta {
+  isLegacy: boolean;
+  detectedVersion: string | null;
+  missingGroups: string[];
+  semiClosedDefaultedFalse: boolean;
+}
+
+function isNullishToken(val: unknown): boolean {
+  if (val === null || val === undefined) return true;
+  if (typeof val === 'number') return !Number.isFinite(val);
+  if (typeof val === 'string') {
+    const t = val.trim().toLowerCase();
+    return (
+      t === '' ||
+      t === 'null' ||
+      t === 'undefined' ||
+      t === 'nan' ||
+      t === 'infinity' ||
+      t === '-infinity'
+    );
+  }
+  return false;
+}
+
 function toNumOrNull(val: string): number | null {
-  const t = String(val ?? '').trim();
-  if (!t) return null;
-  const n = Number(t);
+  if (isNullishToken(val)) return null;
+  const n = Number(String(val).trim());
   return Number.isFinite(n) ? n : null;
 }
 
@@ -2560,7 +2593,7 @@ export function buildExportPayload(data: SiteFormData) {
     // 08 (MOD5_KEYS: 31 keys)
     heat_source_mode: data.heat_source_mode,
     heat_buffer_mode: data.heat_buffer_mode,
-    hp_heat_cap_kw: toNumOrNull(data.hp_heat_cap_kw),
+    hp_heat_cap_kw: data.heat_source_mode === 'boiler_only' ? 0 : toNumOrNull(data.hp_heat_cap_kw),
     boiler_heat_cap_kw: toNumOrNull(data.boiler_heat_cap_kw),
     hp_cool_cap_kw: toNumOrNull(data.hp_cool_cap_kw),
     buffer_shift_heat_h: toNumOrNull(data.buffer_shift_heat_h),
@@ -2572,7 +2605,7 @@ export function buildExportPayload(data: SiteFormData) {
     cold_buffer_vol_m3_override: toNumOrNull(data.cold_buffer_vol_m3_override),
     annual_heat_demand_kwh_m2: toNumOrNull(data.annual_heat_demand_kwh_m2),
     annual_cool_demand_kwh_m2: toNumOrNull(data.annual_cool_demand_kwh_m2),
-    hp_heat_share_ratio: toNumOrNull(data.hp_heat_share_ratio),
+    hp_heat_share_ratio: data.heat_source_mode === 'boiler_only' ? 0 : toNumOrNull(data.hp_heat_share_ratio),
     hp_cop_heating: toNumOrNull(data.hp_cop_heating),
     hp_cop_cooling: toNumOrNull(data.hp_cop_cooling),
     boiler_thermal_eff: toNumOrNull(data.boiler_thermal_eff),
@@ -2883,22 +2916,103 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
   return '\uFEFF' + rows.map((r) => r.map(escapeCsv).join(',')).join('\r\n');
 }
 
-export function parseImportedJson(raw: unknown): SiteFormData {
-  if (!raw || typeof raw !== 'object') {
+export function parseImportedJsonWithMeta(raw: unknown): {
+  data: SiteFormData;
+  meta: ImportMigrationMeta;
+} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Invalid JSON object');
   }
   const obj = raw as Record<string, unknown>;
   const defaults = createDefaultFormData();
+  const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(obj, key);
 
-  const str = (v: unknown): string => {
-    if (v === null || v === undefined) return '';
-    return String(v);
+  const cleanStr = (v: unknown): string => {
+    if (isNullishToken(v)) return '';
+    if (typeof v === 'object') return '';
+    return String(v).trim();
   };
 
-  const strOrDefault = (v: unknown, defVal: string): string => {
-    if (v === null || v === undefined || String(v).trim() === '') return defVal;
-    return String(v);
+  const cleanStrOrDefault = (v: unknown, defVal: string): string => {
+    const s = cleanStr(v);
+    return s === '' ? defVal : s;
   };
+
+  const cleanNumStr = (v: unknown): string => {
+    if (isNullishToken(v)) return '';
+    if (typeof v === 'boolean' || typeof v === 'object') return '';
+    const n = Number(String(v).trim());
+    return Number.isFinite(n) ? String(n) : '';
+  };
+
+  const cleanNumStrOrDefault = (v: unknown, defVal: string): string => {
+    const s = cleanNumStr(v);
+    return s === '' ? defVal : s;
+  };
+
+  const cleanClampedNumStrOrDefault = (
+    v: unknown,
+    defVal: string,
+    min: number,
+    max: number
+  ): string => {
+    const s = cleanNumStr(v);
+    if (s === '') return defVal;
+    const n = Number(s);
+    return String(Math.min(max, Math.max(min, n)));
+  };
+
+  const cleanIntChoice = (
+    v: unknown,
+    allowed: readonly string[],
+    defVal: string
+  ): string => {
+    const s = cleanNumStr(v);
+    if (s === '') return defVal;
+    const rounded = String(Math.round(Number(s)));
+    return allowed.includes(rounded) ? rounded : defVal;
+  };
+
+  const cleanBool = (v: unknown, fallback: boolean): boolean => {
+    if (isNullishToken(v)) return fallback;
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number') return v !== 0;
+    if (typeof v === 'string') {
+      const lower = v.trim().toLowerCase();
+      if (lower === 'true' || lower === '1' || lower === 'yes') return true;
+      if (lower === 'false' || lower === '0' || lower === 'no') return false;
+    }
+    return fallback;
+  };
+
+  // Detect legacy schema version / missing module groups
+  const rawVersion = obj.schema_version;
+  const detectedVersion = isNullishToken(rawVersion) ? null : String(rawVersion).trim();
+  const isVersionBelow22 = (() => {
+    if (!detectedVersion) return true;
+    const m = detectedVersion.match(/^v?(\d+)(?:\.(\d+))?/i);
+    if (!m) return true;
+    const major = Number(m[1]);
+    const minor = Number(m[2] ?? 0);
+    if (!Number.isFinite(major) || !Number.isFinite(minor)) return true;
+    return major < 2 || (major === 2 && minor < 2);
+  })();
+
+  const missingGroups: string[] = [];
+  if (MOD1_EXTRA_KEYS.some((k) => !hasOwn(k))) missingGroups.push('①');
+  if (MOD5_KEYS.some((k) => !hasOwn(k))) missingGroups.push('⑤');
+  if (MOD6_KEYS.some((k) => !hasOwn(k))) missingGroups.push('⑥');
+  if (MOD7_KEYS.some((k) => !hasOwn(k))) missingGroups.push('⑦');
+
+  const isLegacy = isVersionBelow22 || missingGroups.length > 0;
+  const hasSemiClosedKey =
+    hasOwn('semi_closed_enabled') && !isNullishToken(obj.semi_closed_enabled);
+  const semiClosedDefaultedFalse = !hasSemiClosedKey && isLegacy;
+  const resolvedSemiClosedEnabled = hasSemiClosedKey
+    ? cleanBool(obj.semi_closed_enabled, false)
+    : isLegacy
+      ? false
+      : true;
 
   const validCodes = new Set<string>([
     'ALL',
@@ -2910,46 +3024,52 @@ export function parseImportedJson(raw: unknown): SiteFormData {
   const validPresets = new Set<string>(REGION_PRESETS.map((p) => p.key));
   const validSoils = new Set(['', 'normal', 'vertisols', 'sandy', 'rock_gravel', 'soft_clay']);
 
-  let codeRaw = str(obj.ref_design_code);
+  let codeRaw = cleanStr(obj.ref_design_code);
   if (codeRaw === 'KDS_41') codeRaw = 'KDS_41_12_00';
   if (codeRaw === 'Eurocode') codeRaw = 'NEN_EN_13031_1';
 
-  const presetRaw = str(obj.region_preset);
-  const soilRaw = str(obj.geo_soil_type);
+  const presetRaw = cleanStr(obj.region_preset);
+  const soilRaw = cleanStr(obj.geo_soil_type);
 
   const validCropPresets = new Set<string>(CROP_PRESET_ORDER);
-  const wSite = str(obj.W_site);
-  const lSite = str(obj.L_site);
-  let ghArea = str(obj.gh_area_m2);
+  const wSite = cleanNumStr(obj.W_site);
+  const lSite = cleanNumStr(obj.L_site);
+  let ghArea = cleanNumStr(obj.gh_area_m2);
   if (!ghArea && wSite && lSite) {
     const areaNum = Number(wSite) * Number(lSite);
     if (Number.isFinite(areaNum) && areaNum > 0) ghArea = String(areaNum);
   }
 
+  const rawCropList = Array.isArray(obj.crop_mix)
+    ? obj.crop_mix
+    : Array.isArray(obj.crops)
+      ? obj.crops
+      : [];
+
   let cropMix: CropMixItem[] = [];
-  if (Array.isArray(obj.crop_mix)) {
-    cropMix = obj.crop_mix.map((item, idx) => {
+  if (rawCropList.length > 0) {
+    cropMix = rawCropList.map((item, idx) => {
       const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
-      const rawName = str(rec.name ?? rec.crop_name);
-      const rawPresetKey = str(rec.preset_key);
+      const rawName = cleanStr(rec.name ?? rec.crop_name);
+      const rawPresetKey = cleanStr(rec.preset_key);
       const presetKey: CropPresetKey = validCropPresets.has(rawPresetKey)
         ? (rawPresetKey as CropPresetKey)
         : inferCropPresetKey(rawName);
       const preset = CROP_PRESETS[presetKey];
 
-      let areaM2 = str(rec.area_m2);
-      if (!areaM2 && rec.area_ratio_pct !== undefined && rec.area_ratio_pct !== null) {
-        const pctNum = Number(rec.area_ratio_pct);
+      let areaM2 = cleanNumStr(rec.area_m2);
+      if (!areaM2 && !isNullishToken(rec.area_ratio_pct)) {
+        const pctNum = Number(String(rec.area_ratio_pct).trim());
         const ghNum = Number(ghArea);
         if (Number.isFinite(pctNum) && Number.isFinite(ghNum) && ghNum > 0) {
           areaM2 = String(Math.round((pctNum / 100) * ghNum));
-        } else {
-          areaM2 = str(rec.area_ratio_pct);
+        } else if (Number.isFinite(pctNum) && pctNum > 0) {
+          areaM2 = String(pctNum);
         }
       }
 
-      const density = strOrDefault(rec.density ?? rec.plant_density, preset.density);
-      const water = strOrDefault(
+      const density = cleanNumStrOrDefault(rec.density ?? rec.plant_density, preset.density);
+      const water = cleanNumStrOrDefault(
         rec.water_l_plant ?? rec.water_unit_l_plant_day,
         preset.water_l_plant
       );
@@ -2961,18 +3081,18 @@ export function parseImportedJson(raw: unknown): SiteFormData {
         }
         return preset.water_l_m2_day;
       })();
-      const waterM2 = strOrDefault(rec.water_l_m2_day, computedWaterM2);
-      const targetTemp = strOrDefault(
+      const waterM2 = cleanNumStrOrDefault(rec.water_l_m2_day, computedWaterM2);
+      const targetTemp = cleanNumStrOrDefault(
         rec.target_temp_heat_c ?? rec.target_night_temp_c,
         preset.target_temp_heat_c
       );
-      const targetDayTemp = strOrDefault(rec.target_day_temp_c, preset.target_day_temp_c);
-      const targetRh = strOrDefault(rec.target_rh_pct, preset.target_rh_pct);
-      const gutterPerSpan = strOrDefault(
+      const targetDayTemp = cleanNumStrOrDefault(rec.target_day_temp_c, preset.target_day_temp_c);
+      const targetRh = cleanNumStrOrDefault(rec.target_rh_pct, preset.target_rh_pct);
+      const gutterPerSpan = cleanNumStrOrDefault(
         rec.gutter_per_span,
         String(preset.gutter_per_span)
       );
-      const loadPerGutter = strOrDefault(
+      const loadPerGutter = cleanNumStrOrDefault(
         rec.load_kpa_per_gutter,
         String(preset.load_kpa_per_gutter)
       );
@@ -3002,260 +3122,358 @@ export function parseImportedJson(raw: unknown): SiteFormData {
     : {}) as Record<string, unknown>;
 
   const resolvedDesignCode = (validCodes.has(codeRaw) ? codeRaw : 'ALL') as DesignCode;
+  const resolvedCoolDistMode: CoolDistMode = ((): CoolDistMode => {
+    const m = cleanStr(obj.cool_dist_mode);
+    if (m === 'fcu_chiller' || m === 'air_duct_hp' || m === 'hybrid' || m === 'none') return m;
+    return 'hybrid';
+  })();
+  const resolvedHeatSourceMode: HeatSourceMode =
+    cleanStr(obj.heat_source_mode) === 'boiler_only' ? 'boiler_only' : 'hybrid_hp_boiler';
 
-  return {
-    geo_site_name: str(obj.geo_site_name),
+  const data: SiteFormData = {
+    geo_site_name: cleanStr(obj.geo_site_name),
     ref_design_code: resolvedDesignCode,
     region_preset: (validPresets.has(presetRaw) ? presetRaw : 'CUSTOM') as RegionPresetKey,
     W_site: wSite,
     L_site: lSite,
     gh_area_m2: ghArea,
-    elevation_m: str(obj.elevation_m),
-    water_reg_flag:
-      obj.water_reg_flag === true || String(obj.water_reg_flag).toUpperCase() === 'TRUE',
+    elevation_m: cleanNumStr(obj.elevation_m),
+    water_reg_flag: cleanBool(obj.water_reg_flag, false),
 
-    geo_wind_ms: str(obj.geo_wind_ms),
-    geo_snow_kpa: str(obj.geo_snow_kpa),
-    wind_snow_code_source: strOrDefault(
+    geo_wind_ms: cleanNumStr(obj.geo_wind_ms),
+    geo_snow_kpa: cleanNumStr(obj.geo_snow_kpa),
+    wind_snow_code_source: cleanStrOrDefault(
       obj.wind_snow_code_source,
       getDefaultWindSnowCodeSource(resolvedDesignCode)
     ),
-    geo_rain_2yr_mm: str(obj.geo_rain_2yr_mm),
-    geo_rain_10yr_mm: str(obj.geo_rain_10yr_mm),
-    geo_temp_min_c: str(obj.geo_temp_min_c),
-    geo_temp_max_c: str(obj.geo_temp_max_c),
+    geo_rain_2yr_mm: cleanNumStr(obj.geo_rain_2yr_mm),
+    geo_rain_10yr_mm: cleanNumStr(obj.geo_rain_10yr_mm),
+    geo_temp_min_c: cleanNumStr(obj.geo_temp_min_c),
+    geo_temp_max_c: cleanNumStr(obj.geo_temp_max_c),
     geo_soil_type: (validSoils.has(soilRaw) ? soilRaw : '') as SoilTypeKey,
-    geo_hail_tornado_risk:
-      obj.geo_hail_tornado_risk === true ||
-      String(obj.geo_hail_tornado_risk).toUpperCase() === 'TRUE',
-    design_summer_temp_c: str(obj.design_summer_temp_c),
-    design_summer_rh_pct: str(obj.design_summer_rh_pct),
-    max_solar_wm2: str(obj.max_solar_wm2),
-    design_winter_min_temp_c: str(obj.design_winter_min_temp_c),
+    geo_hail_tornado_risk: cleanBool(obj.geo_hail_tornado_risk, false),
+    design_summer_temp_c: cleanNumStr(obj.design_summer_temp_c),
+    design_summer_rh_pct: cleanNumStr(obj.design_summer_rh_pct),
+    max_solar_wm2: cleanNumStr(obj.max_solar_wm2),
+    design_winter_min_temp_c: cleanNumStr(obj.design_winter_min_temp_c),
 
     crop_mix: cropMix,
 
-    arch_span_m: str(obj.arch_span_m),
-    arch_section_m: str(obj.arch_section_m),
-    eave_height_m: str(obj.eave_height_m ?? obj.arch_eave_h_m),
-    roof_height_m: str(obj.roof_height_m ?? obj.arch_roof_h_m),
-    arch_truss_height_m: strOrDefault(obj.arch_truss_height_m, defaults.arch_truss_height_m),
-    arch_col_spec: str(obj.arch_col_spec),
-    arch_truss_spec: str(obj.arch_truss_spec),
-    arch_truss_web_spec: str(obj.arch_truss_web_spec),
-    arch_gutter_per_span: str(obj.arch_gutter_per_span),
-    arch_gutter_orthogonal: strOrDefault(obj.arch_gutter_orthogonal, defaults.arch_gutter_orthogonal),
-    load_dead_kpa: str(obj.load_dead_kpa ?? obj.ref_dl_struct_kpa),
-    ref_ll_crop_kpa: str(obj.ref_ll_crop_kpa ?? obj.load_crop_kpa),
-    load_maint_kpa: str(obj.load_maint_kpa ?? obj.ref_ll_maint_kpa),
-    gust_factor: strOrDefault(obj.gust_factor ?? obj.ref_gust_factor, defaults.gust_factor),
-    ref_q_env_kpa: str(obj.ref_q_env_kpa),
-    ref_fa_col_mpa: strOrDefault(obj.ref_fa_col_mpa, defaults.ref_fa_col_mpa),
-    ref_fa_truss_mpa: strOrDefault(obj.ref_fa_truss_mpa, defaults.ref_fa_truss_mpa),
+    arch_span_m: cleanNumStr(obj.arch_span_m),
+    arch_section_m: cleanNumStr(obj.arch_section_m),
+    eave_height_m: cleanNumStr(obj.eave_height_m ?? obj.arch_eave_h_m),
+    roof_height_m: cleanNumStr(obj.roof_height_m ?? obj.arch_roof_h_m),
+    arch_truss_height_m: cleanNumStrOrDefault(obj.arch_truss_height_m, defaults.arch_truss_height_m),
+    arch_col_spec: cleanStr(obj.arch_col_spec),
+    arch_truss_spec: cleanStr(obj.arch_truss_spec),
+    arch_truss_web_spec: cleanStr(obj.arch_truss_web_spec),
+    arch_gutter_per_span: cleanNumStr(obj.arch_gutter_per_span),
+    arch_gutter_orthogonal: cleanIntChoice(
+      obj.arch_gutter_orthogonal,
+      ['0', '1'],
+      defaults.arch_gutter_orthogonal
+    ),
+    load_dead_kpa: cleanNumStr(obj.load_dead_kpa ?? obj.ref_dl_struct_kpa),
+    ref_ll_crop_kpa: cleanNumStr(obj.ref_ll_crop_kpa ?? obj.load_crop_kpa),
+    load_maint_kpa: cleanNumStr(obj.load_maint_kpa ?? obj.ref_ll_maint_kpa),
+    gust_factor: cleanNumStrOrDefault(obj.gust_factor ?? obj.ref_gust_factor, defaults.gust_factor),
+    ref_q_env_kpa: cleanNumStr(obj.ref_q_env_kpa),
+    ref_fa_col_mpa: cleanNumStrOrDefault(obj.ref_fa_col_mpa, defaults.ref_fa_col_mpa),
+    ref_fa_truss_mpa: cleanNumStrOrDefault(obj.ref_fa_truss_mpa, defaults.ref_fa_truss_mpa),
 
     water_source_type: ((): WaterSourceType => {
-      const w = str(obj.water_source_type);
+      const w = cleanStr(obj.water_source_type);
       if (w === 'municipal' || w === 'groundwater' || w === 'hybrid') return w;
       return 'municipal';
     })(),
-    water_dechlor_needed:
-      obj.water_dechlor_needed === undefined || obj.water_dechlor_needed === null
-        ? true
-        : obj.water_dechlor_needed === true ||
-          String(obj.water_dechlor_needed).toUpperCase() === 'TRUE',
-    water_ro_needed:
-      obj.water_ro_needed === true || String(obj.water_ro_needed).toUpperCase() === 'TRUE',
-    rain_capture_share_pct: ((): string => {
-      const n = Number(obj.rain_capture_share_pct);
-      if (
-        obj.rain_capture_share_pct !== undefined &&
-        obj.rain_capture_share_pct !== null &&
-        Number.isFinite(n)
-      ) {
-        return String(Math.min(100, Math.max(0, n)));
-      }
-      return defaults.rain_capture_share_pct;
-    })(),
-    drain_reuse_pct: ((): string => {
-      const n = Number(obj.drain_reuse_pct);
-      if (
-        obj.drain_reuse_pct !== undefined &&
-        obj.drain_reuse_pct !== null &&
-        Number.isFinite(n)
-      ) {
-        return String(Math.min(100, Math.max(0, n)));
-      }
-      return defaults.drain_reuse_pct;
-    })(),
+    water_dechlor_needed: cleanBool(obj.water_dechlor_needed, true),
+    water_ro_needed: cleanBool(obj.water_ro_needed, false),
+    rain_capture_share_pct: cleanClampedNumStrOrDefault(
+      obj.rain_capture_share_pct,
+      defaults.rain_capture_share_pct,
+      0,
+      100
+    ),
+    drain_reuse_pct: cleanClampedNumStrOrDefault(
+      obj.drain_reuse_pct,
+      defaults.drain_reuse_pct,
+      0,
+      100
+    ),
     drain_steril_method: ((): DrainSterilMethod => {
-      const m = str(obj.drain_steril_method);
+      const m = cleanStr(obj.drain_steril_method);
       if (m === 'uv_c' || m === 'ozone' || m === 'uv_ozone' || m === 'heat') return m;
       return 'uv_c';
     })(),
-    ref_raw_buffer_days: strOrDefault(obj.ref_raw_buffer_days, defaults.ref_raw_buffer_days),
-    ref_runoff_coeff: strOrDefault(obj.ref_runoff_coeff, defaults.ref_runoff_coeff),
-    ref_first_flush_mm: strOrDefault(obj.ref_first_flush_mm, defaults.ref_first_flush_mm),
-    mep_rain_pond_m3: str(obj.mep_rain_pond_m3),
-    ref_irrig_hours_day: strOrDefault(obj.ref_irrig_hours_day, defaults.ref_irrig_hours_day),
-    ref_pump_safety_factor: strOrDefault(obj.ref_pump_safety_factor, defaults.ref_pump_safety_factor),
-    ref_pipe_max_vel_ms: strOrDefault(obj.ref_pipe_max_vel_ms, defaults.ref_pipe_max_vel_ms),
+    ref_raw_buffer_days: cleanNumStrOrDefault(obj.ref_raw_buffer_days, defaults.ref_raw_buffer_days),
+    ref_runoff_coeff: cleanNumStrOrDefault(obj.ref_runoff_coeff, defaults.ref_runoff_coeff),
+    ref_first_flush_mm: cleanNumStrOrDefault(obj.ref_first_flush_mm, defaults.ref_first_flush_mm),
+    mep_rain_pond_m3: cleanNumStr(obj.mep_rain_pond_m3),
+    ref_irrig_hours_day: cleanNumStrOrDefault(obj.ref_irrig_hours_day, defaults.ref_irrig_hours_day),
+    ref_pump_safety_factor: cleanNumStrOrDefault(
+      obj.ref_pump_safety_factor,
+      defaults.ref_pump_safety_factor
+    ),
+    ref_pipe_max_vel_ms: cleanNumStrOrDefault(obj.ref_pipe_max_vel_ms, defaults.ref_pipe_max_vel_ms),
 
-    cool_dist_mode: ((): CoolDistMode => {
-      const m = str(obj.cool_dist_mode);
-      if (m === 'fcu_chiller' || m === 'air_duct_hp' || m === 'hybrid' || m === 'none') return m;
-      return 'hybrid';
-    })(),
+    cool_dist_mode: resolvedCoolDistMode,
     cool_chiller_share_pct: ((): string => {
-      const m = str(obj.cool_dist_mode);
-      if (m === 'none' || m === 'air_duct_hp') return '0';
-      if (m === 'fcu_chiller') return '100';
-      const n = Number(obj.cool_chiller_share_pct);
-      if (obj.cool_chiller_share_pct !== undefined && obj.cool_chiller_share_pct !== null && Number.isFinite(n)) {
-        return String(Math.min(100, Math.max(0, n)));
-      }
-      return defaults.cool_chiller_share_pct;
+      if (resolvedCoolDistMode === 'none' || resolvedCoolDistMode === 'air_duct_hp') return '0';
+      if (resolvedCoolDistMode === 'fcu_chiller') return '100';
+      return cleanClampedNumStrOrDefault(
+        obj.cool_chiller_share_pct,
+        defaults.cool_chiller_share_pct,
+        0,
+        100
+      );
     })(),
     chiller_unit_rt: ((): string => {
-      const raw = str(obj.chiller_unit_rt).trim();
-      if (CHILLER_UNIT_RT_OPTIONS.some((o) => o.value === raw)) return raw;
+      const rawRt = cleanNumStr(obj.chiller_unit_rt);
+      if (CHILLER_UNIT_RT_OPTIONS.some((o) => o.value === rawRt)) return rawRt;
       return defaults.chiller_unit_rt;
     })(),
     air_hp_unit_rt: ((): string => {
-      const raw = str(obj.air_hp_unit_rt).trim();
-      if (AIR_HP_UNIT_RT_OPTIONS.some((o) => o.value === raw)) return raw;
+      const rawRt = cleanNumStr(obj.air_hp_unit_rt);
+      if (AIR_HP_UNIT_RT_OPTIONS.some((o) => o.value === rawRt)) return rawRt;
       return defaults.air_hp_unit_rt;
     })(),
-    hvac_n_plus_1: ((): boolean => {
-      const m = str(obj.cool_dist_mode);
-      if (m === 'none') return false;
-      if (obj.hvac_n_plus_1 === undefined || obj.hvac_n_plus_1 === null) return true;
-      return obj.hvac_n_plus_1 === true || String(obj.hvac_n_plus_1).toUpperCase() === 'TRUE';
-    })(),
+    hvac_n_plus_1:
+      resolvedCoolDistMode === 'none' ? false : cleanBool(obj.hvac_n_plus_1, true),
 
-    ref_t_in_cool_c: strOrDefault(obj.ref_t_in_cool_c, defaults.ref_t_in_cool_c),
-    ref_rh_in_cool_pct: strOrDefault(obj.ref_rh_in_cool_pct, defaults.ref_rh_in_cool_pct),
-    ref_t_target_cool_c: strOrDefault(obj.ref_t_target_cool_c, defaults.ref_t_target_cool_c),
-    ref_rh_target_cool_pct: strOrDefault(obj.ref_rh_target_cool_pct, defaults.ref_rh_target_cool_pct),
-    ref_screen1_shade_ratio: strOrDefault(obj.ref_screen1_shade_ratio, defaults.ref_screen1_shade_ratio),
-    ref_tau_glass: strOrDefault(obj.ref_tau_glass, defaults.ref_tau_glass),
-    ref_f_heat: strOrDefault(obj.ref_f_heat, defaults.ref_f_heat),
-    q_cond_sensible_wm2: strOrDefault(obj.q_cond_sensible_wm2, defaults.q_cond_sensible_wm2),
-    ref_crop_transp_wm2: strOrDefault(obj.ref_crop_transp_wm2, defaults.ref_crop_transp_wm2),
-    ref_vent_area_ratio: strOrDefault(obj.ref_vent_area_ratio, defaults.ref_vent_area_ratio),
-    ref_vent_max_angle: strOrDefault(obj.ref_vent_max_angle, defaults.ref_vent_max_angle),
+    ref_t_in_cool_c: cleanNumStrOrDefault(obj.ref_t_in_cool_c, defaults.ref_t_in_cool_c),
+    ref_rh_in_cool_pct: cleanNumStrOrDefault(obj.ref_rh_in_cool_pct, defaults.ref_rh_in_cool_pct),
+    ref_t_target_cool_c: cleanNumStrOrDefault(obj.ref_t_target_cool_c, defaults.ref_t_target_cool_c),
+    ref_rh_target_cool_pct: cleanNumStrOrDefault(
+      obj.ref_rh_target_cool_pct,
+      defaults.ref_rh_target_cool_pct
+    ),
+    ref_screen1_shade_ratio: cleanNumStrOrDefault(
+      obj.ref_screen1_shade_ratio,
+      defaults.ref_screen1_shade_ratio
+    ),
+    ref_tau_glass: cleanNumStrOrDefault(obj.ref_tau_glass, defaults.ref_tau_glass),
+    ref_f_heat: cleanNumStrOrDefault(obj.ref_f_heat, defaults.ref_f_heat),
+    q_cond_sensible_wm2: cleanNumStrOrDefault(obj.q_cond_sensible_wm2, defaults.q_cond_sensible_wm2),
+    ref_crop_transp_wm2: cleanNumStrOrDefault(obj.ref_crop_transp_wm2, defaults.ref_crop_transp_wm2),
+    ref_vent_area_ratio: cleanNumStrOrDefault(obj.ref_vent_area_ratio, defaults.ref_vent_area_ratio),
+    ref_vent_max_angle: cleanNumStrOrDefault(obj.ref_vent_max_angle, defaults.ref_vent_max_angle),
 
-    arch_env_area_m2: str(obj.arch_env_area_m2),
-    ref_u_value_wm2k: strOrDefault(obj.ref_u_value_wm2k, defaults.ref_u_value_wm2k),
-    ref_infiltration_ach: strOrDefault(obj.ref_infiltration_ach, defaults.ref_infiltration_ach),
-    ref_t_target_heat_c: str(obj.ref_t_target_heat_c),
-    ref_heat_safety_factor: strOrDefault(obj.ref_heat_safety_factor, defaults.ref_heat_safety_factor),
-    ref_buffer_tank_hr: strOrDefault(obj.ref_buffer_tank_hr, defaults.ref_buffer_tank_hr),
-    ref_buffer_dt_c: strOrDefault(obj.ref_buffer_dt_c, defaults.ref_buffer_dt_c),
-    ref_emer_load_kw: strOrDefault(obj.ref_emer_load_kw, defaults.ref_emer_load_kw),
-    ref_emer_hours: strOrDefault(obj.ref_emer_hours, defaults.ref_emer_hours),
-    ref_gen_load_factor: strOrDefault(obj.ref_gen_load_factor, defaults.ref_gen_load_factor),
-    ref_fuel_spec_l_kwh: strOrDefault(obj.ref_fuel_spec_l_kwh, defaults.ref_fuel_spec_l_kwh),
+    arch_env_area_m2: cleanNumStr(obj.arch_env_area_m2),
+    ref_u_value_wm2k: cleanNumStrOrDefault(obj.ref_u_value_wm2k, defaults.ref_u_value_wm2k),
+    ref_infiltration_ach: cleanNumStrOrDefault(
+      obj.ref_infiltration_ach,
+      defaults.ref_infiltration_ach
+    ),
+    ref_t_target_heat_c: cleanNumStr(obj.ref_t_target_heat_c),
+    ref_heat_safety_factor: cleanNumStrOrDefault(
+      obj.ref_heat_safety_factor,
+      defaults.ref_heat_safety_factor
+    ),
+    ref_buffer_tank_hr: cleanNumStrOrDefault(obj.ref_buffer_tank_hr, defaults.ref_buffer_tank_hr),
+    ref_buffer_dt_c: cleanNumStrOrDefault(obj.ref_buffer_dt_c, defaults.ref_buffer_dt_c),
+    ref_emer_load_kw: cleanNumStrOrDefault(obj.ref_emer_load_kw, defaults.ref_emer_load_kw),
+    ref_emer_hours: cleanNumStrOrDefault(obj.ref_emer_hours, defaults.ref_emer_hours),
+    ref_gen_load_factor: cleanNumStrOrDefault(obj.ref_gen_load_factor, defaults.ref_gen_load_factor),
+    ref_fuel_spec_l_kwh: cleanNumStrOrDefault(obj.ref_fuel_spec_l_kwh, defaults.ref_fuel_spec_l_kwh),
 
     // 08. Module 5 (MOD5_KEYS: 31 keys)
-    heat_source_mode: (obj.heat_source_mode === 'boiler_only' ? 'boiler_only' : 'hybrid_hp_boiler') as HeatSourceMode,
-    heat_buffer_mode: (obj.heat_buffer_mode === 'peak' ? 'peak' : 'shift') as HeatBufferMode,
-    hp_heat_cap_kw: str(obj.hp_heat_cap_kw),
-    boiler_heat_cap_kw: str(obj.boiler_heat_cap_kw),
-    hp_cool_cap_kw: str(obj.hp_cool_cap_kw),
-    buffer_shift_heat_h: strOrDefault(obj.buffer_shift_heat_h, MOD5_DEFAULTS.buffer_shift_heat_h),
-    buffer_dt_heat_k: strOrDefault(obj.buffer_dt_heat_k, MOD5_DEFAULTS.buffer_dt_heat_k),
-    buffer_shift_cold_h: strOrDefault(obj.buffer_shift_cold_h, MOD5_DEFAULTS.buffer_shift_cold_h),
-    buffer_dt_cold_k: strOrDefault(obj.buffer_dt_cold_k, MOD5_DEFAULTS.buffer_dt_cold_k),
-    buffer_tank_height_m: strOrDefault(obj.buffer_tank_height_m, MOD5_DEFAULTS.buffer_tank_height_m),
-    heat_buffer_vol_m3_override: str(obj.heat_buffer_vol_m3_override),
-    cold_buffer_vol_m3_override: str(obj.cold_buffer_vol_m3_override),
-    annual_heat_demand_kwh_m2: strOrDefault(obj.annual_heat_demand_kwh_m2, MOD5_DEFAULTS.annual_heat_demand_kwh_m2),
-    annual_cool_demand_kwh_m2: strOrDefault(obj.annual_cool_demand_kwh_m2, MOD5_DEFAULTS.annual_cool_demand_kwh_m2),
-    hp_heat_share_ratio: strOrDefault(obj.hp_heat_share_ratio, MOD5_DEFAULTS.hp_heat_share_ratio),
-    hp_cop_heating: strOrDefault(obj.hp_cop_heating, MOD5_DEFAULTS.hp_cop_heating),
-    hp_cop_cooling: strOrDefault(obj.hp_cop_cooling, MOD5_DEFAULTS.hp_cop_cooling),
-    boiler_thermal_eff: strOrDefault(obj.boiler_thermal_eff, MOD5_DEFAULTS.boiler_thermal_eff),
-    lng_lhv_mj_kg: strOrDefault(obj.lng_lhv_mj_kg, MOD5_DEFAULTS.lng_lhv_mj_kg),
-    elec_base_kwh_m2: strOrDefault(obj.elec_base_kwh_m2, MOD5_DEFAULTS.elec_base_kwh_m2),
-    elec_fans_kwh_m2: strOrDefault(obj.elec_fans_kwh_m2, MOD5_DEFAULTS.elec_fans_kwh_m2),
-    elec_lights_kwh_m2: str(obj.elec_lights_kwh_m2),
-    liquid_co2_cap_kg_h_ha: strOrDefault(obj.liquid_co2_cap_kg_h_ha, MOD5_DEFAULTS.liquid_co2_cap_kg_h_ha),
-    boiler_co2_factor_kg_kwh: strOrDefault(obj.boiler_co2_factor_kg_kwh, MOD5_DEFAULTS.boiler_co2_factor_kg_kwh),
-    boiler_co2_util_ratio: strOrDefault(obj.boiler_co2_util_ratio, MOD5_DEFAULTS.boiler_co2_util_ratio),
-    annual_co2_gross_kg_m2: strOrDefault(obj.annual_co2_gross_kg_m2, MOD5_DEFAULTS.annual_co2_gross_kg_m2),
-    liquid_co2_import_kg_m2_override: str(obj.liquid_co2_import_kg_m2_override),
-    tariff_currency: (obj.tariff_currency === 'USD' ? 'USD' : 'KRW') as TariffCurrency,
-    tariff_elec_per_kwh: str(obj.tariff_elec_per_kwh),
-    tariff_lng_per_kg: str(obj.tariff_lng_per_kg),
-    tariff_co2_per_kg: str(obj.tariff_co2_per_kg),
+    heat_source_mode: resolvedHeatSourceMode,
+    heat_buffer_mode: (cleanStr(obj.heat_buffer_mode) === 'peak' ? 'peak' : 'shift') as HeatBufferMode,
+    hp_heat_cap_kw:
+      resolvedHeatSourceMode === 'boiler_only' ? '0' : cleanNumStr(obj.hp_heat_cap_kw),
+    boiler_heat_cap_kw: cleanNumStr(obj.boiler_heat_cap_kw),
+    hp_cool_cap_kw: cleanNumStr(obj.hp_cool_cap_kw),
+    buffer_shift_heat_h: cleanNumStrOrDefault(
+      obj.buffer_shift_heat_h,
+      MOD5_DEFAULTS.buffer_shift_heat_h
+    ),
+    buffer_dt_heat_k: cleanNumStrOrDefault(obj.buffer_dt_heat_k, MOD5_DEFAULTS.buffer_dt_heat_k),
+    buffer_shift_cold_h: cleanNumStrOrDefault(
+      obj.buffer_shift_cold_h,
+      MOD5_DEFAULTS.buffer_shift_cold_h
+    ),
+    buffer_dt_cold_k: cleanNumStrOrDefault(obj.buffer_dt_cold_k, MOD5_DEFAULTS.buffer_dt_cold_k),
+    buffer_tank_height_m: cleanNumStrOrDefault(
+      obj.buffer_tank_height_m,
+      MOD5_DEFAULTS.buffer_tank_height_m
+    ),
+    heat_buffer_vol_m3_override: cleanNumStr(obj.heat_buffer_vol_m3_override),
+    cold_buffer_vol_m3_override: cleanNumStr(obj.cold_buffer_vol_m3_override),
+    annual_heat_demand_kwh_m2: cleanNumStrOrDefault(
+      obj.annual_heat_demand_kwh_m2,
+      MOD5_DEFAULTS.annual_heat_demand_kwh_m2
+    ),
+    annual_cool_demand_kwh_m2: cleanNumStrOrDefault(
+      obj.annual_cool_demand_kwh_m2,
+      MOD5_DEFAULTS.annual_cool_demand_kwh_m2
+    ),
+    hp_heat_share_ratio:
+      resolvedHeatSourceMode === 'boiler_only'
+        ? '0'
+        : cleanNumStrOrDefault(obj.hp_heat_share_ratio, MOD5_DEFAULTS.hp_heat_share_ratio),
+    hp_cop_heating: cleanNumStrOrDefault(obj.hp_cop_heating, MOD5_DEFAULTS.hp_cop_heating),
+    hp_cop_cooling: cleanNumStrOrDefault(obj.hp_cop_cooling, MOD5_DEFAULTS.hp_cop_cooling),
+    boiler_thermal_eff: cleanNumStrOrDefault(
+      obj.boiler_thermal_eff,
+      MOD5_DEFAULTS.boiler_thermal_eff
+    ),
+    lng_lhv_mj_kg: cleanNumStrOrDefault(obj.lng_lhv_mj_kg, MOD5_DEFAULTS.lng_lhv_mj_kg),
+    elec_base_kwh_m2: cleanNumStrOrDefault(obj.elec_base_kwh_m2, MOD5_DEFAULTS.elec_base_kwh_m2),
+    elec_fans_kwh_m2: cleanNumStrOrDefault(obj.elec_fans_kwh_m2, MOD5_DEFAULTS.elec_fans_kwh_m2),
+    elec_lights_kwh_m2: cleanNumStr(obj.elec_lights_kwh_m2),
+    liquid_co2_cap_kg_h_ha: cleanNumStrOrDefault(
+      obj.liquid_co2_cap_kg_h_ha,
+      MOD5_DEFAULTS.liquid_co2_cap_kg_h_ha
+    ),
+    boiler_co2_factor_kg_kwh: cleanNumStrOrDefault(
+      obj.boiler_co2_factor_kg_kwh,
+      MOD5_DEFAULTS.boiler_co2_factor_kg_kwh
+    ),
+    boiler_co2_util_ratio: cleanNumStrOrDefault(
+      obj.boiler_co2_util_ratio,
+      MOD5_DEFAULTS.boiler_co2_util_ratio
+    ),
+    annual_co2_gross_kg_m2: cleanNumStrOrDefault(
+      obj.annual_co2_gross_kg_m2,
+      MOD5_DEFAULTS.annual_co2_gross_kg_m2
+    ),
+    liquid_co2_import_kg_m2_override: cleanNumStr(obj.liquid_co2_import_kg_m2_override),
+    tariff_currency: (cleanStr(obj.tariff_currency) === 'USD' ? 'USD' : 'KRW') as TariffCurrency,
+    tariff_elec_per_kwh: cleanNumStr(obj.tariff_elec_per_kwh),
+    tariff_lng_per_kg: cleanNumStr(obj.tariff_lng_per_kg),
+    tariff_co2_per_kg: cleanNumStr(obj.tariff_co2_per_kg),
 
     // 09. Module 6 (MOD6_KEYS: 30 keys)
-    semi_closed_enabled:
-      obj.semi_closed_enabled === undefined || obj.semi_closed_enabled === null
-        ? true
-        : obj.semi_closed_enabled === true || String(obj.semi_closed_enabled).toUpperCase() === 'TRUE',
-    sc_duct_pitch_m: str(obj.sc_duct_pitch_m),
-    sc_duct_run_sides: String(obj.sc_duct_run_sides) === '1' ? '1' : '2',
-    sc_central_corridor_w_m: strOrDefault(obj.sc_central_corridor_w_m, MOD6_DEFAULTS.sc_central_corridor_w_m),
-    sc_duct_count_override: str(obj.sc_duct_count_override),
-    sc_duct_od_mm: strOrDefault(obj.sc_duct_od_mm, MOD6_DEFAULTS.sc_duct_od_mm),
-    sc_duct_id_mm: strOrDefault(obj.sc_duct_id_mm, MOD6_DEFAULTS.sc_duct_id_mm),
-    sc_duct_friction_f: strOrDefault(obj.sc_duct_friction_f, MOD6_DEFAULTS.sc_duct_friction_f),
-    sc_design_vent_rate_m3_m2h: strOrDefault(obj.sc_design_vent_rate_m3_m2h, MOD6_DEFAULTS.sc_design_vent_rate_m3_m2h),
-    sc_fan_total_eff: strOrDefault(obj.sc_fan_total_eff, MOD6_DEFAULTS.sc_fan_total_eff),
-    sc_dp_coil_pa: strOrDefault(obj.sc_dp_coil_pa, MOD6_DEFAULTS.sc_dp_coil_pa),
-    sc_dp_nozzle_pa: strOrDefault(obj.sc_dp_nozzle_pa, MOD6_DEFAULTS.sc_dp_nozzle_pa),
-    sc_dp_pad_pa_override: str(obj.sc_dp_pad_pa_override),
-    sc_fan_motor_margin: strOrDefault(obj.sc_fan_motor_margin, MOD6_DEFAULTS.sc_fan_motor_margin),
-    sc_fan_rated_kw_override: str(obj.sc_fan_rated_kw_override),
-    sc_fan_eflh_yr: strOrDefault(obj.sc_fan_eflh_yr, MOD6_DEFAULTS.sc_fan_eflh_yr),
-    sc_pad_thickness_mm: ((): string => {
-      const v = String(obj.sc_pad_thickness_mm ?? '').trim();
-      return ['100', '150', '200', '300'].includes(v) ? v : MOD6_DEFAULTS.sc_pad_thickness_mm;
-    })(),
-    sc_pad_eff_override: str(obj.sc_pad_eff_override),
-    sc_pad_face_vel_target_ms: strOrDefault(obj.sc_pad_face_vel_target_ms, MOD6_DEFAULTS.sc_pad_face_vel_target_ms),
-    sc_pad_wall_count: str(obj.sc_pad_wall_count),
-    sc_pad_h_m_override: str(obj.sc_pad_h_m_override),
-    sc_pad_flush_ratio: strOrDefault(obj.sc_pad_flush_ratio, MOD6_DEFAULTS.sc_pad_flush_ratio),
-    sc_cool_shr: strOrDefault(obj.sc_cool_shr, MOD6_DEFAULTS.sc_cool_shr),
-    sc_winter_flow_ratio: strOrDefault(obj.sc_winter_flow_ratio, MOD6_DEFAULTS.sc_winter_flow_ratio),
-    sc_night_cool_flow_ratio: strOrDefault(obj.sc_night_cool_flow_ratio, MOD6_DEFAULTS.sc_night_cool_flow_ratio),
-    sc_chamber_count: String(obj.sc_chamber_count) === '1' ? '1' : '2',
-    sc_chamber_depth_m: strOrDefault(obj.sc_chamber_depth_m, MOD6_DEFAULTS.sc_chamber_depth_m),
-    sc_chamber_footprint_mode: (obj.sc_chamber_footprint_mode === 'outside' ? 'outside' : 'inside') as ChamberFootprintMode,
-    sc_chamber_diffused_glass:
-      obj.sc_chamber_diffused_glass === undefined || obj.sc_chamber_diffused_glass === null
-        ? true
-        : obj.sc_chamber_diffused_glass === true || String(obj.sc_chamber_diffused_glass).toUpperCase() === 'TRUE',
-    sc_louver_vel_target_ms: strOrDefault(obj.sc_louver_vel_target_ms, MOD6_DEFAULTS.sc_louver_vel_target_ms),
+    semi_closed_enabled: resolvedSemiClosedEnabled,
+    sc_duct_pitch_m: cleanNumStr(obj.sc_duct_pitch_m),
+    sc_duct_run_sides: cleanIntChoice(obj.sc_duct_run_sides, ['1', '2'], '2'),
+    sc_central_corridor_w_m: cleanNumStrOrDefault(
+      obj.sc_central_corridor_w_m,
+      MOD6_DEFAULTS.sc_central_corridor_w_m
+    ),
+    sc_duct_count_override: cleanNumStr(obj.sc_duct_count_override),
+    sc_duct_od_mm: cleanNumStrOrDefault(obj.sc_duct_od_mm, MOD6_DEFAULTS.sc_duct_od_mm),
+    sc_duct_id_mm: cleanNumStrOrDefault(obj.sc_duct_id_mm, MOD6_DEFAULTS.sc_duct_id_mm),
+    sc_duct_friction_f: cleanNumStrOrDefault(
+      obj.sc_duct_friction_f,
+      MOD6_DEFAULTS.sc_duct_friction_f
+    ),
+    sc_design_vent_rate_m3_m2h: cleanNumStrOrDefault(
+      obj.sc_design_vent_rate_m3_m2h,
+      MOD6_DEFAULTS.sc_design_vent_rate_m3_m2h
+    ),
+    sc_fan_total_eff: cleanNumStrOrDefault(obj.sc_fan_total_eff, MOD6_DEFAULTS.sc_fan_total_eff),
+    sc_dp_coil_pa: cleanNumStrOrDefault(obj.sc_dp_coil_pa, MOD6_DEFAULTS.sc_dp_coil_pa),
+    sc_dp_nozzle_pa: cleanNumStrOrDefault(obj.sc_dp_nozzle_pa, MOD6_DEFAULTS.sc_dp_nozzle_pa),
+    sc_dp_pad_pa_override: cleanNumStr(obj.sc_dp_pad_pa_override),
+    sc_fan_motor_margin: cleanNumStrOrDefault(
+      obj.sc_fan_motor_margin,
+      MOD6_DEFAULTS.sc_fan_motor_margin
+    ),
+    sc_fan_rated_kw_override: cleanNumStr(obj.sc_fan_rated_kw_override),
+    sc_fan_eflh_yr: cleanNumStrOrDefault(obj.sc_fan_eflh_yr, MOD6_DEFAULTS.sc_fan_eflh_yr),
+    sc_pad_thickness_mm: cleanIntChoice(
+      obj.sc_pad_thickness_mm,
+      ['100', '150', '200', '300'],
+      MOD6_DEFAULTS.sc_pad_thickness_mm
+    ),
+    sc_pad_eff_override: cleanNumStr(obj.sc_pad_eff_override),
+    sc_pad_face_vel_target_ms: cleanNumStrOrDefault(
+      obj.sc_pad_face_vel_target_ms,
+      MOD6_DEFAULTS.sc_pad_face_vel_target_ms
+    ),
+    sc_pad_wall_count: cleanNumStr(obj.sc_pad_wall_count),
+    sc_pad_h_m_override: cleanNumStr(obj.sc_pad_h_m_override),
+    sc_pad_flush_ratio: cleanNumStrOrDefault(
+      obj.sc_pad_flush_ratio,
+      MOD6_DEFAULTS.sc_pad_flush_ratio
+    ),
+    sc_cool_shr: cleanNumStrOrDefault(obj.sc_cool_shr, MOD6_DEFAULTS.sc_cool_shr),
+    sc_winter_flow_ratio: cleanNumStrOrDefault(
+      obj.sc_winter_flow_ratio,
+      MOD6_DEFAULTS.sc_winter_flow_ratio
+    ),
+    sc_night_cool_flow_ratio: cleanNumStrOrDefault(
+      obj.sc_night_cool_flow_ratio,
+      MOD6_DEFAULTS.sc_night_cool_flow_ratio
+    ),
+    sc_chamber_count: cleanIntChoice(obj.sc_chamber_count, ['1', '2'], '2'),
+    sc_chamber_depth_m: cleanNumStrOrDefault(
+      obj.sc_chamber_depth_m,
+      MOD6_DEFAULTS.sc_chamber_depth_m
+    ),
+    sc_chamber_footprint_mode: (cleanStr(obj.sc_chamber_footprint_mode) === 'outside'
+      ? 'outside'
+      : 'inside') as ChamberFootprintMode,
+    sc_chamber_diffused_glass: cleanBool(obj.sc_chamber_diffused_glass, true),
+    sc_louver_vel_target_ms: cleanNumStrOrDefault(
+      obj.sc_louver_vel_target_ms,
+      MOD6_DEFAULTS.sc_louver_vel_target_ms
+    ),
 
     // 10. Module 7 (MOD7_KEYS: 20 keys)
-    wb_general_m3_m2_yr: strOrDefault(obj.wb_general_m3_m2_yr, MOD7_DEFAULTS.wb_general_m3_m2_yr),
-    wb_irrig_annual_factor: strOrDefault(obj.wb_irrig_annual_factor, MOD7_DEFAULTS.wb_irrig_annual_factor),
-    wb_irrig_gross_m3_m2_override: str(obj.wb_irrig_gross_m3_m2_override),
-    wb_drain_ratio: strOrDefault(obj.wb_drain_ratio, MOD7_DEFAULTS.wb_drain_ratio),
-    wb_drain_recirc_eff: strOrDefault(obj.wb_drain_recirc_eff, MOD7_DEFAULTS.wb_drain_recirc_eff),
-    wb_pad_equiv_h_yr: strOrDefault(obj.wb_pad_equiv_h_yr, MOD7_DEFAULTS.wb_pad_equiv_h_yr),
-    wb_pad_peak_hours_day: strOrDefault(obj.wb_pad_peak_hours_day, MOD7_DEFAULTS.wb_pad_peak_hours_day),
-    wb_pad_flush_ratio_override: str(obj.wb_pad_flush_ratio_override),
-    wb_pad_annual_m3_m2_override: str(obj.wb_pad_annual_m3_m2_override),
-    wb_cond_recovery_eff: strOrDefault(obj.wb_cond_recovery_eff, MOD7_DEFAULTS.wb_cond_recovery_eff),
-    wb_cond_shr_annual: str(obj.wb_cond_shr_annual),
-    wb_cond_annual_m3_m2_override: str(obj.wb_cond_annual_m3_m2_override),
-    wb_annual_rain_mm: strOrDefault(obj.wb_annual_rain_mm, MOD7_DEFAULTS.wb_annual_rain_mm),
-    wb_rain_days_yr: strOrDefault(obj.wb_rain_days_yr, MOD7_DEFAULTS.wb_rain_days_yr),
-    wb_rain_util_eff: strOrDefault(obj.wb_rain_util_eff, MOD7_DEFAULTS.wb_rain_util_eff),
-    wb_ro_enabled:
-      obj.wb_ro_enabled === true || String(obj.wb_ro_enabled).toUpperCase() === 'TRUE',
-    wb_ro_recovery_ratio: strOrDefault(obj.wb_ro_recovery_ratio, MOD7_DEFAULTS.wb_ro_recovery_ratio),
-    wb_raw_tank_actual_days_target: str(obj.wb_raw_tank_actual_days_target),
-    wb_tariff_external_per_m3: str(obj.wb_tariff_external_per_m3),
-    wb_tariff_wastewater_per_m3: str(obj.wb_tariff_wastewater_per_m3),
+    wb_general_m3_m2_yr: cleanNumStrOrDefault(
+      obj.wb_general_m3_m2_yr,
+      MOD7_DEFAULTS.wb_general_m3_m2_yr
+    ),
+    wb_irrig_annual_factor: cleanNumStrOrDefault(
+      obj.wb_irrig_annual_factor,
+      MOD7_DEFAULTS.wb_irrig_annual_factor
+    ),
+    wb_irrig_gross_m3_m2_override: cleanNumStr(obj.wb_irrig_gross_m3_m2_override),
+    wb_drain_ratio: cleanNumStrOrDefault(obj.wb_drain_ratio, MOD7_DEFAULTS.wb_drain_ratio),
+    wb_drain_recirc_eff: cleanNumStrOrDefault(
+      obj.wb_drain_recirc_eff,
+      MOD7_DEFAULTS.wb_drain_recirc_eff
+    ),
+    wb_pad_equiv_h_yr: cleanNumStrOrDefault(
+      obj.wb_pad_equiv_h_yr,
+      MOD7_DEFAULTS.wb_pad_equiv_h_yr
+    ),
+    wb_pad_peak_hours_day: cleanNumStrOrDefault(
+      obj.wb_pad_peak_hours_day,
+      MOD7_DEFAULTS.wb_pad_peak_hours_day
+    ),
+    wb_pad_flush_ratio_override: cleanNumStr(obj.wb_pad_flush_ratio_override),
+    wb_pad_annual_m3_m2_override: cleanNumStr(obj.wb_pad_annual_m3_m2_override),
+    wb_cond_recovery_eff: cleanNumStrOrDefault(
+      obj.wb_cond_recovery_eff,
+      MOD7_DEFAULTS.wb_cond_recovery_eff
+    ),
+    wb_cond_shr_annual: cleanNumStr(obj.wb_cond_shr_annual),
+    wb_cond_annual_m3_m2_override: cleanNumStr(obj.wb_cond_annual_m3_m2_override),
+    wb_annual_rain_mm: cleanNumStrOrDefault(
+      obj.wb_annual_rain_mm,
+      MOD7_DEFAULTS.wb_annual_rain_mm
+    ),
+    wb_rain_days_yr: cleanNumStrOrDefault(obj.wb_rain_days_yr, MOD7_DEFAULTS.wb_rain_days_yr),
+    wb_rain_util_eff: cleanNumStrOrDefault(obj.wb_rain_util_eff, MOD7_DEFAULTS.wb_rain_util_eff),
+    wb_ro_enabled: cleanBool(obj.wb_ro_enabled, false),
+    wb_ro_recovery_ratio: cleanNumStrOrDefault(
+      obj.wb_ro_recovery_ratio,
+      MOD7_DEFAULTS.wb_ro_recovery_ratio
+    ),
+    wb_raw_tank_actual_days_target: cleanNumStr(obj.wb_raw_tank_actual_days_target),
+    wb_tariff_external_per_m3: cleanNumStr(obj.wb_tariff_external_per_m3),
+    wb_tariff_wastewater_per_m3: cleanNumStr(obj.wb_tariff_wastewater_per_m3),
 
-    respondent_name: str(resp.name ?? obj.respondent_name),
-    respondent_org: str(resp.organization ?? obj.respondent_org),
-    respondent_contact: str(resp.contact ?? obj.respondent_contact),
-    respondent_date: str(resp.date ?? obj.respondent_date) || defaults.respondent_date,
+    respondent_name: cleanStr(resp.name ?? obj.respondent_name),
+    respondent_org: cleanStr(resp.organization ?? obj.respondent_org),
+    respondent_contact: cleanStr(resp.contact ?? obj.respondent_contact),
+    respondent_date: cleanStr(resp.date ?? obj.respondent_date) || defaults.respondent_date,
   };
+
+  return {
+    data,
+    meta: {
+      isLegacy,
+      detectedVersion,
+      missingGroups,
+      semiClosedDefaultedFalse,
+    },
+  };
+}
+
+export function parseImportedJson(raw: unknown): SiteFormData {
+  return parseImportedJsonWithMeta(raw).data;
 }

@@ -1783,6 +1783,9 @@ export const UI_COPY: Record<
     warnModalDesc: string;
     warnModalReview: string;
     warnModalProceed: string;
+    versionBadge: string;
+    legacyMigrationNotice: (versionLabel: string, groups: string[], semiClosedOff: boolean) => string;
+    dismissBtn: string;
   }
 > = {
   ko: {
@@ -1824,7 +1827,7 @@ export const UI_COPY: Record<
     sec11Desc: '회신 담당자 정보를 기입해 주세요. 인쇄/PDF 저장 시 하단 결재·서명란으로 출력됩니다.',
     mod4BufferNote:
       '※ 모듈 ⑤(축열 버퍼 시프트 시간/ΔT)와 별도 기준(피크 유지용)으로 관리됩니다. 주·야간 시프트 설계는 모듈 ⑤ 값을 우선 확인하세요.',
-    mod5PresetSeosan: '서산 LBA 기준값 적용',
+    mod5PresetSeosan: 'VDH 샘플값 적용',
     mod5PresetRestore: '기본값 복원',
     mod5BoilerOnlyBanner:
       '보일러 단독(boiler_only) 모드 선택됨 — 히트펌프 난방 용량(hp_heat_cap_kw) 및 난방 분담률(hp_heat_share_ratio)은 0으로 고정되어 입력 제외됩니다.',
@@ -1834,7 +1837,7 @@ export const UI_COPY: Record<
     mod5GroupC: 'C. 연간 에너지 수요 · 성능계수(COP) · 전력',
     mod5GroupD: 'D. CO₂ 시비 · 포집 수지',
     mod5GroupE: 'E. 선택형 OPEX 에너지 · CO₂ 단가 (모듈 ⑦ 공통 통화)',
-    mod6PresetSeosan: '서산 LBA 기준값',
+    mod6PresetSeosan: 'VDH 샘플값 적용',
     mod6PresetTexas: '텍사스 5ha 예시',
     mod6PresetRestore: '기본값 복원',
     mod6DisabledBanner:
@@ -1852,7 +1855,7 @@ export const UI_COPY: Record<
     mod6CoilCoolLabel: '냉방 코일 총용량 (읽기전용 AUTO 연동)',
     mod6CoilHeatNote: '모듈 ⑤ boiler_heat_cap_kw 연동 (공란 시 모듈 ④ 보일러 부하 자동 산정)',
     mod6CoilCoolNote: '모듈 ③→⑤ hp_cool_cap_kw 연동 (공란 시 모듈 ③ 냉방 부하 자동 산정)',
-    mod7PresetSeosan: '서산 LBA 기준값 적용',
+    mod7PresetSeosan: 'VDH 샘플값 적용',
     mod7PresetRestore: '기본값 복원',
     mod7SemiClosedOffNotice:
       '안내: 모듈 ⑥ semi_closed_enabled = FALSE 상태입니다. 계산기에서 단열 쿨링패드 증발·Flush 용수량은 자동으로 0으로 산정됩니다.',
@@ -1962,6 +1965,13 @@ export const UI_COPY: Record<
     warnModalDesc: '아래 항목이 비어 있거나 점검이 필요합니다. 그대로 파일을 저장하시겠습니까, 아니면 돌아가서 입력하시겠습니까?',
     warnModalReview: '돌아가서 확인하기',
     warnModalProceed: '그래도 파일 저장',
+    versionBadge: 'Form v2.2 · Calculator v26 Sync',
+    legacyMigrationNotice: (versionLabel, groups, semiClosedOff) => {
+      const groupStr = groups.length > 0 ? `모듈 ${groups.join('/')}` : '신규 모듈 ①/⑤/⑥/⑦';
+      const scNote = semiClosedOff ? ' (semi_closed_enabled → FALSE)' : '';
+      return `구버전 JSON(${versionLabel}) 감지: 누락된 ${groupStr} 항목을 기본값/AUTO(null)로 보완했습니다.${scNote}`;
+    },
+    dismissBtn: '닫기',
   },
   en: {
     brandTitle: 'Greenhouse Pre-FEED Site & Basis Data Input Form',
@@ -2002,7 +2012,7 @@ export const UI_COPY: Record<
     sec11Desc: 'Provide preparer details. Rendered as an official A4 sign-off block when printed or saved as PDF.',
     mod4BufferNote:
       '※ Managed separately as a peak-retention buffer from Module 5 (thermal load-shift hours/ΔT). Refer to Module 5 for day/night shift tank sizing.',
-    mod5PresetSeosan: 'Apply Seosan LBA Preset',
+    mod5PresetSeosan: 'Apply VDH Sample',
     mod5PresetRestore: 'Restore Defaults',
     mod5BoilerOnlyBanner:
       'Boiler-only mode (boiler_only) selected — HP heating capacity (hp_heat_cap_kw) and share ratio (hp_heat_share_ratio) are fixed at 0.',
@@ -2012,7 +2022,7 @@ export const UI_COPY: Record<
     mod5GroupC: 'C. Annual Energy Demand · COP · Electricity',
     mod5GroupD: 'D. CO₂ Enrichment & Recovery Balance',
     mod5GroupE: 'E. Optional OPEX Energy & CO₂ Tariffs (Shared with Mod 7)',
-    mod6PresetSeosan: 'Seosan LBA Preset',
+    mod6PresetSeosan: 'Apply VDH Sample',
     mod6PresetTexas: 'Texas 5ha Example',
     mod6PresetRestore: 'Restore Defaults',
     mod6DisabledBanner:
@@ -2030,7 +2040,7 @@ export const UI_COPY: Record<
     mod6CoilCoolLabel: 'Cooling Coil Total Capacity (Read-only AUTO)',
     mod6CoilHeatNote: 'Linked to Mod 5 boiler_heat_cap_kw (blank = auto from Mod 4)',
     mod6CoilCoolNote: 'Linked to Mod 3→5 hp_cool_cap_kw (blank = auto from Mod 3)',
-    mod7PresetSeosan: 'Apply Seosan LBA Preset',
+    mod7PresetSeosan: 'Apply VDH Sample',
     mod7PresetRestore: 'Restore Defaults',
     mod7SemiClosedOffNotice:
       'Note: Mod 6 semi_closed_enabled = FALSE. Evaporative cooling pad water demand & flush are automatically set to 0 in the calculator.',
@@ -2140,6 +2150,13 @@ export const UI_COPY: Record<
     warnModalDesc: 'The items listed below are incomplete or require review. Would you like to review them first or save the draft file anyway?',
     warnModalReview: 'Go Back & Review',
     warnModalProceed: 'Save File Anyway',
+    versionBadge: 'Form v2.2 · Calculator v26 Sync',
+    legacyMigrationNotice: (versionLabel, groups, semiClosedOff) => {
+      const groupStr = groups.length > 0 ? `Module ${groups.join('/')}` : 'Module ①/⑤/⑥/⑦';
+      const scNote = semiClosedOff ? ' (semi_closed_enabled → FALSE)' : '';
+      return `Legacy JSON (${versionLabel}) detected: missing ${groupStr} fields were filled with defaults / AUTO (null).${scNote}`;
+    },
+    dismissBtn: 'Dismiss',
   },
 };
 

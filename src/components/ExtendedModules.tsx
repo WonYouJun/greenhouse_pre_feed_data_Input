@@ -341,8 +341,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑤ 서산 LBA 기준값이 적용되었습니다.'
-                    : 'Applied Seosan LBA preset to Module 5.'
+                    ? '모듈 ⑤ VDH 샘플값이 적용되었습니다.'
+                    : 'Applied VDH sample values to Module 5.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"
@@ -523,8 +523,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_SC_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑥ 서산 LBA 기준값이 적용되었습니다.'
-                    : 'Applied Seosan LBA preset to Module 6.'
+                    ? '모듈 ⑥ VDH 샘플값이 적용되었습니다.'
+                    : 'Applied VDH sample values to Module 6.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"
@@ -680,8 +680,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_WB_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑦ 서산 LBA 기준값이 적용되었습니다.'
-                    : 'Applied Seosan LBA preset to Module 7.'
+                    ? '모듈 ⑦ VDH 샘플값이 적용되었습니다.'
+                    : 'Applied VDH sample values to Module 7.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"
