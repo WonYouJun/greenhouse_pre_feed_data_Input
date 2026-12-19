@@ -341,8 +341,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑤ VDH 샘플값이 적용되었습니다.'
-                    : 'Applied VDH sample values to Module 5.'
+                    ? 'VAN DER HOEVEN 예시값(49,464 m²)이 모듈 ⑤에 적용되었습니다.'
+                    : 'VAN DER HOEVEN Example values (49,464 m²) applied to Module 5.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"
@@ -523,8 +523,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_SC_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑥ VDH 샘플값이 적용되었습니다.'
-                    : 'Applied VDH sample values to Module 6.'
+                    ? 'VAN DER HOEVEN 예시값(238본 · 60 m³/m²·h)이 모듈 ⑥에 적용되었습니다.'
+                    : 'VAN DER HOEVEN Example semi-closed values (238 ducts · 60 m³/m²·h) applied.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"
@@ -680,8 +680,8 @@ export function ExtendedModules({
                 applyPresetPatch(
                   SEOSAN_WB_LBA_PRESET,
                   lang === 'ko'
-                    ? '모듈 ⑦ VDH 샘플값이 적용되었습니다.'
-                    : 'Applied VDH sample values to Module 7.'
+                    ? 'VAN DER HOEVEN 예시값(49,464 m²)이 모듈 ⑦에 적용되었습니다.'
+                    : 'VAN DER HOEVEN Example values (49,464 m²) applied to Module 7.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors"

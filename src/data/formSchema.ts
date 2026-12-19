@@ -1890,6 +1890,25 @@ export const SEOSAN_WB_LBA_PRESET: Partial<SiteFormData> = {
   wb_raw_tank_actual_days_target: '',
 };
 
+export const AGREEN_A1_REGION_PRESET_ID: RegionPresetKey = 'KR_NONSAN';
+
+export const AGREEN_A1_PRESET: Partial<SiteFormData> = {
+  geo_site_name: '에이그린 유리온실 A단지 (1단지)',
+  gh_area_m2: '19656',
+  W_site: '208',
+  L_site: '94.5',
+  arch_span_m: '8',
+  arch_section_m: '4.5',
+  eave_height_m: '6.3',
+  roof_height_m: '7.3', // 6.3 + 1.0 (calculator26 arch_roof_h_m = 1.0 m)
+  arch_col_spec: '',
+  arch_truss_spec: '',
+  arch_truss_web_spec: '',
+  sc_central_corridor_w_m: '4.5',
+  sc_duct_run_sides: '2',
+  mep_rain_pond_m3: '500',
+};
+
 export function createDefaultFormData(): SiteFormData {
   const today = new Date().toISOString().slice(0, 10);
   return {

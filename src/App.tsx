@@ -15,6 +15,8 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  AGREEN_A1_PRESET,
+  AGREEN_A1_REGION_PRESET_ID,
   AIR_HP_UNIT_RT_OPTIONS,
   CHILLER_UNIT_RT_OPTIONS,
   COOL_DIST_MODE_OPTIONS,
@@ -366,6 +368,23 @@ export default function App() {
         ...preset.values,
       };
     });
+  };
+
+  const handleApplyAgreenPreset = () => {
+    const regionSpec = REGION_PRESETS.find((p) => p.key === AGREEN_A1_REGION_PRESET_ID);
+    const regionCode = regionSpec?.design_code ?? 'KDS_41_12_00';
+    setFormData((prev) => ({
+      ...prev,
+      ref_design_code: regionCode,
+      region_preset: AGREEN_A1_REGION_PRESET_ID,
+      wind_snow_code_source: getDefaultWindSnowCodeSource(regionCode),
+      ...(regionSpec?.values ?? {}),
+      ...AGREEN_A1_PRESET,
+      crop_mix: [
+        createCropFromPreset('tomato', '19656', `crop-agreen-a1-${Date.now()}`),
+      ],
+    }));
+    showToast(t.agreenPresetToast, 4500);
   };
 
   const handleAddCrop = () => {
@@ -749,9 +768,23 @@ export default function App() {
           id="sec-1"
           className="print-section bg-white border border-slate-200 rounded-lg p-6 mb-5"
         >
-          <div className="print-section-head border-b border-slate-200 pb-3 mb-4">
-            <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec1Title}</h2>
-            <p className="text-[13px] text-slate-600 mt-0.5">{t.sec1Desc}</p>
+          <div className="print-section-head border-b border-slate-200 pb-3 mb-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2.5">
+            <div>
+              <h2 className="text-[16px] font-bold text-[#0f4c5c]">{t.sec1Title}</h2>
+              <p className="text-[13px] text-slate-600 mt-0.5">{t.sec1Desc}</p>
+            </div>
+            <div className="no-print flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleApplyAgreenPreset}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0f4c5c] hover:bg-[#0b3a46] text-white text-[12px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+              >
+                {t.agreenPresetBtn}
+              </button>
+              <p className="text-[11px] text-slate-500 max-w-[420px] lg:text-right leading-snug">
+                {t.agreenPresetMemo}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col gap-3.5">
