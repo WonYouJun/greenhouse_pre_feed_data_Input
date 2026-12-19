@@ -230,6 +230,11 @@ export default function App() {
 
   const t = UI_COPY[lang];
 
+  useEffect(() => {
+    document.title = t.brandTitle;
+    document.documentElement.lang = lang;
+  }, [lang, t.brandTitle]);
+
   const validation = useMemo(() => validateFormData(formData), [formData]);
   const autoStructCrop = useMemo(
     () => computeAutoStructCropValues(formData.crop_mix),

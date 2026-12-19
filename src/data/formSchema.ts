@@ -1805,12 +1805,12 @@ export const HEAT_BUFFER_MODE_OPTIONS: Array<{
 }> = [
   {
     value: 'shift',
-    label_ko: 'shift : 주·야간 부하 시프트 (대용량 축열/축냉 버퍼)',
+    label_ko: 'shift : 주·야간 부하 시프트 (대용량 축열·축냉조)',
     label_en: 'shift : Day/Night Load Shift (Large Thermal Buffer)',
   },
   {
     value: 'peak',
-    label_ko: 'peak : 피크 보완형 버퍼 (단시간 완충)',
+    label_ko: 'peak : 피크 보완형 축열조 (단시간 완충)',
     label_en: 'peak : Peak-Shaving Buffer (Short-Duration)',
   },
 ];
@@ -2368,7 +2368,7 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_u_value_wm2k', 7, '외피 평균 열관류율', 'Envelope U-Value');
   checkRequired('ref_infiltration_ach', 7, '틈새 환기 횟수', 'Infiltration ACH');
   checkRequired('ref_heat_safety_factor', 7, '보일러 용량 안전율', 'Heating Safety Factor');
-  checkRequired('ref_buffer_tank_hr', 7, '온수 축열조 버퍼 시간', 'Buffer Tank Hours');
+  checkRequired('ref_buffer_tank_hr', 7, '온수 축열조 저장 시간', 'Buffer Tank Hours');
   checkRequired('ref_buffer_dt_c', 7, '축열조 설계 온도차', 'Buffer Tank Delta-T');
   checkRequired('ref_emer_load_kw', 7, '비상 필수 부하', 'Emergency Essential Load');
   checkRequired('ref_emer_hours', 7, '비상 운전 지속 시간', 'Emergency Runtime Hours');
@@ -3025,7 +3025,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['07. Heating & Power', 'ref_infiltration_ach', lang === 'ko' ? '틈새 환기 횟수 (ACH)' : 'Infiltration Rate (ACH)', data.ref_infiltration_ach, '1/h'],
     ['07. Heating & Power', 'ref_t_target_heat_c', lang === 'ko' ? '난방 목표 온도' : 'Heating Target Temp', data.ref_t_target_heat_c, 'degC'],
     ['07. Heating & Power', 'ref_heat_safety_factor', lang === 'ko' ? '보일러 용량 안전율' : 'Boiler Safety Factor', data.ref_heat_safety_factor, '-'],
-    ['07. Heating & Power', 'ref_buffer_tank_hr', lang === 'ko' ? '온수 축열조 버퍼 시간' : 'Buffer Tank Duration', data.ref_buffer_tank_hr, 'h'],
+    ['07. Heating & Power', 'ref_buffer_tank_hr', lang === 'ko' ? '온수 축열조 저장 시간' : 'Buffer Tank Duration', data.ref_buffer_tank_hr, 'h'],
     ['07. Heating & Power', 'ref_buffer_dt_c', lang === 'ko' ? '축열조 설계 온도차 (dT)' : 'Buffer Tank Delta-T', data.ref_buffer_dt_c, 'degC'],
     ['07. Heating & Power', 'ref_emer_load_kw', lang === 'ko' ? '비상 필수 부하' : 'Emergency Essential Load', data.ref_emer_load_kw, 'kW'],
     ['07. Heating & Power', 'ref_emer_hours', lang === 'ko' ? '비상 운전 지속 시간' : 'Emergency Runtime Hours', data.ref_emer_hours, 'h'],

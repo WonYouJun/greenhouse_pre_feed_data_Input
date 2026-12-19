@@ -149,7 +149,7 @@ export default async function handler(req, res) {
     : '-';
 
   const textSummary = [
-    '온실 Pre-FEED 부지·기준 데이터 회신이 도착했습니다.',
+    '스마트팜 통합 개념설계(Pre-FEED) 부지·기준 데이터 회신이 도착했습니다.',
     '',
     `[프로젝트 / 부지 요약]`,
     `- 프로젝트/부지명 (geo_site_name): ${siteName}`,
@@ -172,7 +172,7 @@ export default async function handler(req, res) {
   const htmlSummary = `
     <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif; color: #0f172a; max-width: 640px; line-height: 1.5;">
       <div style="background: #0f4c5c; color: #ffffff; padding: 14px 18px; border-radius: 6px 6px 0 0;">
-        <h2 style="margin: 0; font-size: 16px;">온실 Pre-FEED 부지·기준 데이터 회신</h2>
+        <h2 style="margin: 0; font-size: 16px;">스마트팜 통합 개념설계(Pre-FEED) 부지·기준 데이터 회신</h2>
         <p style="margin: 4px 0 0; font-size: 12px; color: #cbd5e1;">첨부 파일: ${escapeHtml(safeFilename)}</p>
       </div>
       <div style="border: 1px solid #cbd5e1; border-top: none; padding: 18px; border-radius: 0 0 6px 6px; background: #ffffff;">
