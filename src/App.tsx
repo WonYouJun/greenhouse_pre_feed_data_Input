@@ -29,11 +29,13 @@ import {
   REGION_PRESETS,
   SOIL_TYPE_OPTIONS,
   WATER_SOURCE_OPTIONS,
+  adjustCropAreaOnEdit,
   buildCsvContent,
   buildExportPayload,
   computeAutoStructCropValues,
   createCropFromPreset,
   createDefaultFormData,
+  distributeCropAreasEqually,
   getCropRowLoadKpa,
   getDefaultWindSnowCodeSource,
   getFilteredPresetGroups,
@@ -41,6 +43,8 @@ import {
   getStructuralCatalogByDesignCode,
   isCropPresetDefault,
   parseImportedJsonWithMeta,
+  parsePositiveArea,
+  rebalanceCropAreasOnSiteAreaChange,
   sanitizeFileSlug,
   validateFormData,
   type CoolDistMode,
@@ -270,7 +274,14 @@ export default function App() {
         const w = parseFloat(String(next.W_site));
         const l = parseFloat(String(next.L_site));
         if (!Number.isNaN(w) && !Number.isNaN(l) && w > 0 && l > 0) {
-          next.gh_area_m2 = String(Math.round(w * l * 100) / 100);
+          const areaNum = Math.round(w * l * 100) / 100;
+          next.gh_area_m2 = String(areaNum);
+          next.crop_mix = rebalanceCropAreasOnSiteAreaChange(next.crop_mix, areaNum);
+        }
+      } else if (key === 'gh_area_m2') {
+        const areaNum = parsePositiveArea(String(value));
+        if (areaNum !== null) {
+          next.crop_mix = rebalanceCropAreasOnSiteAreaChange(next.crop_mix, areaNum);
         }
       }
       return next;
@@ -388,20 +399,53 @@ export default function App() {
   };
 
   const handleAddCrop = () => {
-    setFormData((prev) => ({
-      ...prev,
-      crop_mix: [...prev.crop_mix, createCropFromPreset('paprika', '10000')],
-    }));
+    setFormData((prev) => {
+      const ghNum = parsePositiveArea(prev.gh_area_m2);
+      const nextCrops = [
+        ...prev.crop_mix,
+        createCropFromPreset('paprika', ghNum !== null ? '0' : '10000'),
+      ];
+      return {
+        ...prev,
+        crop_mix:
+          ghNum !== null ? distributeCropAreasEqually(nextCrops, ghNum) : nextCrops,
+      };
+    });
   };
 
   const handleRemoveCrop = (id: string) => {
     setFormData((prev) => {
       if (prev.crop_mix.length <= 1) return prev;
+      const remaining = prev.crop_mix.filter((c) => c.id !== id);
+      const ghNum = parsePositiveArea(prev.gh_area_m2);
       return {
         ...prev,
-        crop_mix: prev.crop_mix.filter((c) => c.id !== id),
+        crop_mix:
+          ghNum !== null
+            ? rebalanceCropAreasOnSiteAreaChange(remaining, ghNum)
+            : remaining,
       };
     });
+  };
+
+  const handleEqualSplitCrops = () => {
+    const ghNum = parsePositiveArea(formData.gh_area_m2);
+    if (ghNum === null) return;
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: distributeCropAreasEqually(prev.crop_mix, ghNum),
+    }));
+    showToast(t.cropEqualSplitToast);
+  };
+
+  const handleProportionalFitCrops = () => {
+    const ghNum = parsePositiveArea(formData.gh_area_m2);
+    if (ghNum === null) return;
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: rebalanceCropAreasOnSiteAreaChange(prev.crop_mix, ghNum),
+    }));
+    showToast(t.cropProportionalFitToast);
   };
 
   const handleCropPresetChange = (id: string, presetKey: CropPresetKey) => {
@@ -453,21 +497,30 @@ export default function App() {
       | 'load_kpa_per_gutter',
     value: string
   ) => {
-    setFormData((prev) => ({
-      ...prev,
-      crop_mix: prev.crop_mix.map((row) => {
-        if (row.id !== id) return row;
-        const nextRow = { ...row, [field]: value };
-        if (field === 'plant_density' || field === 'water_unit_l_plant_day') {
-          const d = parseFloat(nextRow.plant_density);
-          const w = parseFloat(nextRow.water_unit_l_plant_day);
-          if (Number.isFinite(d) && Number.isFinite(w) && d >= 0 && w >= 0) {
-            nextRow.water_l_m2_day = (d * w).toFixed(2);
+    setFormData((prev) => {
+      if (field === 'area_m2') {
+        const ghNum = parsePositiveArea(prev.gh_area_m2);
+        return {
+          ...prev,
+          crop_mix: adjustCropAreaOnEdit(prev.crop_mix, id, value, ghNum),
+        };
+      }
+      return {
+        ...prev,
+        crop_mix: prev.crop_mix.map((row) => {
+          if (row.id !== id) return row;
+          const nextRow = { ...row, [field]: value };
+          if (field === 'plant_density' || field === 'water_unit_l_plant_day') {
+            const d = parseFloat(nextRow.plant_density);
+            const w = parseFloat(nextRow.water_unit_l_plant_day);
+            if (Number.isFinite(d) && Number.isFinite(w) && d >= 0 && w >= 0) {
+              nextRow.water_l_m2_day = (d * w).toFixed(2);
+            }
           }
-        }
-        return nextRow;
-      }),
-    }));
+          return nextRow;
+        }),
+      };
+    });
   };
 
   const triggerDownload = (filename: string, content: string, mimeType: string) => {
@@ -595,7 +648,16 @@ export default function App() {
   };
 
   const applyPresetPatch = (patch: Partial<SiteFormData>, toastMessage: string) => {
-    setFormData((prev) => ({ ...prev, ...patch }));
+    setFormData((prev) => {
+      const next = { ...prev, ...patch };
+      if (patch.gh_area_m2 !== undefined && patch.crop_mix === undefined) {
+        const ghNum = parsePositiveArea(patch.gh_area_m2);
+        if (ghNum !== null) {
+          next.crop_mix = rebalanceCropAreasOnSiteAreaChange(prev.crop_mix, ghNum);
+        }
+      }
+      return next;
+    });
     showToast(toastMessage);
   };
 
@@ -1117,9 +1179,13 @@ export default function App() {
                         type="number"
                         step="100"
                         min="0"
+                        max={(() => {
+                          const ghNum = parsePositiveArea(formData.gh_area_m2);
+                          return ghNum !== null ? ghNum : undefined;
+                        })()}
                         value={row.area_m2}
                         onChange={(e) => handleCropChange(row.id, 'area_m2', e.target.value)}
-                        placeholder="10000"
+                        placeholder="0"
                         className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
                       />
                     </div>
@@ -1266,22 +1332,36 @@ export default function App() {
           </div>
 
           <div className="mt-4 flex flex-col gap-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleAddCrop}
-                className="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer w-fit transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                {t.cropAddBtn.replace(/^\+\s*/, '')}
-              </button>
+            {(() => {
+              const ghAreaNum = parsePositiveArea(formData.gh_area_m2);
+              const hasGh = ghAreaNum !== null;
+              const isAreaMismatched =
+                hasGh && Math.abs(validation.cropTotalAreaM2 - ghAreaNum) > 0.01;
+              return (
+                <>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="no-print flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAddCrop}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-xs font-semibold text-[#0f4c5c] whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t.cropAddBtn.replace(/^\+\s*/, '')}
+                      </button>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2">
-                {(() => {
-                  const ghAreaNum = parseFloat(formData.gh_area_m2);
-                  const hasGh = Number.isFinite(ghAreaNum) && ghAreaNum > 0;
-                  return (
-                    <>
+                      <button
+                        type="button"
+                        disabled={!hasGh}
+                        onClick={handleEqualSplitCrops}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        {t.cropEqualSplitBtn}
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2">
                       <span className="font-mono text-slate-700 tabular-nums">
                         {t.cropGhAreaLabel}:{' '}
                         <strong>
@@ -1300,11 +1380,39 @@ export default function App() {
                           ({t.cropAreaSummaryNote(ghAreaNum, validation.cropTotalAreaM2)})
                         </span>
                       )}
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
+                    </div>
+                  </div>
+
+                  {isAreaMismatched && (
+                    <div className="no-print rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[12.5px] text-amber-900">
+                      <span className="inline-flex items-start gap-2 leading-relaxed">
+                        <AlertTriangle
+                          className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{t.cropAreaMismatchNotice(validation.cropTotalAreaM2, ghAreaNum)}</span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleProportionalFitCrops}
+                          className="px-2.5 py-1 rounded border border-amber-400 bg-white hover:bg-amber-100 text-xs font-semibold text-amber-900 whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {t.cropProportionalFitBtn}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleEqualSplitCrops}
+                          className="px-2.5 py-1 rounded border border-[#0f4c5c] bg-[#0f4c5c] hover:bg-[#0b3a46] text-xs font-semibold text-white whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {t.cropEqualSplitBtn}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <div className="rounded-md border border-[#b6d8e0] bg-[#eef6f8] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#0b3a46]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -1341,11 +1449,35 @@ export default function App() {
               );
               const specRows: Array<{
                 key: 'arch_col_spec' | 'arch_truss_spec' | 'arch_truss_web_spec';
-                options: string[];
+                options: Array<{ value: string; label: string }>;
               }> = [
-                { key: 'arch_col_spec', options: catalog.tiers.map((tier) => tier.col.spec) },
-                { key: 'arch_truss_spec', options: catalog.tiers.map((tier) => tier.truss.spec) },
-                { key: 'arch_truss_web_spec', options: catalog.tiers.map((tier) => tier.web.spec) },
+                {
+                  key: 'arch_col_spec',
+                  options: catalog.tiers.map((tier) => ({
+                    value: tier.col.spec,
+                    label: tier.col.spec,
+                  })),
+                },
+                {
+                  key: 'arch_truss_spec',
+                  options: [
+                    ...catalog.tiers.map((tier) => ({
+                      value: tier.truss.spec,
+                      label: `${tier.truss.spec} (${tier.truss.area_mm2.toLocaleString()} mm²)`,
+                    })),
+                    ...(catalog.extraTrussSpecs ?? []).map((item) => ({
+                      value: item.spec,
+                      label: `${item.spec} (${item.area_mm2.toLocaleString()} mm²)`,
+                    })),
+                  ],
+                },
+                {
+                  key: 'arch_truss_web_spec',
+                  options: catalog.tiers.map((tier) => ({
+                    value: tier.web.spec,
+                    label: tier.web.spec,
+                  })),
+                },
               ];
               return (
                 <>
@@ -1357,7 +1489,8 @@ export default function App() {
                   </div>
                   {specRows.map(({ key, options }) => {
                     const currentVal = formData[key];
-                    const isCustom = currentVal.trim() !== '' && !options.includes(currentVal);
+                    const isCustom =
+                      currentVal.trim() !== '' && !options.some((o) => o.value === currentVal);
                     const selectVal = currentVal.trim() === '' ? '' : isCustom ? '__CUSTOM__' : currentVal;
                     const isOverride = currentVal.trim() !== '';
                     return (
@@ -1377,7 +1510,7 @@ export default function App() {
                           onChange={(e) => {
                             const v = e.target.value;
                             if (v === '__CUSTOM__') {
-                              updateField(key, options[1] || 'CUSTOM');
+                              updateField(key, options[1]?.value || 'CUSTOM');
                             } else {
                               updateField(key, v);
                             }
@@ -1388,8 +1521,8 @@ export default function App() {
                         >
                           <option value="">{t.structSpecAutoOption}</option>
                           {options.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
                             </option>
                           ))}
                           <option value="__CUSTOM__">{t.structSpecCustomOption}</option>

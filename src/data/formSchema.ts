@@ -47,11 +47,20 @@ export type HeatBufferMode = 'shift' | 'peak';
 export type TariffCurrency = 'KRW' | 'USD';
 export type ChamberFootprintMode = 'inside' | 'outside';
 
+export interface StructuralSpecMember {
+  spec: string;
+  area_mm2: number;
+  b_mm: number;
+  h_mm: number;
+  t_mm: number;
+  nominal?: string;
+}
+
 export interface StructuralSpecTier {
   grade: 'light' | 'standard' | 'heavy';
-  col: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
-  truss: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
-  web: { spec: string; area_mm2: number; b_mm: number; h_mm: number; t_mm: number; nominal?: string };
+  col: StructuralSpecMember;
+  truss: StructuralSpecMember;
+  web: StructuralSpecMember;
 }
 
 export interface StructuralSpecCatalogEntry {
@@ -59,6 +68,7 @@ export interface StructuralSpecCatalogEntry {
   label: string;
   labelEn: string;
   tiers: StructuralSpecTier[];
+  extraTrussSpecs?: StructuralSpecMember[];
 }
 
 export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'], StructuralSpecCatalogEntry> = {
@@ -85,6 +95,12 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
         truss: { spec: 'C-100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
         web: { spec: 'C-50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
       },
+    ],
+    extraTrussSpecs: [
+      { spec: 'C-100x100x4.0t', area_mm2: 1536, b_mm: 100, h_mm: 100, t_mm: 4.0 },
+      { spec: 'C-125x65x4.5t', area_mm2: 1629, b_mm: 125, h_mm: 65, t_mm: 4.5 },
+      { spec: 'C-125x75x4.5t', area_mm2: 1719, b_mm: 125, h_mm: 75, t_mm: 4.5 },
+      { spec: 'C-150x75x4.5t', area_mm2: 1944, b_mm: 150, h_mm: 75, t_mm: 4.5 },
     ],
   },
   ASCE_7_22: {
@@ -501,7 +517,7 @@ export const DEFAULT_CROPS: Array<{
 }> = [
   {
     preset_key: 'strawberry',
-    area_m2: '35000',
+    area_m2: '25000',
     density: '10.0',
     water_l_plant: '0.55',
     water_l_m2_day: '5.50',
@@ -513,7 +529,7 @@ export const DEFAULT_CROPS: Array<{
   },
   {
     preset_key: 'tomato',
-    area_m2: '15000',
+    area_m2: '25000',
     density: '2.67',
     water_l_plant: '2.50',
     water_l_m2_day: '6.68',
@@ -637,6 +653,183 @@ export function computeAutoStructCropValues(crops: CropMixItem[]): AutoStructCro
     gutterSourceCrop,
     loadSourceCrop,
   };
+}
+
+export function parsePositiveArea(val: string | number | undefined | null): number | null {
+  if (val === undefined || val === null) return null;
+  const s = String(val).trim();
+  if (s === '') return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
+export function formatCropAreaValue(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  const rounded = Math.round(n * 100) / 100;
+  return Object.is(rounded, -0) || rounded <= 0 ? '0' : String(rounded);
+}
+
+export function distributeCropAreasEqually(
+  crops: CropMixItem[],
+  totalAreaM2: number
+): CropMixItem[] {
+  if (crops.length === 0 || !Number.isFinite(totalAreaM2) || totalAreaM2 <= 0) {
+    return crops;
+  }
+  const total = Math.round(totalAreaM2 * 100) / 100;
+  const n = crops.length;
+
+  if (Number.isInteger(total)) {
+    const base = Math.floor(total / n);
+    const remainder = total - base * n;
+    return crops.map((row, idx) => ({
+      ...row,
+      area_m2: formatCropAreaValue(idx === n - 1 ? base + remainder : base),
+    }));
+  }
+
+  const totalCents = Math.round(total * 100);
+  const baseCents = Math.floor(totalCents / n);
+  const remCents = totalCents - baseCents * n;
+  return crops.map((row, idx) => ({
+    ...row,
+    area_m2: formatCropAreaValue((idx === n - 1 ? baseCents + remCents : baseCents) / 100),
+  }));
+}
+
+export function rebalanceCropAreasOnSiteAreaChange(
+  crops: CropMixItem[],
+  newTotalAreaM2: number
+): CropMixItem[] {
+  if (crops.length === 0 || !Number.isFinite(newTotalAreaM2) || newTotalAreaM2 <= 0) {
+    return crops;
+  }
+  const total = Math.round(newTotalAreaM2 * 100) / 100;
+  const parsed = crops.map((row) => {
+    const s = String(row.area_m2 ?? '').trim();
+    if (s === '') return null;
+    const v = Number(s);
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  });
+
+  const hasInvalid = parsed.some((v) => v === null);
+  const currentSum = parsed.reduce<number>((acc, v) => acc + (v ?? 0), 0);
+
+  if (hasInvalid || currentSum <= 0) {
+    return distributeCropAreasEqually(crops, total);
+  }
+
+  if (Number.isInteger(total)) {
+    let assigned = 0;
+    return crops.map((row, idx) => {
+      if (idx === crops.length - 1) {
+        const lastVal = Math.max(0, total - assigned);
+        return { ...row, area_m2: formatCropAreaValue(lastVal) };
+      }
+      const ratio = (parsed[idx] as number) / currentSum;
+      const share = Math.min(total - assigned, Math.max(0, Math.floor(total * ratio + 1e-9)));
+      assigned += share;
+      return { ...row, area_m2: formatCropAreaValue(share) };
+    });
+  }
+
+  const totalCents = Math.round(total * 100);
+  let assignedCents = 0;
+  return crops.map((row, idx) => {
+    if (idx === crops.length - 1) {
+      const lastCents = Math.max(0, totalCents - assignedCents);
+      return { ...row, area_m2: formatCropAreaValue(lastCents / 100) };
+    }
+    const ratio = (parsed[idx] as number) / currentSum;
+    const shareCents = Math.min(
+      totalCents - assignedCents,
+      Math.max(0, Math.floor(totalCents * ratio + 1e-9))
+    );
+    assignedCents += shareCents;
+    return { ...row, area_m2: formatCropAreaValue(shareCents / 100) };
+  });
+}
+
+export function adjustCropAreaOnEdit(
+  crops: CropMixItem[],
+  editedId: string,
+  rawValue: string,
+  totalAreaM2: number | null
+): CropMixItem[] {
+  const editedIdx = crops.findIndex((c) => c.id === editedId);
+  if (editedIdx === -1) return crops;
+
+  if (totalAreaM2 === null || !Number.isFinite(totalAreaM2) || totalAreaM2 <= 0) {
+    return crops.map((row, idx) => (idx === editedIdx ? { ...row, area_m2: rawValue } : row));
+  }
+
+  const total = Math.round(totalAreaM2 * 100) / 100;
+  const n = crops.length;
+
+  if (n === 1) {
+    return [{ ...crops[0], area_m2: formatCropAreaValue(total) }];
+  }
+
+  const trimmed = rawValue.trim();
+  const parsedRaw = trimmed === '' ? 0 : Number(trimmed);
+  const safeRaw = Number.isFinite(parsedRaw) ? parsedRaw : 0;
+
+  if (n === 2) {
+    const otherIdx = editedIdx === 0 ? 1 : 0;
+    const clamped = Math.round(Math.min(total, Math.max(0, safeRaw)) * 100) / 100;
+    const otherVal = Math.round(Math.max(0, total - clamped) * 100) / 100;
+    return crops.map((row, idx) => {
+      if (idx === editedIdx) return { ...row, area_m2: formatCropAreaValue(clamped) };
+      if (idx === otherIdx) return { ...row, area_m2: formatCropAreaValue(otherVal) };
+      return row;
+    });
+  }
+
+  const adjustIdx = editedIdx === n - 1 ? n - 2 : n - 1;
+  const working = crops.map((row) => {
+    const v = Number(String(row.area_m2 ?? '').trim());
+    return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
+  });
+
+  let fixedSum = 0;
+  for (let i = 0; i < n; i++) {
+    if (i !== editedIdx && i !== adjustIdx) {
+      fixedSum = Math.round((fixedSum + working[i]) * 100) / 100;
+    }
+  }
+
+  if (fixedSum > total) {
+    let scaledSum = 0;
+    const fixedIndices: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (i !== editedIdx && i !== adjustIdx) fixedIndices.push(i);
+    }
+    fixedIndices.forEach((fi, pos) => {
+      if (pos === fixedIndices.length - 1) {
+        working[fi] = Math.round(Math.max(0, total - scaledSum) * 100) / 100;
+      } else {
+        const ratio = fixedSum > 0 ? working[fi] / fixedSum : 0;
+        const nextV =
+          Math.round(Math.max(0, Math.min(total - scaledSum, total * ratio)) * 100) / 100;
+        working[fi] = nextV;
+        scaledSum = Math.round((scaledSum + nextV) * 100) / 100;
+      }
+    });
+    fixedSum = total;
+  }
+
+  const maxEditable = Math.round(Math.max(0, total - fixedSum) * 100) / 100;
+  const clampedEdited = Math.round(Math.min(maxEditable, Math.max(0, safeRaw)) * 100) / 100;
+  const adjustedVal = Math.round(Math.max(0, total - fixedSum - clampedEdited) * 100) / 100;
+
+  working[editedIdx] = clampedEdited;
+  working[adjustIdx] = adjustedVal;
+
+  return crops.map((row, idx) => ({
+    ...row,
+    area_m2: formatCropAreaValue(working[idx]),
+  }));
 }
 
 export function isCropPresetDefault(row: CropMixItem): boolean {

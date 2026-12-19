@@ -1726,6 +1726,11 @@ export const UI_COPY: Record<
     cropGhAreaLabel: string;
     cropOverrideBadge: string;
     cropAreaSummaryNote: (ghArea: number, cropArea: number) => string;
+    cropEqualSplitBtn: string;
+    cropProportionalFitBtn: string;
+    cropAreaMismatchNotice: (cropSum: number, ghArea: number) => string;
+    cropEqualSplitToast: string;
+    cropProportionalFitToast: string;
     missingTag: string;
     defaultBadge: string;
     autoBadge: string;
@@ -1902,6 +1907,12 @@ export const UI_COPY: Record<
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
       `총 온실 면적 ${ghArea.toLocaleString()} m² 대비 작물 구획 ${((cropArea / ghArea) * 100).toFixed(1)}%`,
+    cropEqualSplitBtn: '면적 등배분 초기화',
+    cropProportionalFitBtn: '비율 유지 맞춤',
+    cropAreaMismatchNotice: (cropSum, ghArea) =>
+      `작물 구획 합계(${cropSum.toLocaleString()} m²)가 총 온실 바닥면적(${ghArea.toLocaleString()} m²)과 다릅니다. 불러온 값을 유지 중이며, 필요 시 아래 버튼으로 맞출 수 있습니다.`,
+    cropEqualSplitToast: '작물 구획 면적을 총 온실 바닥면적 기준으로 등배분했습니다.',
+    cropProportionalFitToast: '기존 작물 비율을 유지하여 총 온실 바닥면적에 맞췄습니다.',
     missingTag: '미입력 · 회신 전 확인 필요',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (공란 허용)',
@@ -2092,6 +2103,12 @@ export const UI_COPY: Record<
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
       `${((cropArea / ghArea) * 100).toFixed(1)}% of Total Greenhouse Floor Area (${ghArea.toLocaleString()} m²)`,
+    cropEqualSplitBtn: 'Equal Area Split',
+    cropProportionalFitBtn: 'Fit Keeping Ratios',
+    cropAreaMismatchNotice: (cropSum, ghArea) =>
+      `Crop zone total (${cropSum.toLocaleString()} m²) differs from greenhouse floor area (${ghArea.toLocaleString()} m²). Imported values are preserved; use the quick-fix actions to align.`,
+    cropEqualSplitToast: 'Crop zone areas equally distributed to match greenhouse floor area.',
+    cropProportionalFitToast: 'Crop zone areas scaled proportionally to match greenhouse floor area.',
     missingTag: 'Required before submission',
     defaultBadge: 'DEFAULT',
     autoBadge: 'AUTO (Optional)',
