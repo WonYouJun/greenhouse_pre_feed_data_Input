@@ -853,6 +853,65 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
   );
 }
 
+export type ScreenLayerKey = 'gable' | 'deckUpper' | 'deckMiddle' | 'deckLower';
+
+export const SCREEN_LAYER_KEYS: readonly ScreenLayerKey[] = [
+  'gable',
+  'deckUpper',
+  'deckMiddle',
+  'deckLower',
+] as const;
+
+export interface ScreenLayerConfig {
+  model: string;
+  control: string;
+  shadePct: string;
+  energySavingPct: string;
+}
+
+export type ScreenConfigMap = Record<ScreenLayerKey, ScreenLayerConfig>;
+
+export interface ExportedScreenLayer {
+  model?: string;
+  control?: string;
+  shadePct?: number;
+  energySavingPct?: number;
+}
+
+export type ExportedScreens = Partial<Record<ScreenLayerKey, ExportedScreenLayer>>;
+
+export function createEmptyScreenLayer(): ScreenLayerConfig {
+  return {
+    model: '',
+    control: '',
+    shadePct: '',
+    energySavingPct: '',
+  };
+}
+
+export function createEmptyScreenConfig(): ScreenConfigMap {
+  return {
+    gable: createEmptyScreenLayer(),
+    deckUpper: createEmptyScreenLayer(),
+    deckMiddle: createEmptyScreenLayer(),
+    deckLower: createEmptyScreenLayer(),
+  };
+}
+
+export function countFilledScreenLayers(screens: ScreenConfigMap | undefined): number {
+  if (!screens) return 0;
+  return SCREEN_LAYER_KEYS.reduce((count, key) => {
+    const layer = screens[key];
+    if (!layer) return count;
+    const hasAny =
+      layer.model.trim() !== '' ||
+      layer.control.trim() !== '' ||
+      layer.shadePct.trim() !== '' ||
+      layer.energySavingPct.trim() !== '';
+    return count + (hasAny ? 1 : 0);
+  }, 0);
+}
+
 export interface SiteFormData {
   // 01. Project, Site & Design Code
   geo_site_name: string;
@@ -933,6 +992,7 @@ export interface SiteFormData {
   ref_crop_transp_wm2: string;
   ref_vent_area_ratio: string;
   ref_vent_max_angle: string;
+  screens: ScreenConfigMap; // optional report_cover_meta.screens (overview #3)
 
   // 07. Module 4: Heating, Boiler & Emergency Power
   arch_env_area_m2: string; // optional auto
@@ -2178,6 +2238,7 @@ export function createDefaultFormData(): SiteFormData {
     ref_crop_transp_wm2: FIELD_DEFAULTS.ref_crop_transp_wm2!,
     ref_vent_area_ratio: FIELD_DEFAULTS.ref_vent_area_ratio!,
     ref_vent_max_angle: FIELD_DEFAULTS.ref_vent_max_angle!,
+    screens: createEmptyScreenConfig(),
 
     arch_env_area_m2: '',
     ref_u_value_wm2k: FIELD_DEFAULTS.ref_u_value_wm2k!,
@@ -2363,6 +2424,50 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_crop_transp_wm2', 6, '작물 증산 잠열 부하', 'Crop Transpiration Latent Load');
   checkRequired('ref_vent_area_ratio', 6, '천창 환기창 개구 면적비', 'Vent Opening Area Ratio');
   checkRequired('ref_vent_max_angle', 6, '천창 최대 개방 각도', 'Max Vent Opening Angle');
+
+  // Optional screen configuration (report_cover_meta.screens) range sanity checks (0~100%)
+  if (data.screens) {
+    const layerNamesKo: Record<ScreenLayerKey, string> = {
+      gable: '측벽 스크린(gable)',
+      deckUpper: '상부 스크린(deckUpper)',
+      deckMiddle: '중부 스크린(deckMiddle)',
+      deckLower: '하부 스크린(deckLower)',
+    };
+    const layerNamesEn: Record<ScreenLayerKey, string> = {
+      gable: 'Gable Screen',
+      deckUpper: 'Upper Deck Screen',
+      deckMiddle: 'Middle Deck Screen',
+      deckLower: 'Lower Deck Screen',
+    };
+    SCREEN_LAYER_KEYS.forEach((layerKey) => {
+      const layer = data.screens[layerKey];
+      if (!layer) return;
+      if (layer.shadePct.trim() !== '') {
+        const n = Number(layer.shadePct.trim());
+        if (!Number.isFinite(n) || n < 0 || n > 100) {
+          issues.push({
+            field: `screens.${layerKey}.shadePct`,
+            section: 6,
+            message_ko: `${layerNamesKo[layerKey]} 차광률(%)은 0~100 사이여야 합니다.`,
+            message_en: `${layerNamesEn[layerKey]} shade (%) must be between 0 and 100.`,
+            severity: 'logic',
+          });
+        }
+      }
+      if (layer.energySavingPct.trim() !== '') {
+        const n = Number(layer.energySavingPct.trim());
+        if (!Number.isFinite(n) || n < 0 || n > 100) {
+          issues.push({
+            field: `screens.${layerKey}.energySavingPct`,
+            section: 6,
+            message_ko: `${layerNamesKo[layerKey]} 에너지 절감(%)은 0~100 사이여야 합니다.`,
+            message_en: `${layerNamesEn[layerKey]} energy saving (%) must be between 0 and 100.`,
+            severity: 'logic',
+          });
+        }
+      }
+    });
+  }
 
   // 07 (arch_env_area_m2 & ref_t_target_heat_c are optional auto)
   checkRequired('ref_u_value_wm2k', 7, '외피 평균 열관류율', 'Envelope U-Value');
@@ -2648,8 +2753,31 @@ export function resolveHvacExportValues(data: SiteFormData): {
   };
 }
 
+export function buildExportScreens(screens: ScreenConfigMap | undefined): ExportedScreens | undefined {
+  if (!screens) return undefined;
+  const result: ExportedScreens = {};
+  SCREEN_LAYER_KEYS.forEach((key) => {
+    const layer = screens[key];
+    if (!layer) return;
+    const entry: ExportedScreenLayer = {};
+    const model = layer.model.trim();
+    const control = layer.control.trim();
+    const shadePct = toNumOrNull(layer.shadePct);
+    const energySavingPct = toNumOrNull(layer.energySavingPct);
+    if (model !== '') entry.model = model;
+    if (control !== '') entry.control = control;
+    if (shadePct !== null) entry.shadePct = shadePct;
+    if (energySavingPct !== null) entry.energySavingPct = energySavingPct;
+    if (Object.keys(entry).length > 0) {
+      result[key] = entry;
+    }
+  });
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 export function buildExportPayload(data: SiteFormData) {
   const hvacExport = resolveHvacExportValues(data);
+  const exportedScreens = buildExportScreens(data.screens);
   const activeCrops = data.crop_mix.filter(
     (c) =>
       c.crop_name.trim() !== '' ||
@@ -2893,6 +3021,13 @@ export function buildExportPayload(data: SiteFormData) {
       contact: data.respondent_contact.trim(),
       date: data.respondent_date.trim(),
     },
+    ...(exportedScreens
+      ? {
+          report_cover_meta: {
+            screens: exportedScreens,
+          },
+        }
+      : {}),
   };
 }
 
@@ -3019,6 +3154,40 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['06. HVAC & Screen', 'ref_crop_transp_wm2', lang === 'ko' ? '작물 증산 잠열 부하' : 'Crop Transpiration Latent Load', data.ref_crop_transp_wm2, 'W/m2'],
     ['06. HVAC & Screen', 'ref_vent_area_ratio', lang === 'ko' ? '천창 환기창 개구 면적비' : 'Roof Vent Opening Ratio', data.ref_vent_area_ratio, '%'],
     ['06. HVAC & Screen', 'ref_vent_max_angle', lang === 'ko' ? '천창 최대 개방 각도' : 'Roof Vent Max Angle', data.ref_vent_max_angle, 'deg'],
+    ...SCREEN_LAYER_KEYS.flatMap((layerKey): Array<[string, string, string, string, string]> => {
+      const layer = data.screens?.[layerKey];
+      if (!layer) return [];
+      const out: Array<[string, string, string, string, string]> = [];
+      const labelPrefix =
+        layerKey === 'gable'
+          ? lang === 'ko'
+            ? '스크린(측벽)'
+            : 'Screen (Gable)'
+          : layerKey === 'deckUpper'
+            ? lang === 'ko'
+              ? '스크린(상부)'
+              : 'Screen (Upper Deck)'
+            : layerKey === 'deckMiddle'
+              ? lang === 'ko'
+                ? '스크린(중부)'
+                : 'Screen (Middle Deck)'
+              : lang === 'ko'
+                ? '스크린(하부)'
+                : 'Screen (Lower Deck)';
+      if (layer.model.trim()) {
+        out.push(['06. HVAC & Screen', `report_cover_meta.screens.${layerKey}.model`, `${labelPrefix} ${lang === 'ko' ? '모델/유형' : 'Model/Type'}`, layer.model.trim(), 'TEXT']);
+      }
+      if (layer.control.trim()) {
+        out.push(['06. HVAC & Screen', `report_cover_meta.screens.${layerKey}.control`, `${labelPrefix} ${lang === 'ko' ? '제어 조건' : 'Control Condition'}`, layer.control.trim(), 'TEXT']);
+      }
+      if (layer.shadePct.trim()) {
+        out.push(['06. HVAC & Screen', `report_cover_meta.screens.${layerKey}.shadePct`, `${labelPrefix} ${lang === 'ko' ? '차광률' : 'Shade Ratio'}`, layer.shadePct.trim(), '%']);
+      }
+      if (layer.energySavingPct.trim()) {
+        out.push(['06. HVAC & Screen', `report_cover_meta.screens.${layerKey}.energySavingPct`, `${labelPrefix} ${lang === 'ko' ? '에너지 절감' : 'Energy Saving'}`, layer.energySavingPct.trim(), '%']);
+      }
+      return out;
+    }),
 
     ['07. Heating & Power', 'arch_env_area_m2', lang === 'ko' ? '외피 전체 면적' : 'Total Envelope Area', data.arch_env_area_m2, 'm2'],
     ['07. Heating & Power', 'ref_u_value_wm2k', lang === 'ko' ? '외피 평균 열관류율(U-value)' : 'Mean Envelope U-Value', data.ref_u_value_wm2k, 'W/m2*K'],
@@ -3469,6 +3638,34 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     ref_crop_transp_wm2: cleanNumStrOrDefault(obj.ref_crop_transp_wm2, defaults.ref_crop_transp_wm2),
     ref_vent_area_ratio: cleanNumStrOrDefault(obj.ref_vent_area_ratio, defaults.ref_vent_area_ratio),
     ref_vent_max_angle: cleanNumStrOrDefault(obj.ref_vent_max_angle, defaults.ref_vent_max_angle),
+    screens: (() => {
+      const coverMeta =
+        obj.report_cover_meta && typeof obj.report_cover_meta === 'object'
+          ? (obj.report_cover_meta as Record<string, unknown>)
+          : null;
+      const rawScreens =
+        coverMeta?.screens && typeof coverMeta.screens === 'object'
+          ? (coverMeta.screens as Record<string, unknown>)
+          : obj.screens && typeof obj.screens === 'object'
+            ? (obj.screens as Record<string, unknown>)
+            : null;
+      const parsedScreens = createEmptyScreenConfig();
+      if (!rawScreens) return parsedScreens;
+      SCREEN_LAYER_KEYS.forEach((layerKey) => {
+        const rawLayer = rawScreens[layerKey];
+        if (!rawLayer || typeof rawLayer !== 'object') return;
+        const rec = rawLayer as Record<string, unknown>;
+        parsedScreens[layerKey] = {
+          model: cleanStr(rec.model ?? rec.type ?? rec.name),
+          control: cleanStr(rec.control ?? rec.controlCondition ?? rec.control_cond),
+          shadePct: cleanNumStr(rec.shadePct ?? rec.shade_pct ?? rec.shade),
+          energySavingPct: cleanNumStr(
+            rec.energySavingPct ?? rec.energy_saving_pct ?? rec.energyPct ?? rec.energy_pct
+          ),
+        };
+      });
+      return parsedScreens;
+    })(),
 
     arch_env_area_m2: cleanNumStr(obj.arch_env_area_m2),
     ref_u_value_wm2k: cleanNumStrOrDefault(obj.ref_u_value_wm2k, defaults.ref_u_value_wm2k),

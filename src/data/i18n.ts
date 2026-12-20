@@ -1765,6 +1765,23 @@ export const UI_COPY: Record<
     hvacNoneOptionNote: string;
     coolingAreaBasisBanner: string;
     airTubeShareLabel: (pct: number) => string;
+    screenConfigTitle: string;
+    screenConfigDesc: string;
+    screenConfigOptionalBadge: string;
+    screenConfigFilledBadge: (count: number) => string;
+    screenConfigClearBtn: string;
+    screenLayerGable: string;
+    screenLayerDeckUpper: string;
+    screenLayerDeckMiddle: string;
+    screenLayerDeckLower: string;
+    screenModelLabel: string;
+    screenModelPlaceholder: string;
+    screenControlLabel: string;
+    screenControlPlaceholder: string;
+    screenShadePctLabel: string;
+    screenShadePctPlaceholder: string;
+    screenEnergySavingPctLabel: string;
+    screenEnergySavingPctPlaceholder: string;
     respName: string;
     respOrg: string;
     respContact: string;
@@ -1956,6 +1973,24 @@ export const UI_COPY: Record<
     coolingAreaBasisBanner:
       '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적(crop_area_m2)」을 기준으로 합니다.',
     airTubeShareLabel: (pct) => `에어튜브(HP): ${pct}%`,
+    screenConfigTitle: '스크린 구성 (개요 3번 연동, 선택)',
+    screenConfigDesc:
+      '보고서 개요 3번 스크린 사양표 연동용 선택 입력입니다. 미입력 시 생략/공란으로 처리되며, 기존 상부 스크린 차광률(ref_screen1_shade_ratio) 및 모듈 ③ 냉방 계산은 변경되지 않습니다.',
+    screenConfigOptionalBadge: '선택 입력 · 미입력 시 생략',
+    screenConfigFilledBadge: (count) => `${count}/4 입력됨`,
+    screenConfigClearBtn: '스크린 구성 비우기',
+    screenLayerGable: '측벽 스크린 (gable)',
+    screenLayerDeckUpper: '상부 스크린 (deckUpper)',
+    screenLayerDeckMiddle: '중부 스크린 (deckMiddle)',
+    screenLayerDeckLower: '하부 스크린 (deckLower)',
+    screenModelLabel: '모델 / 유형',
+    screenModelPlaceholder: '예: Svensson Harmony 3845 O / Luxous 1147 FR',
+    screenControlLabel: '제어 조건',
+    screenControlPlaceholder: '예: 일사 450 W/m² 이상 차광 / 야간 보온',
+    screenShadePctLabel: '차광률 (%)',
+    screenShadePctPlaceholder: '예: 38',
+    screenEnergySavingPctLabel: '에너지 절감 (%)',
+    screenEnergySavingPctPlaceholder: '예: 45',
     respName: '작성자 성명 (Prepared By)',
     respOrg: '소속 회사 / 기관 (Organization)',
     respContact: '연락처 / 이메일 (Contact)',
@@ -2152,6 +2187,24 @@ export const UI_COPY: Record<
     coolingAreaBasisBanner:
       "Note: Cooling & dehumidification loads are calculated based on the active 'Cultivation Area (crop_area_m2)' (excluding packing/work areas and mechanical rooms).",
     airTubeShareLabel: (pct) => `Air Tube (HP): ${pct}%`,
+    screenConfigTitle: 'Screen Configuration (Overview #3 Sync, Optional)',
+    screenConfigDesc:
+      'Optional screen schedule synced to report overview #3 (report_cover_meta.screens). Blank entries are omitted; existing ref_screen1_shade_ratio and Module 3 cooling calculations remain unchanged.',
+    screenConfigOptionalBadge: 'Optional · Omitted if blank',
+    screenConfigFilledBadge: (count) => `${count}/4 filled`,
+    screenConfigClearBtn: 'Clear Screens',
+    screenLayerGable: 'Gable Wall Screen (gable)',
+    screenLayerDeckUpper: 'Upper Deck Screen (deckUpper)',
+    screenLayerDeckMiddle: 'Middle Deck Screen (deckMiddle)',
+    screenLayerDeckLower: 'Lower Deck Screen (deckLower)',
+    screenModelLabel: 'Model / Type',
+    screenModelPlaceholder: 'e.g. Svensson Harmony 3845 O / Luxous 1147 FR',
+    screenControlLabel: 'Control Condition',
+    screenControlPlaceholder: 'e.g. Shade > 450 W/m² / Night thermal save',
+    screenShadePctLabel: 'Shade Ratio (%)',
+    screenShadePctPlaceholder: 'e.g. 38',
+    screenEnergySavingPctLabel: 'Energy Saving (%)',
+    screenEnergySavingPctPlaceholder: 'e.g. 45',
     respName: 'Prepared By (Name)',
     respOrg: 'Organization / Company',
     respContact: 'Contact (Email / Phone)',

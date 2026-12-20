@@ -27,14 +27,17 @@ import {
   FIELD_DEFAULTS,
   GUTTER_ORTHOGONAL_OPTIONS,
   REGION_PRESETS,
+  SCREEN_LAYER_KEYS,
   SOIL_TYPE_OPTIONS,
   WATER_SOURCE_OPTIONS,
   adjustCropAreaOnEdit,
   buildCsvContent,
   buildExportPayload,
   computeAutoStructCropValues,
+  countFilledScreenLayers,
   createCropFromPreset,
   createDefaultFormData,
+  createEmptyScreenConfig,
   distributeCropAreasEqually,
   getCropRowLoadKpa,
   getDefaultWindSnowCodeSource,
@@ -54,6 +57,8 @@ import {
   type ImportMigrationMeta,
   type Lang,
   type RegionPresetKey,
+  type ScreenLayerConfig,
+  type ScreenLayerKey,
   type SiteFormData,
   type SoilTypeKey,
   type WaterSourceType,
@@ -526,6 +531,30 @@ export default function App() {
         }),
       };
     });
+  };
+
+  const handleScreenChange = (
+    layerKey: ScreenLayerKey,
+    field: keyof ScreenLayerConfig,
+    value: string
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      screens: {
+        ...prev.screens,
+        [layerKey]: {
+          ...prev.screens[layerKey],
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  const handleClearScreens = () => {
+    setFormData((prev) => ({
+      ...prev,
+      screens: createEmptyScreenConfig(),
+    }));
   };
 
   const triggerDownload = (filename: string, content: string, mimeType: string) => {
@@ -2081,6 +2110,175 @@ export default function App() {
             {renderNumberField('ref_vent_area_ratio')}
             {renderNumberField('ref_vent_max_angle')}
           </div>
+
+          {/* Optional Screen Configuration (report_cover_meta.screens -> Overview #3) */}
+          {(() => {
+            const filledScreenCount = countFilledScreenLayers(formData.screens);
+            const layerLabels: Record<ScreenLayerKey, string> = {
+              gable: t.screenLayerGable,
+              deckUpper: t.screenLayerDeckUpper,
+              deckMiddle: t.screenLayerDeckMiddle,
+              deckLower: t.screenLayerDeckLower,
+            };
+            return (
+              <div className="mt-6 pt-5 border-t border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3.5">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[14.5px] font-bold text-[#0f4c5c]">
+                        {t.screenConfigTitle}
+                      </h3>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                          filledScreenCount > 0
+                            ? 'border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c]'
+                            : 'border-slate-300 bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {filledScreenCount > 0
+                          ? t.screenConfigFilledBadge(filledScreenCount)
+                          : t.screenConfigOptionalBadge}
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] text-slate-600 mt-0.5 leading-snug">
+                      {t.screenConfigDesc}
+                    </p>
+                  </div>
+
+                  {filledScreenCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearScreens}
+                      className="no-print inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                      {t.screenConfigClearBtn}
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {SCREEN_LAYER_KEYS.map((layerKey) => {
+                    const layer = formData.screens[layerKey];
+                    const hasValue =
+                      layer.model.trim() !== '' ||
+                      layer.control.trim() !== '' ||
+                      layer.shadePct.trim() !== '' ||
+                      layer.energySavingPct.trim() !== '';
+                    return (
+                      <div
+                        key={layerKey}
+                        className={`rounded-lg border p-3.5 transition-colors ${
+                          hasValue
+                            ? 'border-[#0f4c5c]/35 bg-[#f4fafb]'
+                            : 'border-slate-200 bg-slate-50/70'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/80">
+                          <span className="text-[13px] font-bold text-slate-800">
+                            {layerLabels[layerKey]}
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-500">
+                            screens.{layerKey}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col gap-2.5">
+                          <div className="flex flex-col gap-1">
+                            <label
+                              htmlFor={`screen-${layerKey}-model`}
+                              className="text-[12px] font-semibold text-slate-700"
+                            >
+                              {t.screenModelLabel}
+                            </label>
+                            <input
+                              id={`screen-${layerKey}-model`}
+                              type="text"
+                              value={layer.model}
+                              onChange={(e) =>
+                                handleScreenChange(layerKey, 'model', e.target.value)
+                              }
+                              placeholder={t.screenModelPlaceholder}
+                              className="print-input w-full h-[36px] px-2.5 rounded-md border border-slate-300 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label
+                              htmlFor={`screen-${layerKey}-control`}
+                              className="text-[12px] font-semibold text-slate-700"
+                            >
+                              {t.screenControlLabel}
+                            </label>
+                            <input
+                              id={`screen-${layerKey}-control`}
+                              type="text"
+                              value={layer.control}
+                              onChange={(e) =>
+                                handleScreenChange(layerKey, 'control', e.target.value)
+                              }
+                              placeholder={t.screenControlPlaceholder}
+                              className="print-input w-full h-[36px] px-2.5 rounded-md border border-slate-300 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="flex flex-col gap-1">
+                              <label
+                                htmlFor={`screen-${layerKey}-shadePct`}
+                                className="text-[12px] font-semibold text-slate-700"
+                              >
+                                {t.screenShadePctLabel}
+                              </label>
+                              <input
+                                id={`screen-${layerKey}-shadePct`}
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="any"
+                                value={layer.shadePct}
+                                onChange={(e) =>
+                                  handleScreenChange(layerKey, 'shadePct', e.target.value)
+                                }
+                                placeholder={t.screenShadePctPlaceholder}
+                                className="print-input w-full h-[36px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13px] tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                              />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                              <label
+                                htmlFor={`screen-${layerKey}-energySavingPct`}
+                                className="text-[12px] font-semibold text-slate-700"
+                              >
+                                {t.screenEnergySavingPctLabel}
+                              </label>
+                              <input
+                                id={`screen-${layerKey}-energySavingPct`}
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="any"
+                                value={layer.energySavingPct}
+                                onChange={(e) =>
+                                  handleScreenChange(
+                                    layerKey,
+                                    'energySavingPct',
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={t.screenEnergySavingPctPlaceholder}
+                                className="print-input w-full h-[36px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13px] tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         {/* 07. Module 4: Heating, Boiler & Emergency Power */}
