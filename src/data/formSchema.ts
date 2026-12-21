@@ -22,6 +22,7 @@ export type RegionPresetKey =
   | 'KR_DAEGWALLYEONG'
   | 'KR_JEJU'
   | 'KR_BUSAN'
+  | 'KR_ANDONG'
   | 'JP_HOKKAIDO'
   | 'JP_TOHOKU_NIIGATA'
   | 'JP_KANTO_SHIZUOKA'
@@ -1224,6 +1225,7 @@ export interface RegionPresetSpec {
     geo_temp_max_c: string;
     geo_soil_type: SoilTypeKey;
     geo_hail_tornado_risk: boolean;
+    water_reg_flag?: boolean;
     design_summer_temp_c: string;
     design_summer_rh_pct: string;
     max_solar_wm2: string;
@@ -1566,6 +1568,30 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
       design_summer_rh_pct: '74',
       max_solar_wm2: '910',
       design_winter_min_temp_c: '-5.0',
+    },
+  },
+  {
+    key: 'KR_ANDONG',
+    design_code: 'KDS_41_12_00',
+    label_ko: 'KR_ANDONG · 경북 안동 (내륙 분지)',
+    label_en: 'KR_ANDONG · Gyeongbuk Andong (Inland Basin)',
+    note_ko: '한국 경북 안동 내륙 분지 기준 기본값 (KDS 41 12 00 / 내재해형 온실 기준·ASOS 136 안동기상대 참고; 북부 봉화·영양 경계 및 산간은 적설 0.75~1.0 kN/m² 별도 검토).',
+    note_en: 'South Korea Gyeongbuk Andong inland basin baseline defaults (KDS 41 12 00 / ASOS 136 Andong reference; verify 0.75–1.0 kN/m² snow load near northern Bonghwa/Yeongyang mountainous borders).',
+    values: {
+      elevation_m: '141', // ASOS 136 안동기상대 표고 (추후 KMA 지점상세보기 메타데이터 최종 대조 예정)
+      geo_wind_ms: '28.0', // KDS 41 12 00 그림 5.5-1(500년 빈도) 28 m/s 및 농식품부 고시 제2022-104호 별표 1(30년 빈도) 28 m/s 일치
+      geo_snow_kpa: '0.50', // KDS 41 12 00 그림 4.2-1·4.2.1(3) 최소 지상설하중 (단, 북부 봉화·영양 경계 및 산간은 0.75~1.0 kN/m² 별도 검토 / 내재해형 30년 빈도 적설심 22 cm)
+      geo_rain_2yr_mm: '100', // TODO: 24시간 누적 강우량(mm) — ASOS 136 2016~2025 Gumbel 2년 빈도×1.13(96.8~98.3 mm) 올림, 장기 확률강우량 원표 대조
+      geo_rain_10yr_mm: '175', // TODO: 24시간 누적 강우량(mm) — ASOS 136 2016~2025 Gumbel 10년 빈도(172.1~177.0 mm, 2024-07-08 211.2 mm 포함), 장기 원표 대조
+      geo_temp_min_c: '-15.0', // TODO: ASOS 136 2025년 최저 -14.7°C 포괄(1개년 표본), 다년 장기 극값·TAC 기준 최종 대조
+      geo_temp_max_c: '37.2', // TODO: ASOS 136 2025년 최고 극값 37.2°C 참고, 다년 장기 통계 대조
+      geo_soil_type: 'normal',
+      geo_hail_tornado_risk: false, // 미국/텍사스 전용 우박 문구 노출 방지 및 국내 내륙 프리셋 일관성 유지
+      water_reg_flag: false,
+      design_summer_temp_c: '35.0', // TODO: ASOS 136 2025년 상위 0.4%(p99.6) 35.0°C (최고 극값 37.2°C 참고), 다년 장기 통계 대조
+      design_summer_rh_pct: '64', // TODO: ASOS 136 2025년 7~8월 주간(09~18h) 평균 64.1% — (35°C, 64%) 엔탈피 95.0 kJ/kg
+      max_solar_wm2: '980', // TODO: ASOS 136 2016~2025 일 최대 31.28 MJ/m² FAO-56 sin^1.15 환산 근사(약 981~1,005 W/m²), 시간별 일사 피크 대조
+      design_winter_min_temp_c: '-15.0', // TODO: ASOS 136 2025년 최저 -14.7°C 포괄(1개년 표본), 다년 장기 극값·TAC 기준 최종 대조
     },
   },
 
@@ -2803,7 +2829,7 @@ export function buildExportPayload(data: SiteFormData) {
     exported_at: new Date().toISOString(),
     // 01
     geo_site_name: data.geo_site_name.trim(),
-    ref_design_code: data.ref_design_code,
+    ref_design_code: resolvedStructCode || data.ref_design_code,
     struct_design_code: resolvedStructCode,
     region_preset: data.region_preset,
     W_site: toNumOrNull(data.W_site),
