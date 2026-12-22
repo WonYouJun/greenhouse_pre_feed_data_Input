@@ -56,6 +56,7 @@ import {
   type DrainSterilMethod,
   type ImportMigrationMeta,
   type Lang,
+  type RainSourceType,
   type RegionPresetKey,
   type ScreenLayerConfig,
   type ScreenLayerKey,
@@ -254,6 +255,10 @@ export default function App() {
     () => getFilteredPresetGroups(formData.ref_design_code),
     [formData.ref_design_code]
   );
+  const activeRegionPreset = useMemo(
+    () => REGION_PRESETS.find((p) => p.key === formData.region_preset),
+    [formData.region_preset]
+  );
   const customPreset = REGION_PRESETS[0];
 
   const showToast = (msg: string, durationMs = 3400) => {
@@ -293,6 +298,12 @@ export default function App() {
         if (areaNum !== null) {
           next.crop_mix = rebalanceCropAreasOnSiteAreaChange(next.crop_mix, areaNum);
         }
+      } else if (
+        (key === 'geo_rain_2yr_mm' || key === 'geo_rain_10yr_mm') &&
+        String(value).trim() !== ''
+      ) {
+        next.rain_is_official = true;
+        next.rain_source = 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
       }
       return next;
     });
@@ -381,14 +392,37 @@ export default function App() {
           ? preset.design_code
           : prev.ref_design_code;
       const sourceCode = preset.design_code ?? nextCode;
+      const nextRainSource: RainSourceType =
+        preset.rain_source ?? 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL';
+      const nextRainIsOfficial = preset.rain_is_official ?? false;
       return {
         ...prev,
         region_preset: presetKey,
         ref_design_code: nextCode,
         wind_snow_code_source: getDefaultWindSnowCodeSource(sourceCode),
         ...preset.values,
+        rain_source: nextRainSource,
+        rain_is_official: nextRainIsOfficial,
+        proxy_station_id: preset.proxy_station_id ?? null,
+        rain_source_ref: '',
+        ...(preset.rain_annual_mm !== undefined
+          ? { wb_annual_rain_mm: String(preset.rain_annual_mm) }
+          : {}),
+        ...(preset.rain_days !== undefined
+          ? { wb_rain_days_yr: String(preset.rain_days) }
+          : {}),
       };
     });
+  };
+
+  const handleRainOfficialToggle = (checked: boolean) => {
+    setFormData((prev) => ({
+      ...prev,
+      rain_is_official: checked,
+      rain_source: checked
+        ? 'MOE_KWRA_2019_APPENDIX_OFFICIAL'
+        : 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    }));
   };
 
   const handleApplyAgreenPreset = () => {
@@ -400,6 +434,10 @@ export default function App() {
       region_preset: AGREEN_A1_REGION_PRESET_ID,
       wind_snow_code_source: getDefaultWindSnowCodeSource(regionCode),
       ...(regionSpec?.values ?? {}),
+      rain_source: regionSpec?.rain_source ?? 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+      rain_is_official: regionSpec?.rain_is_official ?? false,
+      proxy_station_id: regionSpec?.proxy_station_id ?? null,
+      rain_source_ref: '',
       ...AGREEN_A1_PRESET,
       crop_mix: [
         createCropFromPreset('tomato', '19656', `crop-agreen-a1-${Date.now()}`),
@@ -1039,8 +1077,85 @@ export default function App() {
                 className={inputBaseClass('wind_snow_code_source')}
               />
             </FieldRow>
-            {renderNumberField('geo_rain_2yr_mm', { lockable: true })}
-            {renderNumberField('geo_rain_10yr_mm', { lockable: true })}
+            {renderNumberField('geo_rain_2yr_mm')}
+            {renderNumberField('geo_rain_10yr_mm')}
+
+            <div className="rounded-md border border-slate-200 bg-slate-50/80 px-3.5 py-3 flex flex-col gap-2.5">
+              {(activeRegionPreset?.proxy_note || formData.proxy_station_id) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-600">
+                  {formData.proxy_station_id && (
+                    <span className="font-mono font-semibold text-[#0f4c5c]">
+                      proxy_station_id: {formData.proxy_station_id}
+                    </span>
+                  )}
+                  {activeRegionPreset?.lat !== undefined && activeRegionPreset?.lon !== undefined && (
+                    <span className="font-mono">
+                      ({activeRegionPreset.lat.toFixed(4)}, {activeRegionPreset.lon.toFixed(4)})
+                    </span>
+                  )}
+                  {activeRegionPreset?.proxy_note && (
+                    <span>{activeRegionPreset.proxy_note}</span>
+                  )}
+                </div>
+              )}
+
+              {formData.rain_is_official ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-[12px] font-medium text-emerald-900"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                  <div className="flex flex-col gap-0.5">
+                    <span>{t.rainOfficialBadge}</span>
+                    {formData.rain_source_ref.trim() && (
+                      <span className="text-[11px] font-normal text-emerald-800">
+                        {formData.rain_source_ref.trim()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-900"
+                >
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{t.rainProvisionalBadge}</span>
+                </div>
+              )}
+
+              <div className="no-print grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-center pt-0.5">
+                <label
+                  htmlFor="field-rain_is_official"
+                  className="min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-[12px] font-medium text-slate-800 cursor-pointer"
+                >
+                  <input
+                    id="field-rain_is_official"
+                    type="checkbox"
+                    checked={formData.rain_is_official}
+                    onChange={(e) => handleRainOfficialToggle(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-700 shrink-0"
+                  />
+                  <span>{t.rainOfficialCheckboxLabel}</span>
+                </label>
+
+                <input
+                  id="field-rain_source_ref"
+                  type="text"
+                  value={formData.rain_source_ref}
+                  onChange={(e) => updateField('rain_source_ref', e.target.value)}
+                  placeholder={t.rainSourceRefPlaceholder}
+                  aria-label={t.rainSourceRefLabel}
+                  className="w-full h-[36px] px-2.5 rounded-md border border-slate-300 bg-white text-[12.5px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                />
+              </div>
+
+              <div className="print-flex items-center gap-4 text-[8.5pt] font-mono text-slate-700">
+                <span>rain_source: {formData.rain_source}</span>
+                <span>rain_is_official: {formData.rain_is_official ? 'TRUE' : 'FALSE'}</span>
+              </div>
+            </div>
+
             {renderNumberField('geo_temp_min_c', { lockable: true })}
             {renderNumberField('geo_temp_max_c', { lockable: true })}
 

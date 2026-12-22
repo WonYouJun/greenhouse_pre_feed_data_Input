@@ -23,6 +23,7 @@ export type RegionPresetKey =
   | 'KR_JEJU'
   | 'KR_BUSAN'
   | 'KR_ANDONG'
+  | 'KR_YESAN'
   | 'JP_HOKKAIDO'
   | 'JP_TOHOKU_NIIGATA'
   | 'JP_KANTO_SHIZUOKA'
@@ -47,6 +48,9 @@ export type HeatSourceMode = 'hybrid_hp_boiler' | 'boiler_only';
 export type HeatBufferMode = 'shift' | 'peak';
 export type TariffCurrency = 'KRW' | 'USD';
 export type ChamberFootprintMode = 'inside' | 'outside';
+export type RainSourceType =
+  | 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL'
+  | 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
 
 export interface StructuralSpecMember {
   spec: string;
@@ -930,6 +934,10 @@ export interface SiteFormData {
   wind_snow_code_source: string;
   geo_rain_2yr_mm: string;
   geo_rain_10yr_mm: string;
+  rain_source: RainSourceType;
+  rain_is_official: boolean;
+  proxy_station_id: string | null;
+  rain_source_ref: string;
   geo_temp_min_c: string;
   geo_temp_max_c: string;
   geo_soil_type: SoilTypeKey;
@@ -1215,6 +1223,14 @@ export interface RegionPresetSpec {
   label_en: string;
   note_ko: string;
   note_en: string;
+  lat?: number;
+  lon?: number;
+  proxy_station_id?: string | null;
+  proxy_note?: string;
+  rain_annual_mm?: number;
+  rain_days?: number;
+  rain_source?: RainSourceType;
+  rain_is_official?: boolean;
   values?: {
     elevation_m: string;
     geo_wind_ms: string;
@@ -1506,14 +1522,21 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     design_code: 'KDS_41_12_00',
     label_ko: 'KR_DAEGWALLYEONG · 강원 대관령 (폭설 취약)',
     label_en: 'KR_DAEGWALLYEONG · Daegwallyeong, Gangwon (Heavy Snow)',
-    note_ko: '한국 강원 대관령 고랭지 폭설 취약 지역 기본값 (고표고·고적설하중·한랭 조건 반영).',
-    note_en: 'South Korea Daegwallyeong alpine baseline defaults (high elevation, heavy snow & cold).',
+    note_ko: '한국 강원 대관령 고랭지 폭설 취약 지역 기본값 (ASOS 100 대관령 현행 표고 772 m · 고적설하중·한랭 조건 반영).',
+    note_en: 'South Korea Daegwallyeong alpine baseline defaults (ASOS 100, elevation 772 m, heavy snow & cold).',
+    lat: 37.6771,
+    lon: 128.7183,
+    proxy_station_id: '100',
+    rain_annual_mm: 1285.0,
+    rain_days: 117.4,
+    rain_source: 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    rain_is_official: false,
     values: {
-      elevation_m: '772',
+      elevation_m: '772', // 현행 ASOS 100 대관령 표고 (구 842.52 m 제외)
       geo_wind_ms: '32.0',
       geo_snow_kpa: '3.00',
-      geo_rain_2yr_mm: '115',
-      geo_rain_10yr_mm: '190',
+      geo_rain_2yr_mm: '100.5', // ASOS 100 10년 일강수량 Gumbel 임시 추정치
+      geo_rain_10yr_mm: '143.4', // ASOS 100 10년 일강수량 Gumbel 임시 추정치
       geo_temp_min_c: '-23.0',
       geo_temp_max_c: '30.0',
       geo_soil_type: 'rock_gravel',
@@ -1529,14 +1552,21 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     design_code: 'KDS_41_12_00',
     label_ko: 'KR_JEJU · 제주 (강풍·태풍 취약)',
     label_en: 'KR_JEJU · Jeju Island (High Wind · Typhoon)',
-    note_ko: '한국 제주 태풍·강풍 취약 지역 기본값 (고풍속·집중호우·화산암반 지반 참고).',
-    note_en: 'South Korea Jeju Island baseline defaults (severe typhoon wind, heavy rain & volcanic rock/gravel).',
+    note_ko: '한국 제주 태풍·강풍 취약 지역 기본값 (ASOS 184 제주 표고 21 m · 고풍속·집중호우·화산암반 지반 참고).',
+    note_en: 'South Korea Jeju Island baseline defaults (ASOS 184, elevation 21 m, severe typhoon wind & heavy rain).',
+    lat: 33.5141,
+    lon: 126.5297,
+    proxy_station_id: '184',
+    rain_annual_mm: 1413.8,
+    rain_days: 119.8,
+    rain_source: 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    rain_is_official: false,
     values: {
-      elevation_m: '35',
+      elevation_m: '21', // ASOS 184 제주 실표고 20.79 m 반올림
       geo_wind_ms: '40.0',
       geo_snow_kpa: '0.50',
-      geo_rain_2yr_mm: '145',
-      geo_rain_10yr_mm: '240',
+      geo_rain_2yr_mm: '152.9', // ASOS 184 10년 일강수량 Gumbel 임시 추정치
+      geo_rain_10yr_mm: '261.3', // ASOS 184 10년 일강수량 Gumbel 임시 추정치
       geo_temp_min_c: '-2.0',
       geo_temp_max_c: '34.0',
       geo_soil_type: 'rock_gravel',
@@ -1577,12 +1607,17 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     label_en: 'KR_ANDONG · Gyeongbuk Andong (Inland Basin)',
     note_ko: '한국 경북 안동 내륙 분지 기준 기본값 (KDS 41 12 00 / 내재해형 온실 기준·ASOS 136 안동기상대 참고; 북부 봉화·영양 경계 및 산간은 적설 0.75~1.0 kN/m² 별도 검토).',
     note_en: 'South Korea Gyeongbuk Andong inland basin baseline defaults (KDS 41 12 00 / ASOS 136 Andong reference; verify 0.75–1.0 kN/m² snow load near northern Bonghwa/Yeongyang mountainous borders).',
+    lat: 36.5729,
+    lon: 128.7073,
+    proxy_station_id: '136',
+    rain_source: 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    rain_is_official: false,
     values: {
       elevation_m: '141', // ASOS 136 안동기상대 표고 (추후 KMA 지점상세보기 메타데이터 최종 대조 예정)
       geo_wind_ms: '28.0', // KDS 41 12 00 그림 5.5-1(500년 빈도) 28 m/s 및 농식품부 고시 제2022-104호 별표 1(30년 빈도) 28 m/s 일치
       geo_snow_kpa: '0.50', // KDS 41 12 00 그림 4.2-1·4.2.1(3) 최소 지상설하중 (단, 북부 봉화·영양 경계 및 산간은 0.75~1.0 kN/m² 별도 검토 / 내재해형 30년 빈도 적설심 22 cm)
-      geo_rain_2yr_mm: '100', // TODO: 24시간 누적 강우량(mm) — ASOS 136 2016~2025 Gumbel 2년 빈도×1.13(96.8~98.3 mm) 올림, 장기 확률강우량 원표 대조
-      geo_rain_10yr_mm: '175', // TODO: 24시간 누적 강우량(mm) — ASOS 136 2016~2025 Gumbel 10년 빈도(172.1~177.0 mm, 2024-07-08 211.2 mm 포함), 장기 원표 대조
+      geo_rain_2yr_mm: '100', // ASOS 136 10년 일강수량 Gumbel 임시 추정치
+      geo_rain_10yr_mm: '175', // ASOS 136 10년 일강수량 Gumbel 임시 추정치
       geo_temp_min_c: '-15.0', // TODO: ASOS 136 2025년 최저 -14.7°C 포괄(1개년 표본), 다년 장기 극값·TAC 기준 최종 대조
       geo_temp_max_c: '37.2', // TODO: ASOS 136 2025년 최고 극값 37.2°C 참고, 다년 장기 통계 대조
       geo_soil_type: 'normal',
@@ -1592,6 +1627,38 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
       design_summer_rh_pct: '64', // TODO: ASOS 136 2025년 7~8월 주간(09~18h) 평균 64.1% — (35°C, 64%) 엔탈피 95.0 kJ/kg
       max_solar_wm2: '980', // TODO: ASOS 136 2016~2025 일 최대 31.28 MJ/m² FAO-56 sin^1.15 환산 근사(약 981~1,005 W/m²), 시간별 일사 피크 대조
       design_winter_min_temp_c: '-15.0', // TODO: ASOS 136 2025년 최저 -14.7°C 포괄(1개년 표본), 다년 장기 극값·TAC 기준 최종 대조
+    },
+  },
+  {
+    key: 'KR_YESAN',
+    design_code: 'KDS_41_12_00',
+    label_ko: 'KR_YESAN · 충남 예산 (서해안 내륙)',
+    label_en: 'KR_YESAN · Chungnam Yesan (West Coast Inland)',
+    note_ko: '한국 충남 예산 서해안 내륙 기본값 (기상 프록시: 홍성 177, 서해안 비교: 서산 129 / [별표 1] 30년 빈도 적설심 26 cm × 0.02 = 0.52 kN/m², 최소 지상설하중 0.50 kN/m² 참고).',
+    note_en: 'South Korea Chungnam Yesan west coast inland baseline defaults (Weather proxy: Hongseong 177, comparison: Seosan 129 / 26 cm × 0.02 = 0.52 kN/m² snow load; min ground snow 0.50 kN/m² ref).',
+    lat: 36.6576,
+    lon: 126.6877,
+    proxy_station_id: '177',
+    proxy_note: '기상 프록시: 홍성(177), 서해안 비교: 서산(129)',
+    rain_annual_mm: 1324.9,
+    rain_days: 106.1,
+    rain_source: 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    rain_is_official: false,
+    values: {
+      elevation_m: '28', // 홍성(177) 현행 프록시 표고 (실제 27.74 m)
+      geo_wind_ms: '30.0', // KDS 41 12 00 충남 예산 기본풍속
+      geo_snow_kpa: '0.52', // [별표 1] 30년 빈도 적설심 26 cm × 0.02 환산 (최소 지상설하중 0.50 kN/m² 참고)
+      geo_rain_2yr_mm: '137.4', // 홍성(177) 10년 일강수량 Gumbel 임시 추정치
+      geo_rain_10yr_mm: '252.1', // 홍성(177) 10년 일강수량 Gumbel 임시 추정치
+      geo_temp_min_c: '-14.0', // 참고값 (홍성 177 장기 통계 최종 대조 권장)
+      geo_temp_max_c: '35.5', // 참고값 (홍성 177 장기 통계 최종 대조 권장)
+      geo_soil_type: 'normal',
+      geo_hail_tornado_risk: false,
+      water_reg_flag: false,
+      design_summer_temp_c: '34.5', // 참고값 (충남 서해안 내륙)
+      design_summer_rh_pct: '68', // 참고값 (충남 서해안 내륙)
+      max_solar_wm2: '997', // 홍성(177) 1h 최다일사량 P99
+      design_winter_min_temp_c: '-12.0', // 참고값 (충남 서해안 내륙)
     },
   },
 
@@ -2205,6 +2272,10 @@ export function createDefaultFormData(): SiteFormData {
     wind_snow_code_source: FIELD_DEFAULTS.wind_snow_code_source!,
     geo_rain_2yr_mm: '',
     geo_rain_10yr_mm: '',
+    rain_source: 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL',
+    rain_is_official: false,
+    proxy_station_id: null,
+    rain_source_ref: '',
     geo_temp_min_c: '',
     geo_temp_max_c: '',
     geo_soil_type: '',
@@ -2844,6 +2915,13 @@ export function buildExportPayload(data: SiteFormData) {
     wind_snow_code_source: data.wind_snow_code_source.trim(),
     geo_rain_2yr_mm: toNumOrNull(data.geo_rain_2yr_mm),
     geo_rain_10yr_mm: toNumOrNull(data.geo_rain_10yr_mm),
+    rain_source: data.rain_source,
+    rain_is_official: Boolean(data.rain_is_official),
+    proxy_station_id:
+      data.proxy_station_id && data.proxy_station_id.trim() !== ''
+        ? data.proxy_station_id.trim()
+        : null,
+    ...(data.rain_source_ref.trim() ? { rain_source_ref: data.rain_source_ref.trim() } : {}),
     geo_temp_min_c: toNumOrNull(data.geo_temp_min_c),
     geo_temp_max_c: toNumOrNull(data.geo_temp_max_c),
     geo_soil_type: data.geo_soil_type,
@@ -3083,6 +3161,10 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['02. Weather & Soil', 'wind_snow_code_source', lang === 'ko' ? '풍속·적설 설계 규준 출처' : 'Wind & Snow Code Source', data.wind_snow_code_source, 'TEXT'],
     ['02. Weather & Soil', 'geo_rain_2yr_mm', lang === 'ko' ? '2년 빈도 강우량' : '2-yr Rainfall', data.geo_rain_2yr_mm, 'mm'],
     ['02. Weather & Soil', 'geo_rain_10yr_mm', lang === 'ko' ? '10년 빈도 강우량' : '10-yr Rainfall', data.geo_rain_10yr_mm, 'mm'],
+    ['02. Weather & Soil', 'rain_source', lang === 'ko' ? '확률강우량 출처 구분' : 'Rainfall Source Type', data.rain_source, 'CODE'],
+    ['02. Weather & Soil', 'rain_is_official', lang === 'ko' ? '확률강우량 공식 확정 여부' : 'Rainfall Official Flag', data.rain_is_official ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['02. Weather & Soil', 'proxy_station_id', lang === 'ko' ? '기상 관측소/프록시 ID' : 'Weather Proxy Station ID', data.proxy_station_id ?? '', 'ID'],
+    ['02. Weather & Soil', 'rain_source_ref', lang === 'ko' ? '확률강우량 근거 메모' : 'Rainfall Source Reference', data.rain_source_ref, 'TEXT'],
     ['02. Weather & Soil', 'geo_temp_min_c', lang === 'ko' ? '외기 최저온도' : 'Min Outdoor Temp', data.geo_temp_min_c, 'degC'],
     ['02. Weather & Soil', 'geo_temp_max_c', lang === 'ko' ? '외기 최고온도' : 'Max Outdoor Temp', data.geo_temp_max_c, 'degC'],
     ['02. Weather & Soil', 'geo_soil_type', lang === 'ko' ? '토질 유형' : 'Soil Type', data.geo_soil_type, '-'],
@@ -3553,8 +3635,34 @@ export function parseImportedJsonWithMeta(raw: unknown): {
       obj.wind_snow_code_source,
       getDefaultWindSnowCodeSource(resolvedDesignCode)
     ),
-    geo_rain_2yr_mm: cleanNumStr(obj.geo_rain_2yr_mm),
-    geo_rain_10yr_mm: cleanNumStr(obj.geo_rain_10yr_mm),
+    geo_rain_2yr_mm: cleanNumStr(obj.geo_rain_2yr_mm ?? obj.geo_rain_2yr_24h_mm),
+    geo_rain_10yr_mm: cleanNumStr(obj.geo_rain_10yr_mm ?? obj.geo_rain_10yr_24h_mm),
+    ...(() => {
+      const rawRainSource = cleanStr(obj.rain_source);
+      const isValidOfficialSource = rawRainSource === 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
+      const isValidProvisionalSource = rawRainSource === 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL';
+      const rainIsOfficial = hasOwn('rain_is_official')
+        ? cleanBool(obj.rain_is_official, false)
+        : isValidOfficialSource;
+      const rainSource: RainSourceType = isValidOfficialSource
+        ? 'MOE_KWRA_2019_APPENDIX_OFFICIAL'
+        : isValidProvisionalSource
+          ? 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL'
+          : rainIsOfficial
+            ? 'MOE_KWRA_2019_APPENDIX_OFFICIAL'
+            : 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL';
+      const resolvedPresetKey = (validPresets.has(presetRaw) ? presetRaw : 'CUSTOM') as RegionPresetKey;
+      const matchedPreset = REGION_PRESETS.find((p) => p.key === resolvedPresetKey);
+      const proxyStationId = hasOwn('proxy_station_id')
+        ? cleanStr(obj.proxy_station_id) || null
+        : matchedPreset?.proxy_station_id ?? null;
+      return {
+        rain_source: rainSource,
+        rain_is_official: rainIsOfficial,
+        proxy_station_id: proxyStationId,
+        rain_source_ref: cleanStr(obj.rain_source_ref),
+      };
+    })(),
     geo_temp_min_c: cleanNumStr(obj.geo_temp_min_c),
     geo_temp_max_c: cleanNumStr(obj.geo_temp_max_c),
     geo_soil_type: (validSoils.has(soilRaw) ? soilRaw : '') as SoilTypeKey,

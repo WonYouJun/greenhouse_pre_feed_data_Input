@@ -130,20 +130,20 @@ export const FIELD_SPECS = {
     label_en: '2-Year Return Rainfall',
     unit_ko: 'mm',
     unit_en: 'mm',
-    guide_ko: '예: 94 (지붕 거터 및 우수 저류조 1차 검토용 24hr 기준)',
-    guide_en: 'e.g. 94 (24-hr 2-year storm depth for pond sizing)',
-    placeholder_ko: '예: 94',
-    placeholder_en: 'e.g. 94',
+    guide_ko: '24시간 누적 기준(mm) — 프리셋 적용 중에도 표준지침 별첨-3·WAMIS 확정값 직접 수정 가능',
+    guide_en: '24-hr depth (mm) — Editable even with a preset active for official MOE/KWRA or WAMIS values',
+    placeholder_ko: '예: 137.4',
+    placeholder_en: 'e.g. 137.4',
   },
   geo_rain_10yr_mm: {
     label_ko: '10년 빈도 강우량',
     label_en: '10-Year Return Rainfall',
     unit_ko: 'mm',
     unit_en: 'mm',
-    guide_ko: '예: 147 (비상 배수 및 우수관로 용량 검토용 24hr 기준)',
-    guide_en: 'e.g. 147 (24-hr 10-year storm depth for overflow)',
-    placeholder_ko: '예: 147',
-    placeholder_en: 'e.g. 147',
+    guide_ko: '24시간 누적 기준(mm) — 프리셋 적용 중에도 표준지침 별첨-3·WAMIS 확정값 직접 수정 가능',
+    guide_en: '24-hr depth (mm) — Editable even with a preset active for official MOE/KWRA or WAMIS values',
+    placeholder_ko: '예: 252.1',
+    placeholder_en: 'e.g. 252.1',
   },
   geo_temp_min_c: {
     label_ko: '외기 최저온도 (극값)',
@@ -1744,6 +1744,11 @@ export const UI_COPY: Record<
     presetLockedBanner: (preset: string) => string;
     presetCustomBanner: string;
     switchToCustomBtn: string;
+    rainProvisionalBadge: string;
+    rainOfficialBadge: string;
+    rainOfficialCheckboxLabel: string;
+    rainSourceRefLabel: string;
+    rainSourceRefPlaceholder: string;
     validationSummaryTitle: (count: number) => string;
     validationAllOk: string;
     hailTrue: string;
@@ -1949,6 +1954,14 @@ export const UI_COPY: Record<
     presetCustomBanner:
       '직접 입력(CUSTOM) 모드 활성화됨 — 기상청, ASCE 7 Hazard Tool, 지반조사 보고서 등 실제 부지 기준값을 직접 입력·수정할 수 있습니다.',
     switchToCustomBtn: '현재 값 유지하며 직접 수정(CUSTOM)으로 전환',
+    rainProvisionalBadge:
+      '10년 일강수량 기반 Gumbel 임시 추정치(극한 호우 과대추정 가능) — 표준지침 별첨-3 또는 WAMIS 확정값 교체 권장',
+    rainOfficialBadge:
+      '공식 확정값 적용됨 (MOE_KWRA_2019_APPENDIX_OFFICIAL · 표준지침 별첨-3 / WAMIS)',
+    rainOfficialCheckboxLabel:
+      '공식 확정값 사용 (「홍수량 산정 표준지침(2019)」 별첨-3 또는 WAMIS 확정)',
+    rainSourceRefLabel: '확률강우량 근거 메모 (rain_source_ref, 선택)',
+    rainSourceRefPlaceholder: '예: 홍수량 산정 표준지침(2019) 별첨-3 / WAMIS 홍성지점',
     validationSummaryTitle: (count) => `회신 전 확인 필요: 미입력 또는 점검 항목 ${count}건`,
     validationAllOk: '모든 필수 입력 항목 및 기본 정합성 검사가 완료되었습니다.',
     hailTrue: 'TRUE (우박·돌풍 위험 지역 해당)',
@@ -2163,6 +2176,14 @@ export const UI_COPY: Record<
     presetCustomBanner:
       'CUSTOM manual input mode active — Enter or edit site-specific parameters directly from official meteorological and geotechnical reports.',
     switchToCustomBtn: 'Keep values & switch to CUSTOM',
+    rainProvisionalBadge:
+      'Provisional 10-yr daily Gumbel estimate (may overestimate extreme storms) — replace with MOE/KWRA 2019 Appendix-3 or WAMIS official value.',
+    rainOfficialBadge:
+      'Official confirmed rainfall applied (MOE_KWRA_2019_APPENDIX_OFFICIAL)',
+    rainOfficialCheckboxLabel:
+      'Mark as official confirmed value (MOE/KWRA 2019 Appendix-3 or WAMIS)',
+    rainSourceRefLabel: 'Rainfall source reference (rain_source_ref, optional)',
+    rainSourceRefPlaceholder: 'e.g. MOE/KWRA 2019 Appendix-3 / WAMIS Hongseong',
     validationSummaryTitle: (count) => `Pre-submission check: ${count} missing or flagged item(s)`,
     validationAllOk: 'All required fields and input sanity checks are complete.',
     hailTrue: 'TRUE (Hail / Tornado Risk Zone)',
