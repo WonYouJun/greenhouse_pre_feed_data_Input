@@ -1955,7 +1955,7 @@ export const UI_COPY: Record<
       '직접 입력(CUSTOM) 모드 활성화됨 — 기상청, ASCE 7 Hazard Tool, 지반조사 보고서 등 실제 부지 기준값을 직접 입력·수정할 수 있습니다.',
     switchToCustomBtn: '현재 값 유지하며 직접 수정(CUSTOM)으로 전환',
     rainProvisionalBadge:
-      '10년 일강수량 기반 Gumbel 임시 추정치(극한 호우 과대추정 가능) — 표준지침 별첨-3 또는 WAMIS 확정값 교체 권장',
+      '10년 일강수량 기반 Gumbel 분포 지점빈도해석(모멘트법, MoM) 임시 추정치(극한 호우 과대추정 가능) — 표준지침 별첨-3 또는 WAMIS 확정값 교체 권장',
     rainOfficialBadge:
       '공식 확정값 적용됨 (MOE_KWRA_2019_APPENDIX_OFFICIAL · 표준지침 별첨-3 / WAMIS)',
     rainOfficialCheckboxLabel:
@@ -2177,7 +2177,7 @@ export const UI_COPY: Record<
       'CUSTOM manual input mode active — Enter or edit site-specific parameters directly from official meteorological and geotechnical reports.',
     switchToCustomBtn: 'Keep values & switch to CUSTOM',
     rainProvisionalBadge:
-      'Provisional 10-yr daily Gumbel estimate (may overestimate extreme storms) — replace with MOE/KWRA 2019 Appendix-3 or WAMIS official value.',
+      'Provisional 10-yr daily rainfall estimate via Gumbel point frequency analysis (MoM; may overestimate extreme storms) — replace with MOE/KWRA 2019 Appendix-3 or WAMIS official value.',
     rainOfficialBadge:
       'Official confirmed rainfall applied (MOE_KWRA_2019_APPENDIX_OFFICIAL)',
     rainOfficialCheckboxLabel:
