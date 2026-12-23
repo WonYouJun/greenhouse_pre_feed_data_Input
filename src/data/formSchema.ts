@@ -1148,8 +1148,7 @@ export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   ref_emer_hours: '72',
   ref_gen_load_factor: '0.8',
   ref_fuel_spec_l_kwh: '0.27',
-  // Mod 1 extra defaults
-  arch_truss_height_m: '0.7',
+  // Mod 1 extra defaults (arch_truss_height_m is AUTO from arch_span_m)
   ref_fa_col_mpa: '80.0',
   ref_fa_truss_mpa: '120.0',
   // Mod 5 defaults (MOD5_KEYS)
@@ -1246,6 +1245,14 @@ export interface RegionPresetSpec {
     design_summer_rh_pct: string;
     max_solar_wm2: string;
     design_winter_min_temp_c: string;
+  };
+  tariffDefaults?: {
+    tariff_currency: TariffCurrency;
+    tariff_elec_per_kwh: string;
+    tariff_lng_per_kg: string;
+    tariff_co2_per_kg: string;
+    wb_tariff_external_per_m3: string;
+    wb_tariff_wastewater_per_m3: string;
   };
 }
 
@@ -1382,8 +1389,8 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     design_code: 'ASCE_7_22',
     label_ko: 'US_MD_RISINGSUN · 메릴랜드 Rising Sun (동북부 다설·한랭)',
     label_en: 'US_MD_RISINGSUN · Maryland Rising Sun (Northeast Snow · Cold)',
-    note_ko: '미국 동북부 메릴랜드 Rising Sun 기준 기본값 (동절기 적설 및 한랭 조건 반영).',
-    note_en: 'US Northeast Maryland Rising Sun baseline defaults (winter snow load & cold ambient profile).',
+    note_ko: '미국 동북부 메릴랜드 Rising Sun 기준 기본값 (동절기 적설·한랭 조건 및 2026년 메릴랜드 USD 참고 단가 자동 연동).',
+    note_en: 'US Northeast Maryland Rising Sun baseline defaults (winter snow/cold & 2026 Maryland USD reference tariffs).',
     values: {
       elevation_m: '120',
       geo_wind_ms: '49.2',
@@ -1398,6 +1405,14 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
       design_summer_rh_pct: '65',
       max_solar_wm2: '900',
       design_winter_min_temp_c: '-14.0',
+    },
+    tariffDefaults: {
+      tariff_currency: 'USD',
+      tariff_elec_per_kwh: '0.1421', // 산업용 평균 (상업용 $0.1674/kWh 참고)
+      tariff_lng_per_kg: '0.64', // 약 $13.20~$15.34/Mcf, LHV 49 MJ/kg 환산($0.59~$0.69/kg)
+      tariff_co2_per_kg: '0.72', // 북미 벌크 $650~$780/MT 중앙값
+      wb_tariff_external_per_m3: '2.42', // MD FY2027 상수도 종량제 $1.72~$3.12/m³ 중앙값
+      wb_tariff_wastewater_per_m3: '3.89', // MD FY2027 하수·폐수 $2.70~$5.07/m³ 중앙값 (관개 계량기 분리·기본료/할증 별도)
     },
   },
   {
@@ -2291,7 +2306,7 @@ export function createDefaultFormData(): SiteFormData {
     arch_section_m: '',
     eave_height_m: '',
     roof_height_m: '',
-    arch_truss_height_m: FIELD_DEFAULTS.arch_truss_height_m!,
+    arch_truss_height_m: '', // blank = AUTO from arch_span_m
     arch_col_spec: '',
     arch_truss_spec: '',
     arch_truss_web_spec: '',
@@ -2422,6 +2437,18 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('arch_section_m', 4, '섹션 간격', 'Bay / Section Spacing');
   checkRequired('eave_height_m', 4, '측고', 'Eave Height');
   checkRequired('roof_height_m', 4, '지붕고', 'Roof Ridge Height');
+  if (data.arch_truss_height_m.trim() !== '') {
+    const thNum = parseFloat(data.arch_truss_height_m);
+    if (Number.isNaN(thNum) || thNum <= 0) {
+      issues.push({
+        field: 'arch_truss_height_m',
+        section: 4,
+        message_ko: '트러스 유효 높이 (arch_truss_height_m) OVERRIDE 값은 0보다 커야 합니다.',
+        message_en: 'Truss Effective Depth (arch_truss_height_m) override must be greater than 0.',
+        severity: 'logic',
+      });
+    }
+  }
   if (data.arch_gutter_per_span.trim() !== '') {
     const gNum = parseFloat(data.arch_gutter_per_span);
     if (Number.isNaN(gNum) || gNum <= 0) {
@@ -2752,6 +2779,34 @@ export function sanitizeFileSlug(name: string): string {
   );
 }
 
+export function calcRecommendedTrussHeightM(spanM: number): number {
+  if (!Number.isFinite(spanM) || spanM <= 8.0) return 0.5;
+  if (spanM >= 12.8) return 0.75;
+  if (Math.abs(spanM - 9.6) < 1e-9) return 0.6;
+  if (spanM < 9.6) {
+    const ratio = (spanM - 8.0) / (9.6 - 8.0);
+    return Math.round((0.5 + ratio * (0.6 - 0.5)) * 100) / 100;
+  }
+  const ratio = (spanM - 9.6) / (12.8 - 9.6);
+  return Math.round((0.6 + ratio * (0.75 - 0.6)) * 100) / 100;
+}
+
+export function resolveEffectiveTrussHeightM(
+  spanRaw: string | number | null | undefined,
+  trussOverrideRaw: string | number | null | undefined
+): number {
+  const ov =
+    typeof trussOverrideRaw === 'number'
+      ? trussOverrideRaw
+      : parseFloat(String(trussOverrideRaw ?? ''));
+  if (Number.isFinite(ov) && ov > 0) {
+    return Math.round(ov * 100) / 100;
+  }
+  const span =
+    typeof spanRaw === 'number' ? spanRaw : parseFloat(String(spanRaw ?? ''));
+  return calcRecommendedTrussHeightM(Number.isFinite(span) && span > 0 ? span : 8.0);
+}
+
 export const MOD1_EXTRA_KEYS = [
   'arch_truss_height_m',
   'arch_col_spec',
@@ -2969,7 +3024,7 @@ export function buildExportPayload(data: SiteFormData) {
     arch_section_m: toNumOrNull(data.arch_section_m),
     eave_height_m: toNumOrNull(data.eave_height_m),
     roof_height_m: toNumOrNull(data.roof_height_m),
-    arch_truss_height_m: toNumOrNull(data.arch_truss_height_m),
+    arch_truss_height_m: resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m),
     arch_col_spec: data.arch_col_spec.trim() || null,
     arch_truss_spec: data.arch_truss_spec.trim() || null,
     arch_truss_web_spec: data.arch_truss_web_spec.trim() || null,
@@ -3213,7 +3268,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'arch_section_m', lang === 'ko' ? '섹션 간격' : 'Bay / Section Spacing', data.arch_section_m, 'm'],
     ['04. Structure & Loads', 'eave_height_m', lang === 'ko' ? '측고' : 'Eave Height', data.eave_height_m, 'm'],
     ['04. Structure & Loads', 'roof_height_m', lang === 'ko' ? '지붕고' : 'Roof Ridge Height', data.roof_height_m, 'm'],
-    ['04. Structure & Loads', 'arch_truss_height_m', lang === 'ko' ? '트러스 유효 높이' : 'Truss Depth', data.arch_truss_height_m, 'm'],
+    ['04. Structure & Loads', 'arch_truss_height_m', lang === 'ko' ? '트러스 유효 높이' : 'Truss Depth', String(resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m)), 'm'],
     ['04. Structure & Loads', 'arch_col_spec', lang === 'ko' ? '기둥 단면 규격 (공란=AUTO)' : 'Column Section Spec (blank=AUTO)', data.arch_col_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_truss_spec', lang === 'ko' ? '트러스 주부재 규격 (공란=AUTO)' : 'Truss Chord Spec (blank=AUTO)', data.arch_truss_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_truss_web_spec', lang === 'ko' ? '트러스 래티스 규격 (공란=AUTO)' : 'Truss Web Spec (blank=AUTO)', data.arch_truss_web_spec, 'SPEC'],
@@ -3678,7 +3733,7 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     arch_section_m: cleanNumStr(obj.arch_section_m),
     eave_height_m: cleanNumStr(obj.eave_height_m ?? obj.arch_eave_h_m),
     roof_height_m: cleanNumStr(obj.roof_height_m ?? obj.arch_roof_h_m),
-    arch_truss_height_m: cleanNumStrOrDefault(obj.arch_truss_height_m, defaults.arch_truss_height_m),
+    arch_truss_height_m: cleanNumStr(obj.arch_truss_height_m),
     arch_col_spec: cleanStr(obj.arch_col_spec),
     arch_truss_spec: cleanStr(obj.arch_truss_spec),
     arch_truss_web_spec: cleanStr(obj.arch_truss_web_spec),

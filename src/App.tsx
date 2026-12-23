@@ -33,6 +33,7 @@ import {
   adjustCropAreaOnEdit,
   buildCsvContent,
   buildExportPayload,
+  calcRecommendedTrussHeightM,
   computeAutoStructCropValues,
   countFilledScreenLayers,
   createCropFromPreset,
@@ -44,6 +45,7 @@ import {
   getFilteredPresetGroups,
   getFilteredPresets,
   getStructuralCatalogByDesignCode,
+  inferCropPresetKey,
   isCropPresetDefault,
   parseImportedJsonWithMeta,
   parsePositiveArea,
@@ -259,6 +261,23 @@ export default function App() {
     () => REGION_PRESETS.find((p) => p.key === formData.region_preset),
     [formData.region_preset]
   );
+  const hasStrawberryCrop = useMemo(
+    () =>
+      formData.crop_mix.some(
+        (c) =>
+          c.preset_key === 'strawberry' ||
+          inferCropPresetKey(c.crop_name) === 'strawberry'
+      ),
+    [formData.crop_mix]
+  );
+  const parsedSpanM = useMemo(() => {
+    const n = parseFloat(formData.arch_span_m);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }, [formData.arch_span_m]);
+  const recommendedTrussHeightM = useMemo(
+    () => calcRecommendedTrussHeightM(parsedSpanM ?? 8.0),
+    [parsedSpanM]
+  );
   const customPreset = REGION_PRESETS[0];
 
   const showToast = (msg: string, durationMs = 3400) => {
@@ -411,6 +430,7 @@ export default function App() {
         ...(preset.rain_days !== undefined
           ? { wb_rain_days_yr: String(preset.rain_days) }
           : {}),
+        ...(preset.tariffDefaults ?? {}),
       };
     });
   };
@@ -1590,7 +1610,78 @@ export default function App() {
             {renderNumberField('arch_section_m')}
             {renderNumberField('eave_height_m')}
             {renderNumberField('roof_height_m')}
-            {renderNumberField('arch_truss_height_m')}
+            {hasStrawberryCrop && (
+              <div className="no-print flex justify-end -mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      eave_height_m: '6.0',
+                      roof_height_m: '7.2',
+                    }));
+                    showToast(t.strawberryHeightToast);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#0f4c5c]/30 bg-[#eef6f8] hover:bg-[#dfeff3] text-[12px] font-semibold text-[#0b3a46] transition-colors cursor-pointer"
+                >
+                  {t.strawberryHeightBtn}
+                </button>
+              </div>
+            )}
+            {(() => {
+              const isTrussOverride = formData.arch_truss_height_m.trim() !== '';
+              return (
+                <FieldRow
+                  fieldKey="arch_truss_height_m"
+                  lang={lang}
+                  isMissing={validation.missingFields.has('arch_truss_height_m')}
+                  isAutoOptional={!isTrussOverride}
+                  autoBadgeText={t.autoDefaultBadge}
+                  isOverrideActive={isTrussOverride}
+                  overrideBadgeText={t.overrideBadge}
+                >
+                  <input
+                    id="field-arch_truss_height_m"
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    value={formData.arch_truss_height_m}
+                    onChange={(e) => updateField('arch_truss_height_m', e.target.value)}
+                    placeholder={`AUTO: ${recommendedTrussHeightM.toFixed(2)}`}
+                    className={`${inputBaseClass('arch_truss_height_m')} font-mono tabular-nums ${
+                      isTrussOverride ? 'border-amber-400 bg-amber-50/30' : ''
+                    }`}
+                  />
+                  <div className="no-print flex items-center justify-between gap-2 text-[11.5px] leading-tight">
+                    <span
+                      className={`font-mono tabular-nums ${
+                        isTrussOverride
+                          ? 'text-amber-800 font-semibold'
+                          : 'text-[#0f4c5c] font-semibold'
+                      }`}
+                    >
+                      {isTrussOverride
+                        ? t.overrideTrussHeightHint(recommendedTrussHeightM)
+                        : t.autoTrussHeightPreview(recommendedTrussHeightM, parsedSpanM)}
+                    </span>
+                    {isTrussOverride && (
+                      <button
+                        type="button"
+                        onClick={() => updateField('arch_truss_height_m', '')}
+                        className="text-[11px] font-semibold text-[#0f4c5c] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                      >
+                        {t.resetToAutoBtn}
+                      </button>
+                    )}
+                  </div>
+                  <div className="print-only text-[7.5pt] text-slate-600 font-mono">
+                    {isTrussOverride
+                      ? `OVERRIDE (${formData.arch_truss_height_m} m)`
+                      : `AUTO: ${recommendedTrussHeightM.toFixed(2)} m`}
+                  </div>
+                </FieldRow>
+              );
+            })()}
             {(() => {
               const catalog = getStructuralCatalogByDesignCode(
                 formData.ref_design_code,

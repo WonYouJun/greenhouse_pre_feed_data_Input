@@ -252,8 +252,8 @@ export const FIELD_SPECS = {
     label_en: 'Eave / Gutter Height',
     unit_ko: 'm',
     unit_en: 'm',
-    guide_ko: '예: 5.5 ~ 7.0 (지반면에서 거터 하단까지 높이)',
-    guide_en: 'e.g. 5.5 ~ 7.0 (Floor to gutter bottom height)',
+    guide_ko: '예: 5.5 ~ 7.0 (거터 하단까지) · 딸기 벤로형 표준: 측고 6.0 m / 용마루 7.2 m (다설·보고서 확장 시 6.5 / 7.7 m, 지붕 피크 약 1.2 m)',
+    guide_en: 'e.g. 5.5 ~ 7.0 (to gutter bottom) · Venlo strawberry std: eave 6.0 m / ridge 7.2 m (heavy snow/report: 6.5 / 7.7 m, roof peak ~1.2 m)',
     placeholder_ko: '예: 6.0',
     placeholder_en: 'e.g. 6.0',
   },
@@ -262,20 +262,20 @@ export const FIELD_SPECS = {
     label_en: 'Roof Ridge Height',
     unit_ko: 'm',
     unit_en: 'm',
-    guide_ko: '예: 7.8 ~ 9.8 (지반면에서 지붕 최고점까지 높이, 측고 초과 필수)',
-    guide_en: 'e.g. 7.8 ~ 9.8 (Floor to roof apex; must exceed eave height)',
-    placeholder_ko: '예: 8.4',
-    placeholder_en: 'e.g. 8.4',
+    guide_ko: '예: 7.8 ~ 9.8 (지붕 최고점, 측고 초과 필수) · 딸기 벤로형 표준: 용마루 7.2 m (다설·확장 시 7.7 m, 지붕 피크 약 1.2 m)',
+    guide_en: 'e.g. 7.8 ~ 9.8 (roof apex; must exceed eave) · Venlo strawberry std: ridge 7.2 m (heavy snow/report: 7.7 m, roof peak ~1.2 m)',
+    placeholder_ko: '예: 7.2',
+    placeholder_en: 'e.g. 7.2',
   },
   arch_truss_height_m: {
     label_ko: '트러스 유효 높이',
     label_en: 'Truss Effective Depth',
     unit_ko: 'm',
     unit_en: 'm',
-    guide_ko: '기본값: 0.7 (트러스 주부재 축력 산정용 유효 춤)',
-    guide_en: 'Default: 0.7 (Effective truss depth for chord axial sizing)',
-    placeholder_ko: '0.7',
-    placeholder_en: '0.7',
+    guide_ko: '상현재 중심(도심)부터 하현재 중심(도심)까지의 거리 (Center-to-Center, m). 외경 총 높이(out-to-out)가 아니며, 스팬(arch_span_m) 변경 시 자동 권장값이 계산됩니다. (직접 입력 시 OVERRIDE)',
+    guide_en: 'Center-to-center distance between top and bottom chord centroids (m), NOT out-to-out depth. Auto-calculated from arch_span_m unless manually overridden.',
+    placeholder_ko: 'AUTO (스팬 연동)',
+    placeholder_en: 'AUTO (from span)',
   },
   arch_col_spec: {
     label_ko: '기둥 단면 규격',
@@ -1090,8 +1090,8 @@ export const FIELD_SPECS = {
     label_en: 'Electricity Tariff (Optional)',
     unit_ko: '원/kWh',
     unit_en: 'KRW/kWh',
-    guide_ko: '공란(null) = 미산정 (입력 시 연간 전력 OPEX 자동 추정)',
-    guide_en: 'Blank (null) = Omitted (enter to estimate annual electricity OPEX)',
+    guide_ko: '공란(null) = 미산정 · US_MD_RISINGSUN 참고: 산업용 평균 $0.1421/kWh (상업용 $0.1674/kWh 참고)',
+    guide_en: 'Blank (null) = Omitted · US_MD_RISINGSUN ref: industrial avg $0.1421/kWh (commercial $0.1674/kWh ref)',
     placeholder_ko: '선택 입력 (공란=미산정)',
     placeholder_en: 'Optional (blank=omit)',
   },
@@ -1100,8 +1100,8 @@ export const FIELD_SPECS = {
     label_en: 'LNG Fuel Tariff (Optional)',
     unit_ko: '원/kg',
     unit_en: 'KRW/kg',
-    guide_ko: '공란(null) = 미산정 (입력 시 연간 연료 OPEX 자동 추정)',
-    guide_en: 'Blank (null) = Omitted (enter to estimate annual LNG OPEX)',
+    guide_ko: '공란(null) = 미산정 · US_MD_RISINGSUN 참고: $0.64/kg ($13.20~$15.34/Mcf, LHV 49 MJ/kg 환산 약 $0.59~$0.69/kg)',
+    guide_en: 'Blank (null) = Omitted · US_MD_RISINGSUN ref: $0.64/kg ($13.20–$15.34/Mcf, LHV 49 MJ/kg ≈ $0.59–$0.69/kg)',
     placeholder_ko: '선택 입력 (공란=미산정)',
     placeholder_en: 'Optional (blank=omit)',
   },
@@ -1110,8 +1110,8 @@ export const FIELD_SPECS = {
     label_en: 'Liquid CO₂ Tariff (Optional)',
     unit_ko: '원/kg',
     unit_en: 'KRW/kg',
-    guide_ko: '공란(null) = 미산정 (입력 시 연간 액화 CO₂ OPEX 자동 추정)',
-    guide_en: 'Blank (null) = Omitted (enter to estimate annual CO₂ OPEX)',
+    guide_ko: '공란(null) = 미산정 · US_MD_RISINGSUN 참고: $0.72/kg (북미 벌크 $650~$780/MT 중앙값)',
+    guide_en: 'Blank (null) = Omitted · US_MD_RISINGSUN ref: $0.72/kg (North America bulk $650–$780/MT median)',
     placeholder_ko: '선택 입력 (공란=미산정)',
     placeholder_en: 'Optional (blank=omit)',
   },
@@ -1604,8 +1604,8 @@ export const FIELD_SPECS = {
     label_en: 'External Water Tariff (Optional)',
     unit_ko: '원/m³',
     unit_en: 'KRW/m³',
-    guide_ko: '공란(null) = 미산정 (통화는 모듈 ⑤ tariff_currency와 동일)',
-    guide_en: 'Blank (null) = Omitted (currency follows Mod 5 tariff_currency)',
+    guide_ko: '공란(null) = 미산정 (통화=모듈⑤ 동일) · US_MD_RISINGSUN 참고: FY2027 상수도 종량제 $1.72~$3.12/m³ 중앙값 $2.42/m³',
+    guide_en: 'Blank (null) = Omitted (Mod 5 currency) · US_MD_RISINGSUN ref: MD FY2027 water $1.72–$3.12/m³ (median $2.42/m³)',
     placeholder_ko: '선택 입력 (공란=미산정)',
     placeholder_en: 'Optional (blank=omit)',
   },
@@ -1614,8 +1614,8 @@ export const FIELD_SPECS = {
     label_en: 'Wastewater Tariff (Optional)',
     unit_ko: '원/m³',
     unit_en: 'KRW/m³',
-    guide_ko: '공란(null) = 미산정 (통화는 모듈 ⑤ tariff_currency와 동일)',
-    guide_en: 'Blank (null) = Omitted (currency follows Mod 5 tariff_currency)',
+    guide_ko: '공란(null) = 미산정 · US_MD_RISINGSUN 참고: FY2027 하수·폐수 $2.70~$5.07/m³ 중앙값 $3.89/m³ (관개 전용 계량기 분리 및 기본료·할증 별도)',
+    guide_en: 'Blank (null) = Omitted · US_MD_RISINGSUN ref: MD FY2027 sewer $2.70–$5.07/m³ (median $3.89/m³; irrigation meter separation & base/surcharge extra)',
     placeholder_ko: '선택 입력 (공란=미산정)',
     placeholder_en: 'Optional (blank=omit)',
   },
@@ -1741,6 +1741,10 @@ export const UI_COPY: Record<
     autoCropLoadPreview: (val: number, crop: string) => string;
     overrideGutterHint: (val: number) => string;
     overrideCropLoadHint: (val: number) => string;
+    autoTrussHeightPreview: (val: number, spanM: number | null) => string;
+    overrideTrussHeightHint: (val: number) => string;
+    strawberryHeightBtn: string;
+    strawberryHeightToast: string;
     presetLockedBanner: (preset: string) => string;
     presetCustomBanner: string;
     switchToCustomBtn: string;
@@ -1949,6 +1953,12 @@ export const UI_COPY: Record<
       `수동 입력(OVERRIDE) 저장됨 · 작물 자동값: ${val} 열/span`,
     overrideCropLoadHint: (val) =>
       `수동 입력(OVERRIDE) 저장됨 · 작물 자동값: ${val.toFixed(3)} kN/m²`,
+    autoTrussHeightPreview: (val, spanM) =>
+      `AUTO: ${val.toFixed(2)} m${spanM !== null ? ` (스팬 ${spanM} m 기준)` : ' (기본 8.0 m 기준)'}${val === 0.5 ? ' · 보수적 검토 시 0.45 m 참고' : ''} · JSON: ${val.toFixed(2)}`,
+    overrideTrussHeightHint: (val) =>
+      `수동 입력(OVERRIDE) 저장됨 · 스팬 연동 권장값: ${val.toFixed(2)} m`,
+    strawberryHeightBtn: '딸기 벤로 표준 높이 적용 (측고 6.0 / 용마루 7.2 m)',
+    strawberryHeightToast: '딸기 벤로 표준 높이(측고 6.0 m / 용마루 7.2 m)를 적용했습니다.',
     presetLockedBanner: (preset) =>
       `현재 [${preset}] 대표 지역 프리셋 기본값이 자동 적용되어 있습니다. 직접 입력·수정이 필요하면 상단 지역 프리셋에서 [CUSTOM]을 선택하세요.`,
     presetCustomBanner:
@@ -2171,6 +2181,12 @@ export const UI_COPY: Record<
       `Manual OVERRIDE saved · Crop auto value: ${val} rows/span`,
     overrideCropLoadHint: (val) =>
       `Manual OVERRIDE saved · Crop auto value: ${val.toFixed(3)} kN/m²`,
+    autoTrussHeightPreview: (val, spanM) =>
+      `AUTO: ${val.toFixed(2)} m${spanM !== null ? ` (for ${spanM} m span)` : ' (default 8.0 m span)'}${val === 0.5 ? ' · conservative check: 0.45 m' : ''} · JSON: ${val.toFixed(2)}`,
+    overrideTrussHeightHint: (val) =>
+      `Manual OVERRIDE saved · Recommended by span: ${val.toFixed(2)} m`,
+    strawberryHeightBtn: 'Apply Venlo Strawberry Standard Height (Eave 6.0 / Ridge 7.2 m)',
+    strawberryHeightToast: 'Applied Venlo strawberry standard heights (Eave 6.0 m / Ridge 7.2 m).',
     presetLockedBanner: (preset) =>
       `Region preset [${preset}] defaults are automatically applied and locked. Select [CUSTOM] in Region Preset above to enable manual editing.`,
     presetCustomBanner:
