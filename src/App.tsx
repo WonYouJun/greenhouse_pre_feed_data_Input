@@ -66,7 +66,13 @@ import {
   type SoilTypeKey,
   type WaterSourceType,
 } from './data/formSchema';
-import { FIELD_SPECS, UI_COPY, getFieldText } from './data/i18n';
+import {
+  FIELD_SPECS,
+  UI_COPY,
+  formatDisplayCodeText,
+  getDisplayFieldCode,
+  getFieldText,
+} from './data/i18n';
 import { ExtendedModules } from './components/ExtendedModules';
 
 type FieldKey = keyof typeof FIELD_SPECS;
@@ -145,7 +151,7 @@ function FieldRow({
           )}
         </div>
         <span className="font-mono text-[11.5px] text-slate-500 flex items-center gap-1.5">
-          {fieldKey}
+          {getDisplayFieldCode(fieldKey)}
           {isLocked && <Lock className="w-3 h-3 text-slate-400 no-print" aria-hidden="true" />}
         </span>
       </div>
@@ -2674,7 +2680,7 @@ export default function App() {
             <ul className="max-h-52 overflow-y-auto list-disc pl-5 mb-5 text-[12.5px] text-amber-900 space-y-1">
               {validation.issues.map((issue, idx) => (
                 <li key={`${issue.field}-${idx}`}>
-                  {lang === 'ko' ? issue.message_ko : issue.message_en}
+                  {formatDisplayCodeText(lang === 'ko' ? issue.message_ko : issue.message_en)}
                 </li>
               ))}
             </ul>

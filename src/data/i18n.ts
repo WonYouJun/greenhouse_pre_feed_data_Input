@@ -49,7 +49,7 @@ export const FIELD_SPECS = {
     unit_ko: 'm',
     unit_en: 'm',
     guide_ko: '예: 120.0 (유효 가용 부지 폭, 온실 바닥면적 자동 연동)',
-    guide_en: 'e.g. 120.0 (Usable width; auto-updates gh_area_m2)',
+    guide_en: 'e.g. 120.0 (Usable width; auto-updates arch_area_total_m2)',
     placeholder_ko: '예: 120.0',
     placeholder_en: 'e.g. 120.0',
   },
@@ -59,7 +59,7 @@ export const FIELD_SPECS = {
     unit_ko: 'm',
     unit_en: 'm',
     guide_ko: '예: 200.0 (유효 가용 부지 길이, 온실 바닥면적 자동 연동)',
-    guide_en: 'e.g. 200.0 (Usable length; auto-updates gh_area_m2)',
+    guide_en: 'e.g. 200.0 (Usable length; auto-updates arch_area_total_m2)',
     placeholder_ko: '예: 200.0',
     placeholder_en: 'e.g. 200.0',
   },
@@ -68,10 +68,10 @@ export const FIELD_SPECS = {
     label_en: 'Greenhouse Floor Area',
     unit_ko: 'm²',
     unit_en: 'm²',
-    guide_ko: 'W_site × L_site 입력 시 자동 계산 (필요 시 실제 온실 면적으로 수정 가능)',
-    guide_en: 'Auto-linked to W_site × L_site (editable if footprint differs)',
-    placeholder_ko: '자동(W_site × L_site)',
-    placeholder_en: 'Auto (W_site × L_site)',
+    guide_ko: 'site_width_m × site_length_m 입력 시 자동 계산 (필요 시 실제 온실 면적으로 수정 가능)',
+    guide_en: 'Auto-linked to site_width_m × site_length_m (editable if footprint differs)',
+    placeholder_ko: '자동(site_width_m × site_length_m)',
+    placeholder_en: 'Auto (site_width_m × site_length_m)',
   },
   elevation_m: {
     label_ko: '부지 표고 (해발고도)',
@@ -1929,7 +1929,7 @@ export const UI_COPY: Record<
     cropAddBtn: '+ 작물 구획 추가',
     cropRemoveBtn: '삭제',
     cropSumLabel: '활성 작물 합산 면적 (crop_area_m2)',
-    cropGhAreaLabel: '총 온실 바닥면적 (gh_area_m2)',
+    cropGhAreaLabel: '총 온실 바닥면적 (arch_area_total_m2)',
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
       `총 온실 면적 ${ghArea.toLocaleString()} m² 대비 작물 구획 ${((cropArea / ghArea) * 100).toFixed(1)}%`,
@@ -2157,7 +2157,7 @@ export const UI_COPY: Record<
     cropAddBtn: '+ Add Crop Zone',
     cropRemoveBtn: 'Remove',
     cropSumLabel: 'Active Crop Zone Total (crop_area_m2)',
-    cropGhAreaLabel: 'Total Greenhouse Area (gh_area_m2)',
+    cropGhAreaLabel: 'Total Greenhouse Area (arch_area_total_m2)',
     cropOverrideBadge: 'OVERRIDE',
     cropAreaSummaryNote: (ghArea, cropArea) =>
       `${((cropArea / ghArea) * 100).toFixed(1)}% of Total Greenhouse Floor Area (${ghArea.toLocaleString()} m²)`,
@@ -2279,6 +2279,60 @@ export const UI_COPY: Record<
       'A-Green A1 drawing preset applied (19,656 m² · Tomato single crop · KR_NONSAN / KDS_41_12_00).',
   },
 };
+
+export const DISPLAY_FIELD_CODES: Partial<Record<keyof typeof FIELD_SPECS, string>> = {
+  W_site: 'site_width_m',
+  L_site: 'site_length_m',
+  gh_area_m2: 'arch_area_total_m2',
+  elevation_m: 'geo_alt_m',
+  water_reg_flag: 'geo_gcd_regulated',
+  geo_wind_ms: 'geo_wind_speed_ms',
+  geo_snow_kpa: 'geo_snow_load_kpa',
+  geo_rain_2yr_mm: 'geo_rain_2yr_24h_mm',
+  geo_rain_10yr_mm: 'geo_rain_10yr_24h_mm',
+  max_solar_wm2: 'geo_solar_peak_wm2',
+  design_summer_temp_c: 'geo_t_summer_peak_c',
+  design_summer_rh_pct: 'geo_rh_summer_peak_pct',
+  design_winter_min_temp_c: 'geo_t_winter_min_c',
+  eave_height_m: 'arch_eave_h_m',
+  roof_height_m: 'roof_height_m (Export: arch_roof_h_m)',
+  load_dead_kpa: 'ref_dl_struct_kpa',
+  load_maint_kpa: 'ref_ll_maint_kpa',
+  gust_factor: 'ref_gust_factor',
+};
+
+const DISPLAY_TEXT_CODE_MAP: Record<string, string> = {
+  W_site: 'site_width_m',
+  L_site: 'site_length_m',
+  gh_area_m2: 'arch_area_total_m2',
+  elevation_m: 'geo_alt_m',
+  water_reg_flag: 'geo_gcd_regulated',
+  geo_wind_ms: 'geo_wind_speed_ms',
+  geo_snow_kpa: 'geo_snow_load_kpa',
+  geo_rain_2yr_mm: 'geo_rain_2yr_24h_mm',
+  geo_rain_10yr_mm: 'geo_rain_10yr_24h_mm',
+  max_solar_wm2: 'geo_solar_peak_wm2',
+  design_summer_temp_c: 'geo_t_summer_peak_c',
+  design_summer_rh_pct: 'geo_rh_summer_peak_pct',
+  design_winter_min_temp_c: 'geo_t_winter_min_c',
+  eave_height_m: 'arch_eave_h_m',
+  load_dead_kpa: 'ref_dl_struct_kpa',
+  load_maint_kpa: 'ref_ll_maint_kpa',
+  gust_factor: 'ref_gust_factor',
+};
+
+const DISPLAY_TEXT_CODE_REGEX = new RegExp(
+  `\\b(${Object.keys(DISPLAY_TEXT_CODE_MAP).join('|')})\\b`,
+  'g'
+);
+
+export function getDisplayFieldCode(key: keyof typeof FIELD_SPECS): string {
+  return DISPLAY_FIELD_CODES[key] ?? key;
+}
+
+export function formatDisplayCodeText(text: string): string {
+  return text.replace(DISPLAY_TEXT_CODE_REGEX, (match) => DISPLAY_TEXT_CODE_MAP[match] ?? match);
+}
 
 export function getFieldText(key: keyof typeof FIELD_SPECS, lang: Lang) {
   const s = FIELD_SPECS[key];
