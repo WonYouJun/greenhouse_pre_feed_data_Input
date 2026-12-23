@@ -1393,18 +1393,18 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     note_en: 'US Northeast Maryland Rising Sun baseline defaults (winter snow/cold & 2026 Maryland USD reference tariffs).',
     values: {
       elevation_m: '200', // 보고서 본문 기준 약 200 m (대기압 ~990 hPa 반영)
-      geo_wind_ms: '49.2',
-      geo_snow_kpa: '1.20',
-      geo_rain_2yr_mm: '82',
-      geo_rain_10yr_mm: '128',
-      geo_temp_min_c: '-16.0',
-      geo_temp_max_c: '34.0',
+      geo_wind_ms: '42.0', // 최소 40 m/s 이상 / EF-1 40~42.5 m/s 기록 반영
+      geo_snow_kpa: '1.45', // 1~2월 월평균 적설 17.3~18.3 cm 반영
+      geo_rain_2yr_mm: '85', // 24h 누적 임시값 (추후 NOAA Atlas 14 공식값 교체 가능)
+      geo_rain_10yr_mm: '140', // 24h 누적 임시값 (추후 NOAA Atlas 14 공식값 교체 가능)
+      geo_temp_min_c: '-26', // 극기 한파 시 -12~-26 °C 급락 언급 반영
+      geo_temp_max_c: '31', // 7월 평균 최고 29~30 °C 포괄
       geo_soil_type: 'normal',
       geo_hail_tornado_risk: true, // 연평균 0.4회 토네이도·우박 발생 기록 반영
-      design_summer_temp_c: '33.0',
-      design_summer_rh_pct: '65',
+      design_summer_temp_c: '31', // 하절기 설계 외기온도
+      design_summer_rh_pct: '70', // 7월 평균 습도 68% 유사
       max_solar_wm2: '900',
-      design_winter_min_temp_c: '-14.0',
+      design_winter_min_temp_c: '-15', // 동절기 설계 최저외기온도
     },
     tariffDefaults: {
       tariff_currency: 'USD',

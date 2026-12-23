@@ -1080,8 +1080,8 @@ export default function App() {
           </div>
 
           <div className="flex flex-col gap-3.5">
-            {renderNumberField('geo_wind_ms', { lockable: true })}
-            {renderNumberField('geo_snow_kpa', { lockable: true })}
+            {renderNumberField('geo_wind_ms')}
+            {renderNumberField('geo_snow_kpa')}
             <FieldRow
               fieldKey="wind_snow_code_source"
               lang={lang}
@@ -1176,8 +1176,8 @@ export default function App() {
               </div>
             </div>
 
-            {renderNumberField('geo_temp_min_c', { lockable: true })}
-            {renderNumberField('geo_temp_max_c', { lockable: true })}
+            {renderNumberField('geo_temp_min_c')}
+            {renderNumberField('geo_temp_max_c')}
 
             <FieldRow
               fieldKey="geo_soil_type"
@@ -1234,10 +1234,10 @@ export default function App() {
               </div>
             </FieldRow>
 
-            {renderNumberField('design_summer_temp_c', { lockable: true })}
-            {renderNumberField('design_summer_rh_pct', { lockable: true })}
+            {renderNumberField('design_summer_temp_c')}
+            {renderNumberField('design_summer_rh_pct')}
             {renderNumberField('max_solar_wm2', { lockable: true })}
-            {renderNumberField('design_winter_min_temp_c', { lockable: true })}
+            {renderNumberField('design_winter_min_temp_c')}
           </div>
         </section>
 
