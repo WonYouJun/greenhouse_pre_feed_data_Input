@@ -1884,6 +1884,12 @@ export const CHILLER_UNIT_RT_OPTIONS: Array<{
   { value: '50', label_ko: '50 RT (기본값)', label_en: '50 RT (Default)' },
   { value: '60', label_ko: '60 RT (단일 최대)', label_en: '60 RT (Single Unit Max)' },
   { value: '90', label_ko: '90 RT (2026 열회수형 모듈러 조합)', label_en: '90 RT (2026 Heat-Recovery Modular Combo)' },
+  { value: '100', label_ko: '100 RT', label_en: '100 RT' },
+  { value: '120', label_ko: '120 RT', label_en: '120 RT' },
+  { value: '150', label_ko: '150 RT', label_en: '150 RT' },
+  { value: '200', label_ko: '200 RT', label_en: '200 RT' },
+  { value: '250', label_ko: '250 RT', label_en: '250 RT' },
+  { value: '300', label_ko: '300 RT', label_en: '300 RT' },
 ];
 
 export const AIR_HP_UNIT_RT_OPTIONS: Array<{
