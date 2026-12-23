@@ -1392,7 +1392,7 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
     note_ko: '미국 동북부 메릴랜드 Rising Sun 기준 기본값 (동절기 적설·한랭 조건 및 2026년 메릴랜드 USD 참고 단가 자동 연동).',
     note_en: 'US Northeast Maryland Rising Sun baseline defaults (winter snow/cold & 2026 Maryland USD reference tariffs).',
     values: {
-      elevation_m: '120',
+      elevation_m: '200', // 보고서 본문 기준 약 200 m (대기압 ~990 hPa 반영)
       geo_wind_ms: '49.2',
       geo_snow_kpa: '1.20',
       geo_rain_2yr_mm: '82',
@@ -1400,7 +1400,7 @@ export const REGION_PRESETS: RegionPresetSpec[] = [
       geo_temp_min_c: '-16.0',
       geo_temp_max_c: '34.0',
       geo_soil_type: 'normal',
-      geo_hail_tornado_risk: false,
+      geo_hail_tornado_risk: true, // 연평균 0.4회 토네이도·우박 발생 기록 반영
       design_summer_temp_c: '33.0',
       design_summer_rh_pct: '65',
       max_solar_wm2: '900',

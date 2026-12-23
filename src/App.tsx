@@ -1012,7 +1012,7 @@ export default function App() {
             {renderNumberField('W_site')}
             {renderNumberField('L_site')}
             {renderNumberField('gh_area_m2')}
-            {renderNumberField('elevation_m', { lockable: true })}
+            {renderNumberField('elevation_m')}
 
             <FieldRow fieldKey="water_reg_flag" lang={lang} isMissing={false}>
               <label
