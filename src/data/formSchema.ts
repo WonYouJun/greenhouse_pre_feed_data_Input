@@ -2949,8 +2949,16 @@ export function buildExportPayload(data: SiteFormData) {
       ? data.ref_design_code
       : presetSpec?.design_code ?? '';
 
+  const eaveH = toNumOrNull(data.eave_height_m);
+  const roofH = toNumOrNull(data.roof_height_m);
+  const archRoofH =
+    eaveH !== null && roofH !== null && roofH > eaveH
+      ? Math.round((roofH - eaveH) * 100) / 100
+      : null;
+
   return {
-    schema_version: '2.2',
+    schema_version: '1.0',
+    source_stage: 'Pre-FEED',
     form_type: 'greenhouse_pre_feed_site_input',
     exported_at: new Date().toISOString(),
     // 01
@@ -2958,18 +2966,18 @@ export function buildExportPayload(data: SiteFormData) {
     ref_design_code: resolvedStructCode || data.ref_design_code,
     struct_design_code: resolvedStructCode,
     region_preset: data.region_preset,
-    W_site: toNumOrNull(data.W_site),
-    L_site: toNumOrNull(data.L_site),
-    gh_area_m2: toNumOrNull(data.gh_area_m2),
+    site_width_m: toNumOrNull(data.W_site),
+    site_length_m: toNumOrNull(data.L_site),
+    arch_area_total_m2: toNumOrNull(data.gh_area_m2),
     crop_area_m2: Math.round(cropAreaM2 * 100) / 100,
-    elevation_m: toNumOrNull(data.elevation_m),
-    water_reg_flag: Boolean(data.water_reg_flag),
+    geo_alt_m: toNumOrNull(data.elevation_m),
+    geo_gcd_regulated: Boolean(data.water_reg_flag),
     // 02
-    geo_wind_ms: toNumOrNull(data.geo_wind_ms),
-    geo_snow_kpa: toNumOrNull(data.geo_snow_kpa),
+    geo_wind_speed_ms: toNumOrNull(data.geo_wind_ms),
+    geo_snow_load_kpa: toNumOrNull(data.geo_snow_kpa),
     wind_snow_code_source: data.wind_snow_code_source.trim(),
-    geo_rain_2yr_mm: toNumOrNull(data.geo_rain_2yr_mm),
-    geo_rain_10yr_mm: toNumOrNull(data.geo_rain_10yr_mm),
+    geo_rain_2yr_24h_mm: toNumOrNull(data.geo_rain_2yr_mm),
+    geo_rain_10yr_24h_mm: toNumOrNull(data.geo_rain_10yr_mm),
     rain_source: data.rain_source,
     rain_is_official: Boolean(data.rain_is_official),
     proxy_station_id:
@@ -2981,10 +2989,10 @@ export function buildExportPayload(data: SiteFormData) {
     geo_temp_max_c: toNumOrNull(data.geo_temp_max_c),
     geo_soil_type: data.geo_soil_type,
     geo_hail_tornado_risk: Boolean(data.geo_hail_tornado_risk),
-    design_summer_temp_c: toNumOrNull(data.design_summer_temp_c),
-    design_summer_rh_pct: toNumOrNull(data.design_summer_rh_pct),
-    max_solar_wm2: toNumOrNull(data.max_solar_wm2),
-    design_winter_min_temp_c: toNumOrNull(data.design_winter_min_temp_c),
+    geo_t_summer_peak_c: toNumOrNull(data.design_summer_temp_c),
+    geo_rh_summer_peak_pct: toNumOrNull(data.design_summer_rh_pct),
+    geo_solar_peak_wm2: toNumOrNull(data.max_solar_wm2),
+    geo_t_winter_min_c: toNumOrNull(data.design_winter_min_temp_c),
     // 03
     crop_mix: activeCrops.map((c) => {
       const resolvedName =
@@ -3022,19 +3030,20 @@ export function buildExportPayload(data: SiteFormData) {
     // 04
     arch_span_m: toNumOrNull(data.arch_span_m),
     arch_section_m: toNumOrNull(data.arch_section_m),
-    eave_height_m: toNumOrNull(data.eave_height_m),
-    roof_height_m: toNumOrNull(data.roof_height_m),
+    arch_eave_h_m: eaveH,
+    roof_height_m: roofH,
+    arch_roof_h_m: archRoofH,
     arch_truss_height_m: resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m),
     arch_col_spec: data.arch_col_spec.trim() || null,
     arch_truss_spec: data.arch_truss_spec.trim() || null,
     arch_truss_web_spec: data.arch_truss_web_spec.trim() || null,
     arch_gutter_per_span: toNumOrNull(data.arch_gutter_per_span),
     arch_gutter_orthogonal: toNumOrNull(data.arch_gutter_orthogonal),
-    load_dead_kpa: toNumOrNull(data.load_dead_kpa),
+    ref_dl_struct_kpa: toNumOrNull(data.load_dead_kpa),
     ref_ll_crop_kpa: toNumOrNull(data.ref_ll_crop_kpa),
     load_crop_kpa: toNumOrNull(data.ref_ll_crop_kpa),
-    load_maint_kpa: toNumOrNull(data.load_maint_kpa),
-    gust_factor: toNumOrNull(data.gust_factor),
+    ref_ll_maint_kpa: toNumOrNull(data.load_maint_kpa),
+    ref_gust_factor: toNumOrNull(data.gust_factor),
     ref_q_env_kpa: toNumOrNull(data.ref_q_env_kpa),
     ref_fa_col_mpa: toNumOrNull(data.ref_fa_col_mpa),
     ref_fa_truss_mpa: toNumOrNull(data.ref_fa_truss_mpa),
@@ -3532,7 +3541,10 @@ export function parseImportedJsonWithMeta(raw: unknown): {
   // Detect legacy schema version / missing module groups
   const rawVersion = obj.schema_version;
   const detectedVersion = isNullishToken(rawVersion) ? null : String(rawVersion).trim();
+  const isCanonicalPreFeedV1 =
+    detectedVersion === '1.0' && cleanStr(obj.source_stage) === 'Pre-FEED';
   const isVersionBelow22 = (() => {
+    if (isCanonicalPreFeedV1) return false;
     if (!detectedVersion) return true;
     const m = detectedVersion.match(/^v?(\d+)(?:\.(\d+))?/i);
     if (!m) return true;
@@ -3576,9 +3588,9 @@ export function parseImportedJsonWithMeta(raw: unknown): {
   const soilRaw = cleanStr(obj.geo_soil_type);
 
   const validCropPresets = new Set<string>(CROP_PRESET_ORDER);
-  const wSite = cleanNumStr(obj.W_site);
-  const lSite = cleanNumStr(obj.L_site);
-  let ghArea = cleanNumStr(obj.gh_area_m2);
+  const wSite = cleanNumStr(obj.site_width_m ?? obj.W_site);
+  const lSite = cleanNumStr(obj.site_length_m ?? obj.L_site);
+  let ghArea = cleanNumStr(obj.arch_area_total_m2 ?? obj.gh_area_m2);
   if (!ghArea && wSite && lSite) {
     const areaNum = Number(wSite) * Number(lSite);
     if (Number.isFinite(areaNum) && areaNum > 0) ghArea = String(areaNum);
@@ -3681,17 +3693,17 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     W_site: wSite,
     L_site: lSite,
     gh_area_m2: ghArea,
-    elevation_m: cleanNumStr(obj.elevation_m),
-    water_reg_flag: cleanBool(obj.water_reg_flag, false),
+    elevation_m: cleanNumStr(obj.geo_alt_m ?? obj.elevation_m),
+    water_reg_flag: cleanBool(obj.geo_gcd_regulated ?? obj.water_reg_flag, false),
 
-    geo_wind_ms: cleanNumStr(obj.geo_wind_ms),
-    geo_snow_kpa: cleanNumStr(obj.geo_snow_kpa),
+    geo_wind_ms: cleanNumStr(obj.geo_wind_speed_ms ?? obj.geo_wind_ms),
+    geo_snow_kpa: cleanNumStr(obj.geo_snow_load_kpa ?? obj.geo_snow_kpa),
     wind_snow_code_source: cleanStrOrDefault(
       obj.wind_snow_code_source,
       getDefaultWindSnowCodeSource(resolvedDesignCode)
     ),
-    geo_rain_2yr_mm: cleanNumStr(obj.geo_rain_2yr_mm ?? obj.geo_rain_2yr_24h_mm),
-    geo_rain_10yr_mm: cleanNumStr(obj.geo_rain_10yr_mm ?? obj.geo_rain_10yr_24h_mm),
+    geo_rain_2yr_mm: cleanNumStr(obj.geo_rain_2yr_24h_mm ?? obj.geo_rain_2yr_mm),
+    geo_rain_10yr_mm: cleanNumStr(obj.geo_rain_10yr_24h_mm ?? obj.geo_rain_10yr_mm),
     ...(() => {
       const rawRainSource = cleanStr(obj.rain_source);
       const isValidOfficialSource = rawRainSource === 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
@@ -3722,17 +3734,36 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     geo_temp_max_c: cleanNumStr(obj.geo_temp_max_c),
     geo_soil_type: (validSoils.has(soilRaw) ? soilRaw : '') as SoilTypeKey,
     geo_hail_tornado_risk: cleanBool(obj.geo_hail_tornado_risk, false),
-    design_summer_temp_c: cleanNumStr(obj.design_summer_temp_c),
-    design_summer_rh_pct: cleanNumStr(obj.design_summer_rh_pct),
-    max_solar_wm2: cleanNumStr(obj.max_solar_wm2),
-    design_winter_min_temp_c: cleanNumStr(obj.design_winter_min_temp_c),
+    design_summer_temp_c: cleanNumStr(obj.geo_t_summer_peak_c ?? obj.design_summer_temp_c),
+    design_summer_rh_pct: cleanNumStr(obj.geo_rh_summer_peak_pct ?? obj.design_summer_rh_pct),
+    max_solar_wm2: cleanNumStr(obj.geo_solar_peak_wm2 ?? obj.max_solar_wm2),
+    design_winter_min_temp_c: cleanNumStr(obj.geo_t_winter_min_c ?? obj.design_winter_min_temp_c),
 
     crop_mix: cropMix,
 
     arch_span_m: cleanNumStr(obj.arch_span_m),
     arch_section_m: cleanNumStr(obj.arch_section_m),
-    eave_height_m: cleanNumStr(obj.eave_height_m ?? obj.arch_eave_h_m),
-    roof_height_m: cleanNumStr(obj.roof_height_m ?? obj.arch_roof_h_m),
+    ...(() => {
+      const eaveHeightStr = cleanNumStr(obj.arch_eave_h_m ?? obj.eave_height_m);
+      const roofHeightDirect = cleanNumStr(obj.roof_height_m);
+      const archRoofDeltaStr = cleanNumStr(obj.arch_roof_h_m);
+      const roofHeightStr = (() => {
+        if (roofHeightDirect) return roofHeightDirect;
+        if (archRoofDeltaStr) {
+          const eaveNum = Number(eaveHeightStr);
+          const deltaNum = Number(archRoofDeltaStr);
+          if (eaveHeightStr && Number.isFinite(eaveNum) && Number.isFinite(deltaNum)) {
+            return String(Math.round((eaveNum + deltaNum) * 100) / 100);
+          }
+          return archRoofDeltaStr;
+        }
+        return '';
+      })();
+      return {
+        eave_height_m: eaveHeightStr,
+        roof_height_m: roofHeightStr,
+      };
+    })(),
     arch_truss_height_m: cleanNumStr(obj.arch_truss_height_m),
     arch_col_spec: cleanStr(obj.arch_col_spec),
     arch_truss_spec: cleanStr(obj.arch_truss_spec),
@@ -3743,10 +3774,10 @@ export function parseImportedJsonWithMeta(raw: unknown): {
       ['0', '1'],
       defaults.arch_gutter_orthogonal
     ),
-    load_dead_kpa: cleanNumStr(obj.load_dead_kpa ?? obj.ref_dl_struct_kpa),
+    load_dead_kpa: cleanNumStr(obj.ref_dl_struct_kpa ?? obj.load_dead_kpa),
     ref_ll_crop_kpa: cleanNumStr(obj.ref_ll_crop_kpa ?? obj.load_crop_kpa),
-    load_maint_kpa: cleanNumStr(obj.load_maint_kpa ?? obj.ref_ll_maint_kpa),
-    gust_factor: cleanNumStrOrDefault(obj.gust_factor ?? obj.ref_gust_factor, defaults.gust_factor),
+    load_maint_kpa: cleanNumStr(obj.ref_ll_maint_kpa ?? obj.load_maint_kpa),
+    gust_factor: cleanNumStrOrDefault(obj.ref_gust_factor ?? obj.gust_factor, defaults.gust_factor),
     ref_q_env_kpa: cleanNumStr(obj.ref_q_env_kpa),
     ref_fa_col_mpa: cleanNumStrOrDefault(obj.ref_fa_col_mpa, defaults.ref_fa_col_mpa),
     ref_fa_truss_mpa: cleanNumStrOrDefault(obj.ref_fa_truss_mpa, defaults.ref_fa_truss_mpa),

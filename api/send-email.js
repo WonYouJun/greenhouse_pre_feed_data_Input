@@ -141,11 +141,14 @@ export default async function handler(req, res) {
   const subject = `[Pre-FEED 회신] ${siteName} - ${respondentName}`;
 
   const cropCount = Array.isArray(payload.crop_mix) ? payload.crop_mix.length : 0;
-  const dimsText = (payload.W_site !== null && payload.L_site !== null)
-    ? `${payload.W_site} m × ${payload.L_site} m`
+  const siteW = payload.site_width_m ?? payload.W_site;
+  const siteL = payload.site_length_m ?? payload.L_site;
+  const areaVal = payload.arch_area_total_m2 ?? payload.gh_area_m2;
+  const dimsText = (siteW !== null && siteW !== undefined && siteL !== null && siteL !== undefined)
+    ? `${siteW} m × ${siteL} m`
     : '-';
-  const areaText = payload.gh_area_m2 !== null && payload.gh_area_m2 !== undefined
-    ? `${payload.gh_area_m2} m²`
+  const areaText = areaVal !== null && areaVal !== undefined
+    ? `${areaVal} m²`
     : '-';
 
   const textSummary = [
@@ -156,7 +159,7 @@ export default async function handler(req, res) {
     `- 적용 설계 기준 (ref_design_code): ${payload.ref_design_code || '-'}`,
     `- 대표 지역 프리셋 (region_preset): ${payload.region_preset || '-'}`,
     `- 부지 치수 (W × L): ${dimsText}`,
-    `- 온실 바닥면적 (gh_area_m2): ${areaText}`,
+    `- 온실 바닥면적 (arch_area_total_m2): ${areaText}`,
     `- 작물 배합 항목 수 (crop_mix): ${cropCount}건`,
     '',
     `[작성자 / 회신 정보]`,

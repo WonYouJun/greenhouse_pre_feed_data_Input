@@ -1,0 +1,83 @@
+﻿module,calc_code,input_form_code,type,unit,default_or_md_value,mapping_rule,description_ko
+01_site,region_preset,region_preset,string,-,US_MD_RISINGSUN,1:1,대표 지역 프리셋 코드
+01_site,ref_design_code,ref_design_code,string,-,ASCE_7_22,1:1,적용 설계 기준
+01_site,site_width_m,W_site,number,m,250,rename,부지 폭(가로)
+01_site,site_length_m,L_site,number,m,200,rename,부지 길이(세로)
+01_site,geo_alt_m,elevation_m,number,m,200,rename,부지 표고(해발고도)
+01_site,geo_gcd_regulated,water_reg_flag,boolean,-,false,rename,지하수 규제 구역 여부
+02_climate,geo_wind_speed_ms,geo_wind_ms,number,m/s,42.0,rename,설계 기본 풍속
+02_climate,geo_snow_load_kpa,geo_snow_kpa,number,kN/m2,1.45,rename,지상 적설하중
+02_climate,geo_rain_2yr_24h_mm,geo_rain_2yr_mm,number,mm,85,rename,2년 빈도 24시간 확률강우량(임시)
+02_climate,geo_rain_10yr_24h_mm,geo_rain_10yr_mm,number,mm,140,rename,10년 빈도 24시간 확률강우량(임시)
+02_climate,rain_source,rain_source,string,-,,1:1,확률강우량 출처 코드
+02_climate,rain_is_official,rain_is_official,boolean,-,false,1:1,공식 원표 확정 여부
+02_climate,geo_soil_type,geo_soil_type,string,-,normal,1:1,토질 유형
+02_climate,geo_hail_tornado_risk,geo_hail_tornado_risk,boolean,-,true,1:1,우박 및 돌풍 위험 지역 여부
+02_climate,geo_solar_peak_wm2,max_solar_wm2,number,W/m2,900,rename,최대 일사량
+02_climate,geo_t_summer_peak_c,design_summer_temp_c,number,C,31,rename,하절기 설계 외기온도
+02_climate,geo_rh_summer_peak_pct,design_summer_rh_pct,number,%,70,rename,하절기 설계 외기습도
+02_climate,geo_t_winter_min_c,design_winter_min_temp_c,number,C,-15,rename,동절기 설계 최저외기온도
+04_struct,arch_area_total_m2,gh_area_m2,number,m2,50000,rename,온실 전체 바닥면적
+04_struct,envelope_type,envelope_type,string,-,glass,1:1,피복재 유형
+04_struct,arch_span_m,arch_span_m,number,m,8.0,1:1,스팬 폭(연동 폭)
+04_struct,arch_section_m,arch_section_m,number,m,4.5,1:1,섹션(기둥) 간격
+04_struct,arch_eave_h_m,eave_height_m,number,m,6.0,rename,측고(지면~물받이 높이)
+04_struct,arch_roof_h_m,roof_height_m,number,m,1.2,"calc: roof_height_m - eave_height_m",지붕 높이(측고~용마루 높이 차이)
+04_struct,arch_truss_height_m,arch_truss_height_m,number,m,0.50,"auto: 8.0->0.50 / 9.6->0.60 / 12.8->0.75",트러스 유효 높이(상·하현재 도심 간 거리)
+04_struct,arch_gutter_per_span,arch_gutter_per_span,number|null,ea/span,AUTO,1:1,스팬당 행잉거터 수
+04_struct,arch_gutter_orthogonal,arch_gutter_orthogonal,number,0/1,1,1:1,거터-트러스 직교 여부(1:직교/0:평행)
+04_struct,ref_dl_struct_kpa,load_dead_kpa,number,kN/m2,0.25,rename,골조·피복·스크린 자중
+04_struct,ref_ll_crop_kpa,ref_ll_crop_kpa,number|null,kN/m2,AUTO,1:1,작물·배지·거터 하중
+04_struct,ref_ll_maint_kpa,load_maint_kpa,number,kN/m2,0.25,rename,유지보수 활하중
+04_struct,ref_gust_factor,gust_factor,number,-,1.0,rename,돌풍·지형 보정 계수
+05_water,ref_raw_buffer_days,ref_raw_buffer_days,number,day,3,1:1,원수 탱크 비상 저류 일수
+05_water,ref_runoff_coeff,ref_runoff_coeff,number,-,0.95,1:1,지붕 유출 계수
+05_water,ref_first_flush_mm,ref_first_flush_mm,number,mm,1.5,1:1,초기우수 배제 두께
+05_water,mep_rain_pond_m3,mep_rain_pond_m3,number|null,m3,AUTO,1:1,우수저류조 설계 용량
+05_water,ref_irrig_hours_day,ref_irrig_hours_day,number,h/day,8,1:1,일일 가동 관수 시간
+05_water,ref_pump_safety_factor,ref_pump_safety_factor,number,-,1.15,1:1,관수 펌프 안전율
+05_water,ref_pipe_max_vel_ms,ref_pipe_max_vel_ms,number,m/s,1.5,1:1,메인 배관 최대 허용 유속
+06_hvac,cool_dist_mode,cool_dist_mode,string,-,hybrid,1:1,냉방·제습 분배 방식
+06_hvac,ref_t_in_cool_c,ref_t_in_cool_c,number,C,27,1:1,실내 냉방 설계 온도
+06_hvac,ref_rh_in_cool_pct,ref_rh_in_cool_pct,number,%,75,1:1,실내 냉방 설계 습도
+06_hvac,ref_t_target_cool_c,ref_t_target_cool_c,number,C,25,1:1,냉방 목표 온도
+06_hvac,ref_rh_target_cool_pct,ref_rh_target_cool_pct,number,%,70,1:1,냉방 목표 습도
+06_hvac,ref_screen1_shade_ratio,ref_screen1_shade_ratio,number,-,0.5,1:1,상부 스크린 차광률
+06_hvac,ref_tau_glass,ref_tau_glass,number,-,0.75,1:1,피복재(유리) 투과율
+06_hvac,ref_f_heat,ref_f_heat,number,-,0.6,1:1,일사 열획득 전환 계수
+06_hvac,q_cond_sensible_wm2,q_cond_sensible_wm2,number,W/m2,25,1:1,외피 전도 현열 부하
+06_hvac,ref_crop_transp_wm2,ref_crop_transp_wm2,number,W/m2,120,1:1,작물 증산 잠열 부하
+06_hvac,ref_hp_unit_rt,ref_hp_unit_rt,number,RT/ea,100,1:1,히트펌프 1대당 정격 용량
+06_hvac,ref_hp_redundancy,ref_hp_redundancy,number,ea,1,1:1,히트펌프 예비 대수(N+x)
+06_hvac,ref_vent_area_ratio,ref_vent_area_ratio,number,%,20,1:1,천창 환기창 개구 면적비
+06_hvac,ref_vent_max_angle,ref_vent_max_angle,number,deg,40,1:1,천창 최대 개방 각도
+07_heat,arch_env_area_m2,arch_env_area_m2,number|null,m2,AUTO,1:1,외피 전체 면적
+07_heat,ref_u_value_wm2k,ref_u_value_wm2k,number,W/m2K,3.2,1:1,외피 평균 열관류율
+07_heat,ref_infiltration_ach,ref_infiltration_ach,number,1/h,0.4,1:1,틈새 환기 횟수(ACH)
+07_heat,ref_t_target_heat_c,ref_t_target_heat_c,number|null,C,AUTO,1:1,난방 목표 온도
+07_heat,ref_heat_safety_factor,ref_heat_safety_factor,number,-,1.2,1:1,보일러 용량 안전율
+07_heat,ref_buffer_tank_hr,ref_buffer_tank_hr,number,h,3,1:1,온수 축열조 버퍼 시간
+07_heat,ref_buffer_dt_c,ref_buffer_dt_c,number,C,20,1:1,축열조 설계 온도차
+07_heat,ref_emer_load_kw,ref_emer_load_kw,number,kW,250,1:1,비상 필수 부하
+07_heat,ref_emer_hours,ref_emer_hours,number,h,72,1:1,비상 운전 지속 시간
+07_heat,ref_gen_load_factor,ref_gen_load_factor,number,-,0.8,1:1,비상발전기 부하율
+07_heat,ref_fuel_spec_l_kwh,ref_fuel_spec_l_kwh,number,L/kWh,0.27,1:1,발전기 비연료 소비율
+08_energy,heat_source_mode,heat_source_mode,string,-,hybrid_hp_boiler,1:1,열원 운전 모드
+08_energy,heat_buffer_mode,heat_buffer_mode,string,-,shift,1:1,축열 운전 모드
+08_energy,heat_buffer_vol_m3_override,heat_buffer_vol_m3_override,number|null,m3,1500,1:1,온수 축열조 용량 수동 지정
+08_energy,annual_cool_demand_kwh_m2,annual_cool_demand_kwh_m2,number,kWh/m2yr,62.3,1:1,연간 냉방 수요 원단위
+08_energy,hp_cool_cap_kw,hp_cool_cap_kw,number|null,kW,AUTO,1:1,냉방용 HP 용량
+08_energy,tariff_currency,tariff_currency,string,-,USD,1:1,OPEX 단가 통화
+08_energy,tariff_elec_per_kwh,tariff_elec_per_kwh,number|null,currency/kWh,0.1421,1:1,전력 요금 단가
+08_energy,tariff_lng_per_kg,tariff_lng_per_kg,number|null,currency/kg,0.64,1:1,천연가스/LNG 단가
+08_energy,tariff_co2_per_kg,tariff_co2_per_kg,number|null,currency/kg,0.72,1:1,액화 CO2 구매 단가
+09_sc,semi_closed_enabled,semi_closed_enabled,boolean,-,false,1:1,반밀폐형(ModulAir) 적용 여부
+09_sc,sc_pad_thickness_mm,sc_pad_thickness_mm,number,mm,300,1:1,쿨링패드 두께
+09_sc,sc_pad_flush_ratio,sc_pad_flush_ratio,number,-,0.10,1:1,패드 플러시 비율
+09_sc,sc_cool_shr,sc_cool_shr,number,-,0.72,1:1,냉방 현열비
+09_sc,sc_design_vent_rate_m3_m2h,sc_design_vent_rate_m3_m2h,number,m3/m2h,55.0,1:1,반밀폐형 설계 환기율
+10_wb,wb_annual_rain_mm,wb_annual_rain_mm,number,mm,1219,1:1,연간 강수량
+10_wb,wb_rain_days_yr,wb_rain_days_yr,number,day,104,1:1,연간 강우 일수
+10_wb,wb_ro_enabled,wb_ro_enabled,boolean,-,true,1:1,RO 정밀정수 반영 여부
+10_wb,wb_tariff_external_per_m3,wb_tariff_external_per_m3,number|null,currency/m3,2.42,1:1,외부 보충수 단가
+10_wb,wb_tariff_wastewater_per_m3,wb_tariff_wastewater_per_m3,number|null,currency/m3,3.89,1:1,하수·폐수 처리 단가
