@@ -85,6 +85,7 @@ interface FieldRowProps {
   isDisabled?: boolean;
   disabledBadge?: string;
   isDefaultActive?: boolean;
+  defaultBadgeText?: string;
   isAutoOptional?: boolean;
   isOverrideActive?: boolean;
   overrideBadgeText?: string;
@@ -102,6 +103,7 @@ function FieldRow({
   isDisabled = false,
   disabledBadge,
   isDefaultActive = false,
+  defaultBadgeText,
   isAutoOptional = false,
   isOverrideActive = false,
   overrideBadgeText,
@@ -131,7 +133,7 @@ function FieldRow({
           </label>
           {isDefaultActive && !isDisabled && !isOverrideActive && (
             <span className="no-print font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-[#0f4c5c]/30 bg-[#eef6f8] text-[#0f4c5c] leading-none">
-              {t.defaultBadge}
+              {defaultBadgeText ?? t.defaultBadge}
             </span>
           )}
           {isAutoOptional && !isOverrideActive && (
@@ -406,6 +408,14 @@ export default function App() {
     });
   };
 
+  const sanitizePresetNumericString = (raw: string | undefined): string => {
+    if (raw === undefined || raw === null) return '';
+    const trimmed = String(raw).trim();
+    if (trimmed === '' || trimmed.toLowerCase() === 'nan') return '';
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? trimmed : '';
+  };
+
   const handlePresetChange = (presetKey: RegionPresetKey) => {
     const preset = REGION_PRESETS.find((p) => p.key === presetKey);
     setFormData((prev) => {
@@ -420,12 +430,26 @@ export default function App() {
       const nextRainSource: RainSourceType =
         preset.rain_source ?? 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL';
       const nextRainIsOfficial = preset.rain_is_official ?? false;
+      const safeValues = {
+        ...preset.values,
+        elevation_m: sanitizePresetNumericString(preset.values.elevation_m),
+        geo_wind_ms: sanitizePresetNumericString(preset.values.geo_wind_ms),
+        geo_snow_kpa: sanitizePresetNumericString(preset.values.geo_snow_kpa),
+        geo_rain_2yr_mm: sanitizePresetNumericString(preset.values.geo_rain_2yr_mm),
+        geo_rain_10yr_mm: sanitizePresetNumericString(preset.values.geo_rain_10yr_mm),
+        geo_temp_min_c: sanitizePresetNumericString(preset.values.geo_temp_min_c),
+        geo_temp_max_c: sanitizePresetNumericString(preset.values.geo_temp_max_c),
+        design_summer_temp_c: sanitizePresetNumericString(preset.values.design_summer_temp_c),
+        design_summer_rh_pct: sanitizePresetNumericString(preset.values.design_summer_rh_pct),
+        max_solar_wm2: sanitizePresetNumericString(preset.values.max_solar_wm2),
+        design_winter_min_temp_c: sanitizePresetNumericString(preset.values.design_winter_min_temp_c),
+      };
       return {
         ...prev,
         region_preset: presetKey,
         ref_design_code: nextCode,
         wind_snow_code_source: getDefaultWindSnowCodeSource(sourceCode),
-        ...preset.values,
+        ...safeValues,
         rain_source: nextRainSource,
         rain_is_official: nextRainIsOfficial,
         proxy_station_id: preset.proxy_station_id ?? null,
@@ -776,7 +800,13 @@ export default function App() {
 
   const renderNumberField = (
     key: FieldKey & keyof SiteFormData,
-    options?: { lockable?: boolean; isAutoOptional?: boolean }
+    options?: {
+      lockable?: boolean;
+      isAutoOptional?: boolean;
+      isDefaultOverride?: boolean;
+      defaultBadgeText?: string;
+      isOverrideActive?: boolean;
+    }
   ) => {
     const locked = Boolean(options?.lockable && isPresetLocked);
     return (
@@ -786,8 +816,10 @@ export default function App() {
         lang={lang}
         isMissing={validation.missingFields.has(key)}
         isLocked={locked}
-        isDefaultActive={isDefaultActive(key)}
+        isDefaultActive={options?.isDefaultOverride ?? isDefaultActive(key)}
+        defaultBadgeText={options?.defaultBadgeText}
         isAutoOptional={Boolean(options?.isAutoOptional)}
+        isOverrideActive={Boolean(options?.isOverrideActive)}
       >
         <input
           id={`field-${key}`}
@@ -1067,11 +1099,18 @@ export default function App() {
               ) : (
                 <Unlock className="w-4 h-4 text-[#0f4c5c] mt-0.5 shrink-0" aria-hidden="true" />
               )}
-              <span>
-                {isPresetLocked
-                  ? t.presetLockedBanner(formData.region_preset)
-                  : t.presetCustomBanner}
-              </span>
+              <div className="flex flex-col gap-0.5">
+                <span>
+                  {isPresetLocked
+                    ? t.presetLockedBanner(formData.region_preset)
+                    : t.presetCustomBanner}
+                </span>
+                {isPresetLocked && activeRegionPreset && (
+                  <span className="text-[11.5px] text-[#0f4c5c]/90">
+                    {lang === 'ko' ? activeRegionPreset.note_ko : activeRegionPreset.note_en}
+                  </span>
+                )}
+              </div>
             </div>
 
             {isPresetLocked && (
@@ -1086,8 +1125,59 @@ export default function App() {
           </div>
 
           <div className="flex flex-col gap-3.5">
-            {renderNumberField('geo_wind_ms')}
-            {renderNumberField('geo_snow_kpa')}
+            {(() => {
+              const isKdsRegionalDefault = activeRegionPreset?.kds_load_status === 'regional_default';
+              const presetWindVal = activeRegionPreset?.values?.geo_wind_ms ?? '';
+              const presetSnowVal = activeRegionPreset?.values?.geo_snow_kpa ?? '';
+              const isWindAtDefault =
+                isKdsRegionalDefault && formData.geo_wind_ms.trim() === presetWindVal;
+              const isWindOverridden =
+                isKdsRegionalDefault &&
+                formData.geo_wind_ms.trim() !== '' &&
+                formData.geo_wind_ms.trim() !== presetWindVal;
+              const isSnowAtDefault =
+                isKdsRegionalDefault && formData.geo_snow_kpa.trim() === presetSnowVal;
+              const isSnowOverridden =
+                isKdsRegionalDefault &&
+                formData.geo_snow_kpa.trim() !== '' &&
+                formData.geo_snow_kpa.trim() !== presetSnowVal;
+              return (
+                <>
+                  {renderNumberField('geo_wind_ms', {
+                    isDefaultOverride: isWindAtDefault,
+                    defaultBadgeText: t.kdsDefaultLoadBadge,
+                    isOverrideActive: isWindOverridden,
+                  })}
+                  {renderNumberField('geo_snow_kpa', {
+                    isDefaultOverride: isSnowAtDefault,
+                    defaultBadgeText: t.kdsDefaultLoadBadge,
+                    isOverrideActive: isSnowOverridden,
+                  })}
+                  {isKdsRegionalDefault && (
+                    <div
+                      role="note"
+                      className="no-print flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50/80 px-3.5 py-2.5 text-[12px] text-amber-950"
+                    >
+                      <AlertTriangle
+                        className="w-4 h-4 text-amber-600 mt-0.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-0.5 leading-snug">
+                        <span className="font-semibold">{t.kdsRegionalLoadNotice}</span>
+                        {(activeRegionPreset?.kds_load_note_ko ||
+                          activeRegionPreset?.kds_load_note_en) && (
+                          <span className="text-[11.5px] text-amber-900">
+                            {lang === 'ko'
+                              ? activeRegionPreset.kds_load_note_ko
+                              : activeRegionPreset.kds_load_note_en}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             <FieldRow
               fieldKey="wind_snow_code_source"
               lang={lang}
@@ -1124,6 +1214,25 @@ export default function App() {
                   )}
                 </div>
               )}
+
+              {(activeRegionPreset?.rain_missing_note_ko ||
+                activeRegionPreset?.rain_missing_note_en) &&
+                (!formData.geo_rain_2yr_mm.trim() || !formData.geo_rain_10yr_mm.trim()) && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-950"
+                  >
+                    <AlertTriangle
+                      className="w-4 h-4 text-amber-600 mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'ko'
+                        ? activeRegionPreset.rain_missing_note_ko
+                        : activeRegionPreset.rain_missing_note_en}
+                    </span>
+                  </div>
+                )}
 
               {formData.rain_is_official ? (
                 <div
