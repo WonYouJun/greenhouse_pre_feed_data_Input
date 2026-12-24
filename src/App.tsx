@@ -1802,36 +1802,63 @@ export default function App() {
                 formData.ref_design_code,
                 formData.region_preset
               );
+              const toMemberOption = (
+                item: { spec: string; area_mm2: number },
+                includeArea: boolean
+              ) => ({
+                value: item.spec,
+                label: includeArea
+                  ? `${item.spec} (${item.area_mm2.toLocaleString()} mm²)`
+                  : item.spec,
+              });
               const specRows: Array<{
                 key: 'arch_col_spec' | 'arch_truss_spec' | 'arch_truss_web_spec';
                 options: Array<{ value: string; label: string }>;
+                groups?: Array<{
+                  label: string;
+                  options: Array<{ value: string; label: string }>;
+                }>;
               }> = [
                 {
                   key: 'arch_col_spec',
-                  options: catalog.tiers.map((tier) => ({
-                    value: tier.col.spec,
-                    label: tier.col.spec,
+                  groups: catalog.memberGroups?.col.map((g) => ({
+                    label: lang === 'ko' ? g.label_ko : g.label_en,
+                    options: g.items.map((item) => toMemberOption(item, false)),
                   })),
+                  options: catalog.memberGroups
+                    ? catalog.memberGroups.col.flatMap((g) =>
+                        g.items.map((item) => toMemberOption(item, false))
+                      )
+                    : catalog.tiers.map((tier) => toMemberOption(tier.col, false)),
                 },
                 {
                   key: 'arch_truss_spec',
-                  options: [
-                    ...catalog.tiers.map((tier) => ({
-                      value: tier.truss.spec,
-                      label: `${tier.truss.spec} (${tier.truss.area_mm2.toLocaleString()} mm²)`,
-                    })),
-                    ...(catalog.extraTrussSpecs ?? []).map((item) => ({
-                      value: item.spec,
-                      label: `${item.spec} (${item.area_mm2.toLocaleString()} mm²)`,
-                    })),
-                  ],
+                  groups: catalog.memberGroups?.truss.map((g) => ({
+                    label: lang === 'ko' ? g.label_ko : g.label_en,
+                    options: g.items.map((item) => toMemberOption(item, true)),
+                  })),
+                  options: catalog.memberGroups
+                    ? catalog.memberGroups.truss.flatMap((g) =>
+                        g.items.map((item) => toMemberOption(item, true))
+                      )
+                    : [
+                        ...catalog.tiers.map((tier) => toMemberOption(tier.truss, true)),
+                        ...(catalog.extraTrussSpecs ?? []).map((item) =>
+                          toMemberOption(item, true)
+                        ),
+                      ],
                 },
                 {
                   key: 'arch_truss_web_spec',
-                  options: catalog.tiers.map((tier) => ({
-                    value: tier.web.spec,
-                    label: tier.web.spec,
+                  groups: catalog.memberGroups?.web.map((g) => ({
+                    label: lang === 'ko' ? g.label_ko : g.label_en,
+                    options: g.items.map((item) => toMemberOption(item, false)),
                   })),
+                  options: catalog.memberGroups
+                    ? catalog.memberGroups.web.flatMap((g) =>
+                        g.items.map((item) => toMemberOption(item, false))
+                      )
+                    : catalog.tiers.map((tier) => toMemberOption(tier.web, false)),
                 },
               ];
               return (
@@ -1842,7 +1869,7 @@ export default function App() {
                       {t.structSpecCatalogHint(lang === 'ko' ? catalog.label : catalog.labelEn)}
                     </span>
                   </div>
-                  {specRows.map(({ key, options }) => {
+                  {specRows.map(({ key, options, groups }) => {
                     const currentVal = formData[key];
                     const isCustom =
                       currentVal.trim() !== '' && !options.some((o) => o.value === currentVal);
@@ -1875,11 +1902,21 @@ export default function App() {
                           }`}
                         >
                           <option value="">{t.structSpecAutoOption}</option>
-                          {options.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
+                          {groups
+                            ? groups.map((group) => (
+                                <optgroup key={group.label} label={group.label}>
+                                  {group.options.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              ))
+                            : options.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
                           <option value="__CUSTOM__">{t.structSpecCustomOption}</option>
                         </select>
                         <input

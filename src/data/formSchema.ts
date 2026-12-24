@@ -98,13 +98,46 @@ export interface StructuralSpecTier {
   web: StructuralSpecMember;
 }
 
+export interface StructuralSpecGroup {
+  label_ko: string;
+  label_en: string;
+  items: StructuralSpecMember[];
+}
+
 export interface StructuralSpecCatalogEntry {
   code: 'KDS_41_12_00' | 'ASCE_7_22' | 'EN_13031_1' | 'JP_JGHA';
   label: string;
   labelEn: string;
   tiers: StructuralSpecTier[];
   extraTrussSpecs?: StructuralSpecMember[];
+  memberGroups?: {
+    col: StructuralSpecGroup[];
+    truss: StructuralSpecGroup[];
+    web: StructuralSpecGroup[];
+  };
 }
+
+const KDS_LEGACY_COL_SPECS: StructuralSpecMember[] = [
+  { spec: 'C-100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+  { spec: 'C-120x120x4.0t', area_mm2: 1824, b_mm: 120, h_mm: 120, t_mm: 4.0 },
+  { spec: 'C-150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+];
+
+const KDS_LEGACY_TRUSS_SPECS: StructuralSpecMember[] = [
+  { spec: 'C-60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+  { spec: 'C-75x45x3.2t', area_mm2: 690, b_mm: 75, h_mm: 45, t_mm: 3.2 },
+  { spec: 'C-100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
+  { spec: 'C-100x100x4.0t', area_mm2: 1536, b_mm: 100, h_mm: 100, t_mm: 4.0 },
+  { spec: 'C-125x65x4.5t', area_mm2: 1629, b_mm: 125, h_mm: 65, t_mm: 4.5 },
+  { spec: 'C-125x75x4.5t', area_mm2: 1719, b_mm: 125, h_mm: 75, t_mm: 4.5 },
+  { spec: 'C-150x75x4.5t', area_mm2: 1944, b_mm: 150, h_mm: 75, t_mm: 4.5 },
+];
+
+const KDS_LEGACY_WEB_SPECS: StructuralSpecMember[] = [
+  { spec: 'C-30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+  { spec: 'C-40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+  { spec: 'C-50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+];
 
 export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'], StructuralSpecCatalogEntry> = {
   KDS_41_12_00: {
@@ -114,29 +147,116 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
     tiers: [
       {
         grade: 'light',
-        col: { spec: 'C-100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
-        truss: { spec: 'C-60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
-        web: { spec: 'C-30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+        col: KDS_LEGACY_COL_SPECS[0],
+        truss: KDS_LEGACY_TRUSS_SPECS[0],
+        web: KDS_LEGACY_WEB_SPECS[0],
       },
       {
         grade: 'standard',
-        col: { spec: 'C-120x120x4.0t', area_mm2: 1824, b_mm: 120, h_mm: 120, t_mm: 4.0 },
-        truss: { spec: 'C-75x45x3.2t', area_mm2: 690, b_mm: 75, h_mm: 45, t_mm: 3.2 },
-        web: { spec: 'C-40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+        col: KDS_LEGACY_COL_SPECS[1],
+        truss: KDS_LEGACY_TRUSS_SPECS[1],
+        web: KDS_LEGACY_WEB_SPECS[1],
       },
       {
         grade: 'heavy',
-        col: { spec: 'C-150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
-        truss: { spec: 'C-100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
-        web: { spec: 'C-50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+        col: KDS_LEGACY_COL_SPECS[2],
+        truss: KDS_LEGACY_TRUSS_SPECS[2],
+        web: KDS_LEGACY_WEB_SPECS[2],
       },
     ],
-    extraTrussSpecs: [
-      { spec: 'C-100x100x4.0t', area_mm2: 1536, b_mm: 100, h_mm: 100, t_mm: 4.0 },
-      { spec: 'C-125x65x4.5t', area_mm2: 1629, b_mm: 125, h_mm: 65, t_mm: 4.5 },
-      { spec: 'C-125x75x4.5t', area_mm2: 1719, b_mm: 125, h_mm: 75, t_mm: 4.5 },
-      { spec: 'C-150x75x4.5t', area_mm2: 1944, b_mm: 150, h_mm: 75, t_mm: 4.5 },
-    ],
+    extraTrussSpecs: KDS_LEGACY_TRUSS_SPECS.slice(3),
+    memberGroups: {
+      col: [
+        {
+          label_ko: '정사각관 (SHS · 국내 표준)',
+          label_en: 'SHS Square Hollow Section (KR Standard)',
+          items: [
+            { spec: 'SHS 100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+            { spec: 'SHS 125x125x3.2t', area_mm2: 1533, b_mm: 125, h_mm: 125, t_mm: 3.2 },
+            { spec: 'SHS 125x125x4.5t', area_mm2: 2118, b_mm: 125, h_mm: 125, t_mm: 4.5 },
+            { spec: 'SHS 150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+            { spec: 'SHS 150x150x6.0t', area_mm2: 3363, b_mm: 150, h_mm: 150, t_mm: 6.0 },
+          ],
+        },
+        {
+          label_ko: '직사각관 (RHS · 국내 표준)',
+          label_en: 'RHS Rectangular Hollow Section (KR Standard)',
+          items: [
+            { spec: 'RHS 125x75x3.2t', area_mm2: 1213, b_mm: 125, h_mm: 75, t_mm: 3.2 },
+            { spec: 'RHS 150x75x3.2t', area_mm2: 1373, b_mm: 150, h_mm: 75, t_mm: 3.2 },
+            { spec: 'RHS 150x75x4.5t', area_mm2: 1892, b_mm: 150, h_mm: 75, t_mm: 4.5 },
+            { spec: 'RHS 150x100x3.2t', area_mm2: 1533, b_mm: 150, h_mm: 100, t_mm: 3.2 },
+            { spec: 'RHS 150x100x4.5t', area_mm2: 2117, b_mm: 150, h_mm: 100, t_mm: 4.5 },
+          ],
+        },
+        {
+          label_ko: '기존 C형강 (하위 호환)',
+          label_en: 'Legacy C-Channel (Backward Compatibility)',
+          items: KDS_LEGACY_COL_SPECS,
+        },
+      ],
+      truss: [
+        {
+          label_ko: '직사각관 (RHS · 국내 표준)',
+          label_en: 'RHS Rectangular Hollow Section (KR Standard)',
+          items: [
+            { spec: 'RHS 50x30x2.3t', area_mm2: 333, b_mm: 50, h_mm: 30, t_mm: 2.3 },
+            { spec: 'RHS 60x30x2.3t', area_mm2: 379, b_mm: 60, h_mm: 30, t_mm: 2.3 },
+            { spec: 'RHS 75x45x2.3t', area_mm2: 517, b_mm: 75, h_mm: 45, t_mm: 2.3 },
+            { spec: 'RHS 75x45x3.2t', area_mm2: 690, b_mm: 75, h_mm: 45, t_mm: 3.2 },
+            { spec: 'RHS 80x40x2.3t', area_mm2: 517, b_mm: 80, h_mm: 40, t_mm: 2.3 },
+            { spec: 'RHS 80x40x3.2t', area_mm2: 701, b_mm: 80, h_mm: 40, t_mm: 3.2 },
+            { spec: 'RHS 100x50x2.3t', area_mm2: 655, b_mm: 100, h_mm: 50, t_mm: 2.3 },
+            { spec: 'RHS 100x50x3.2t', area_mm2: 882, b_mm: 100, h_mm: 50, t_mm: 3.2 },
+          ],
+        },
+        {
+          label_ko: '정사각관 (SHS · 국내 표준)',
+          label_en: 'SHS Square Hollow Section (KR Standard)',
+          items: [
+            { spec: 'SHS 50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+            { spec: 'SHS 60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+            { spec: 'SHS 75x75x2.3t', area_mm2: 655, b_mm: 75, h_mm: 75, t_mm: 2.3 },
+            { spec: 'SHS 75x75x3.2t', area_mm2: 893, b_mm: 75, h_mm: 75, t_mm: 3.2 },
+          ],
+        },
+        {
+          label_ko: '기존 C형강 (하위 호환)',
+          label_en: 'Legacy C-Channel (Backward Compatibility)',
+          items: KDS_LEGACY_TRUSS_SPECS,
+        },
+      ],
+      web: [
+        {
+          label_ko: '정사각관 (SHS · 국내 표준)',
+          label_en: 'SHS Square Hollow Section (KR Standard)',
+          items: [
+            { spec: 'SHS 25x25x2.0t', area_mm2: 174, b_mm: 25, h_mm: 25, t_mm: 2.0 },
+            { spec: 'SHS 25x25x2.3t', area_mm2: 195, b_mm: 25, h_mm: 25, t_mm: 2.3 },
+            { spec: 'SHS 30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+            { spec: 'SHS 30x30x2.3t', area_mm2: 241, b_mm: 30, h_mm: 30, t_mm: 2.3 },
+            { spec: 'SHS 40x40x2.0t', area_mm2: 294, b_mm: 40, h_mm: 40, t_mm: 2.0 },
+            { spec: 'SHS 40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+          ],
+        },
+        {
+          label_ko: '직사각관 (RHS · 국내 표준)',
+          label_en: 'RHS Rectangular Hollow Section (KR Standard)',
+          items: [
+            { spec: 'RHS 30x20x1.6t', area_mm2: 143, b_mm: 30, h_mm: 20, t_mm: 1.6 },
+            { spec: 'RHS 40x20x2.0t', area_mm2: 214, b_mm: 40, h_mm: 20, t_mm: 2.0 },
+            { spec: 'RHS 40x20x2.3t', area_mm2: 241, b_mm: 40, h_mm: 20, t_mm: 2.3 },
+            { spec: 'RHS 50x30x2.0t', area_mm2: 294, b_mm: 50, h_mm: 30, t_mm: 2.0 },
+            { spec: 'RHS 50x30x2.3t', area_mm2: 333, b_mm: 50, h_mm: 30, t_mm: 2.3 },
+          ],
+        },
+        {
+          label_ko: '기존 C형강 (하위 호환)',
+          label_en: 'Legacy C-Channel (Backward Compatibility)',
+          items: KDS_LEGACY_WEB_SPECS,
+        },
+      ],
+    },
   },
   ASCE_7_22: {
     code: 'ASCE_7_22',
