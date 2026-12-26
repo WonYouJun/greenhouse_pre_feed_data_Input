@@ -1639,6 +1639,11 @@ export default function App() {
                     }> = [
                       { slot: 'winter_day', label: t.targetEnvDayLabel },
                       {
+                        slot: 'winter_night',
+                        label: t.targetEnvWinterNightLabel,
+                        hint: t.targetEnvWinterNightHint,
+                      },
+                      {
                         slot: 'winter_night_min',
                         label: t.targetEnvWinterNightMinLabel,
                         hint: t.targetEnvWinterNightMinHint,
@@ -1863,6 +1868,8 @@ export default function App() {
                               presetRef.summer_night.rh_pct,
                               presetRef.winter_day.temp_c,
                               presetRef.winter_day.rh_pct,
+                              presetRef.winter_night.temp_c,
+                              presetRef.winter_night.rh_pct,
                               presetRef.winter_night_min.temp_c,
                               presetRef.winter_night_min.rh_pct,
                               presetRef.winter_predawn.temp_c,
@@ -1986,8 +1993,8 @@ export default function App() {
                   const fmt = (pt: { temp_c: number | null; rh_pct: number | null }) =>
                     `${pt.temp_c ?? '-'}°C/${pt.rh_pct ?? '-'}%`;
                   return lang === 'ko'
-                    ? `여름 주 ${fmt(aggregateTargetEnv.summer_day)} · 야 ${fmt(aggregateTargetEnv.summer_night)} | 겨울 주 ${fmt(aggregateTargetEnv.winter_day)} · 최저 ${fmt(aggregateTargetEnv.winter_night_min)} · 일출전 ${fmt(aggregateTargetEnv.winter_predawn)}`
-                    : `Summer D ${fmt(aggregateTargetEnv.summer_day)} · N ${fmt(aggregateTargetEnv.summer_night)} | Winter D ${fmt(aggregateTargetEnv.winter_day)} · Min ${fmt(aggregateTargetEnv.winter_night_min)} · Pre-dawn ${fmt(aggregateTargetEnv.winter_predawn)}`;
+                    ? `여름 주 ${fmt(aggregateTargetEnv.summer_day)} · 야 ${fmt(aggregateTargetEnv.summer_night)} | 겨울 주 ${fmt(aggregateTargetEnv.winter_day)} · 야(표준) ${fmt(aggregateTargetEnv.winter_night)} · 최저 ${fmt(aggregateTargetEnv.winter_night_min)} · 일출전 ${fmt(aggregateTargetEnv.winter_predawn)}`
+                    : `Summer D ${fmt(aggregateTargetEnv.summer_day)} · N ${fmt(aggregateTargetEnv.summer_night)} | Winter D ${fmt(aggregateTargetEnv.winter_day)} · N(Std) ${fmt(aggregateTargetEnv.winter_night)} · Min ${fmt(aggregateTargetEnv.winter_night_min)} · Pre-dawn ${fmt(aggregateTargetEnv.winter_predawn)}`;
                 })()}
               </span>
             </div>

@@ -1720,6 +1720,8 @@ export const UI_COPY: Record<
     targetEnvWinterTitle: string;
     targetEnvDayLabel: string;
     targetEnvNightLabel: string;
+    targetEnvWinterNightLabel: string;
+    targetEnvWinterNightHint: string;
     targetEnvWinterNightMinLabel: string;
     targetEnvWinterNightMinHint: string;
     targetEnvWinterPredawnLabel: string;
@@ -1742,6 +1744,8 @@ export const UI_COPY: Record<
       snR: string,
       wdT: string,
       wdR: string,
+      wnStdT: string,
+      wnStdR: string,
       wnT: string,
       wnR: string,
       wpT: string,
@@ -1958,10 +1962,12 @@ export const UI_COPY: Record<
     targetEnvWinterTitle: '겨울철 (Winter)',
     targetEnvDayLabel: '주간',
     targetEnvNightLabel: '야간',
+    targetEnvWinterNightLabel: '야간 (표준)',
+    targetEnvWinterNightHint: '평시 야간 표준 관리 기준 (예: 16°C)',
     targetEnvWinterNightMinLabel: '야간 (최저/심야)',
-    targetEnvWinterNightMinHint: '최대 난방 부하(kW) 산정 기준',
-    targetEnvWinterPredawnLabel: '일출 전 · 조조가온 (예열/결로 방지)',
-    targetEnvWinterPredawnHint: '일출 전 승온·결로 방지 및 피크 예열 기준',
+    targetEnvWinterNightMinHint: '최대 난방 부하(kW) 산정 기준 (예: 14°C)',
+    targetEnvWinterPredawnLabel: '야간 (일출 전 · 조조가온)',
+    targetEnvWinterPredawnHint: '일출 전 승온·결로 방지 및 피크 예열 기준 (예: 20°C)',
     targetEnvPredawnToggleLabel: '조조가온 적용 여부',
     targetEnvPredawnToggleOn: '적용 (기본 ON)',
     targetEnvPredawnToggleOff: '미적용',
@@ -1973,8 +1979,8 @@ export const UI_COPY: Record<
     targetEnvTempCol: '목표 온도 (°C)',
     targetEnvRhCol: '목표 상대습도 (%)',
     targetEnvSummaryLabel: 'JSON 통합 목표 환경 기준 (target_env · 면적 가중)',
-    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnT, wnR, wpT, wpR) =>
-      `기준 예시: 여름 주 ${sdT}°C/${sdR}% · 야 ${snT}°C/${snR}% | 겨울 주 ${wdT}°C/${wdR}% · 최저 ${wnT}°C/${wnR}% · 일출전 ${wpT}°C/${wpR}%`,
+    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnStdT, wnStdR, wnT, wnR, wpT, wpR) =>
+      `기준 예시: 여름 주 ${sdT}°C/${sdR}% · 야 ${snT}°C/${snR}% | 겨울 주 ${wdT}°C/${wdR}% · 야(표준) ${wnStdT}°C/${wnStdR}% · 최저 ${wnT}°C/${wnR}% · 일출전 ${wpT}°C/${wpR}%`,
     cropGutterLabel: 'Span당 거터 수 (개/span)',
     cropGutterLoadLabel: '작물별 산정 하중 (자동)',
     cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>
@@ -2211,10 +2217,12 @@ export const UI_COPY: Record<
     targetEnvWinterTitle: 'Winter (겨울철)',
     targetEnvDayLabel: 'Day',
     targetEnvNightLabel: 'Night',
-    targetEnvWinterNightMinLabel: 'Night Min (Deep Night)',
-    targetEnvWinterNightMinHint: 'Peak heating load (kW) sizing basis',
-    targetEnvWinterPredawnLabel: 'Pre-Dawn · Early Heating (Warm-up / Anti-Dew)',
-    targetEnvWinterPredawnHint: 'Pre-sunrise heating, anti-condensation & peak warm-up basis',
+    targetEnvWinterNightLabel: 'Night (Standard)',
+    targetEnvWinterNightHint: 'Normal night standard control basis (e.g. 16°C)',
+    targetEnvWinterNightMinLabel: 'Night (Min / Deep Night)',
+    targetEnvWinterNightMinHint: 'Peak heating load (kW) sizing basis (e.g. 14°C)',
+    targetEnvWinterPredawnLabel: 'Night (Pre-Dawn · Early Heating)',
+    targetEnvWinterPredawnHint: 'Pre-sunrise heating, anti-condensation & peak warm-up basis (e.g. 20°C)',
     targetEnvPredawnToggleLabel: 'Early-Morning Heating',
     targetEnvPredawnToggleOn: 'Enabled (Default ON)',
     targetEnvPredawnToggleOff: 'Disabled',
@@ -2226,8 +2234,8 @@ export const UI_COPY: Record<
     targetEnvTempCol: 'Target Temp (°C)',
     targetEnvRhCol: 'Target RH (%)',
     targetEnvSummaryLabel: 'Exported JSON Target Climate Basis (target_env · Area-Weighted)',
-    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnT, wnR, wpT, wpR) =>
-      `Preset ref: Summer D ${sdT}°C/${sdR}% · N ${snT}°C/${snR}% | Winter D ${wdT}°C/${wdR}% · Min ${wnT}°C/${wnR}% · Pre-dawn ${wpT}°C/${wpR}%`,
+    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnStdT, wnStdR, wnT, wnR, wpT, wpR) =>
+      `Preset ref: Summer D ${sdT}°C/${sdR}% · N ${snT}°C/${snR}% | Winter D ${wdT}°C/${wdR}% · N(Std) ${wnStdT}°C/${wnStdR}% · Min ${wnT}°C/${wnR}% · Pre-dawn ${wpT}°C/${wpR}%`,
     cropGutterLabel: 'Gutters per Span (rows/span)',
     cropGutterLoadLabel: 'Calculated Crop Load (Auto)',
     cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>

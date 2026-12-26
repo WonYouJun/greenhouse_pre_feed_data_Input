@@ -493,6 +493,7 @@ export type TargetEnvSlotKey =
   | 'summer_day'
   | 'summer_night'
   | 'winter_day'
+  | 'winter_night'
   | 'winter_night_min'
   | 'winter_predawn';
 
@@ -500,6 +501,7 @@ export const TARGET_ENV_SLOTS: readonly TargetEnvSlotKey[] = [
   'summer_day',
   'summer_night',
   'winter_day',
+  'winter_night',
   'winter_night_min',
   'winter_predawn',
 ] as const;
@@ -527,9 +529,9 @@ export interface ExportedTargetEnv {
   summer_day: ExportedTargetEnvPoint;
   summer_night: ExportedTargetEnvPoint;
   winter_day: ExportedTargetEnvPoint;
+  winter_night: ExportedTargetEnvPoint;
   winter_night_min: ExportedTargetEnvPoint;
   winter_predawn: ExportedTargetEnvPoint;
-  winter_night: ExportedTargetEnvPoint;
   winter_predawn_enabled: boolean;
   winter_predawn_lead_min: number | null;
 }
@@ -540,6 +542,7 @@ export function cloneTargetEnv(env: TargetEnvSlotMap | TargetEnvConfig): TargetE
     summer_day: { ...env.summer_day },
     summer_night: { ...env.summer_night },
     winter_day: { ...env.winter_day },
+    winter_night: { ...env.winter_night },
     winter_night_min: { ...env.winter_night_min },
     winter_predawn: { ...env.winter_predawn },
     winter_predawn_enabled:
@@ -583,8 +586,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '23.0', rh_pct: '70' },
       summer_night: { temp_c: '15.0', rh_pct: '75' },
       winter_day: { temp_c: '20.0', rh_pct: '65' },
+      winter_night: { temp_c: '12.0', rh_pct: '75' },
       winter_night_min: { temp_c: '10.0', rh_pct: '75' },
-      winter_predawn: { temp_c: '13.0', rh_pct: '70' },
+      winter_predawn: { temp_c: '15.0', rh_pct: '70' },
     },
     gutter_per_span: 6,
     load_kpa_per_gutter: 0.04, // 6열 = 0.24 kN/m²
@@ -603,8 +607,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '25.0', rh_pct: '70' },
       summer_night: { temp_c: '18.0', rh_pct: '75' },
       winter_day: { temp_c: '21.0', rh_pct: '65' },
+      winter_night: { temp_c: '16.0', rh_pct: '75' },
       winter_night_min: { temp_c: '14.0', rh_pct: '75' },
-      winter_predawn: { temp_c: '17.0', rh_pct: '70' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '70' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
@@ -623,8 +628,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '25.0', rh_pct: '70' },
       summer_night: { temp_c: '18.0', rh_pct: '75' },
       winter_day: { temp_c: '21.0', rh_pct: '65' },
+      winter_night: { temp_c: '16.0', rh_pct: '75' },
       winter_night_min: { temp_c: '14.0', rh_pct: '75' },
-      winter_predawn: { temp_c: '17.0', rh_pct: '70' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '70' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.06, // 5열 = 0.30 kN/m²
@@ -643,8 +649,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '26.0', rh_pct: '75' },
       summer_night: { temp_c: '19.0', rh_pct: '78' },
       winter_day: { temp_c: '22.0', rh_pct: '70' },
+      winter_night: { temp_c: '18.0', rh_pct: '78' },
       winter_night_min: { temp_c: '16.0', rh_pct: '78' },
-      winter_predawn: { temp_c: '19.0', rh_pct: '72' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '72' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
@@ -663,8 +670,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '26.0', rh_pct: '75' },
       summer_night: { temp_c: '19.0', rh_pct: '80' },
       winter_day: { temp_c: '23.0', rh_pct: '70' },
+      winter_night: { temp_c: '18.0', rh_pct: '80' },
       winter_night_min: { temp_c: '16.0', rh_pct: '80' },
-      winter_predawn: { temp_c: '19.0', rh_pct: '74' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '74' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
@@ -683,8 +691,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '27.0', rh_pct: '70' },
       summer_night: { temp_c: '20.0', rh_pct: '72' },
       winter_day: { temp_c: '24.0', rh_pct: '65' },
+      winter_night: { temp_c: '19.0', rh_pct: '72' },
       winter_night_min: { temp_c: '17.0', rh_pct: '72' },
-      winter_predawn: { temp_c: '20.0', rh_pct: '68' },
+      winter_predawn: { temp_c: '21.0', rh_pct: '68' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.056, // 5열 = 0.28 kN/m²
@@ -703,8 +712,9 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
       summer_day: { temp_c: '22.0', rh_pct: '70' },
       summer_night: { temp_c: '16.0', rh_pct: '75' },
       winter_day: { temp_c: '18.0', rh_pct: '65' },
+      winter_night: { temp_c: '14.0', rh_pct: '75' },
       winter_night_min: { temp_c: '12.0', rh_pct: '75' },
-      winter_predawn: { temp_c: '15.0', rh_pct: '70' },
+      winter_predawn: { temp_c: '16.0', rh_pct: '70' },
     },
     gutter_per_span: 8,
     load_kpa_per_gutter: 0.025, // 8열 = 0.20 kN/m²
@@ -716,15 +726,16 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     density: '2.5',
     water_l_plant: '1.50',
     water_l_m2_day: '3.75',
-    target_temp_heat_c: '12.0',
+    target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
     target_rh_pct: '70',
     target_env: {
       summer_day: { temp_c: '25.0', rh_pct: '70' },
       summer_night: { temp_c: '18.0', rh_pct: '75' },
       winter_day: { temp_c: '20.0', rh_pct: '65' },
-      winter_night_min: { temp_c: '12.0', rh_pct: '75' },
-      winter_predawn: { temp_c: '15.0', rh_pct: '70' },
+      winter_night: { temp_c: '16.0', rh_pct: '75' },
+      winter_night_min: { temp_c: '14.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '70' },
     },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.04, // 5열 = 0.20 kN/m²
@@ -1149,10 +1160,6 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
 }
 
 export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEnv {
-  const winterNightMin: ExportedTargetEnvPoint = {
-    temp_c: toNumOrNull(env.winter_night_min.temp_c),
-    rh_pct: toNumOrNull(env.winter_night_min.rh_pct),
-  };
   const predawnEnabled = env.winter_predawn_enabled !== false;
   const predawnLeadMin = predawnEnabled ? toNumOrNull(env.winter_predawn_lead_min ?? '') : null;
   return {
@@ -1168,12 +1175,18 @@ export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEn
       temp_c: toNumOrNull(env.winter_day.temp_c),
       rh_pct: toNumOrNull(env.winter_day.rh_pct),
     },
-    winter_night_min: winterNightMin,
+    winter_night: {
+      temp_c: toNumOrNull(env.winter_night.temp_c),
+      rh_pct: toNumOrNull(env.winter_night.rh_pct),
+    },
+    winter_night_min: {
+      temp_c: toNumOrNull(env.winter_night_min.temp_c),
+      rh_pct: toNumOrNull(env.winter_night_min.rh_pct),
+    },
     winter_predawn: {
       temp_c: toNumOrNull(env.winter_predawn.temp_c),
       rh_pct: toNumOrNull(env.winter_predawn.rh_pct),
     },
-    winter_night: { ...winterNightMin },
     winter_predawn_enabled: predawnEnabled,
     winter_predawn_lead_min: predawnLeadMin,
   };
@@ -1235,14 +1248,13 @@ export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetE
     return Math.round(raw);
   })();
 
-  const winterNightMin = aggregateSlot('winter_night_min');
   return {
     summer_day: aggregateSlot('summer_day'),
     summer_night: aggregateSlot('summer_night'),
     winter_day: aggregateSlot('winter_day'),
-    winter_night_min: winterNightMin,
+    winter_night: aggregateSlot('winter_night'),
+    winter_night_min: aggregateSlot('winter_night_min'),
     winter_predawn: aggregateSlot('winter_predawn'),
-    winter_night: { ...winterNightMin },
     winter_predawn_enabled: predawnEnabled,
     winter_predawn_lead_min: predawnLeadMin,
   };
@@ -4576,6 +4588,8 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.rh_pct`, `Crop ${idx + 1} Summer Night Target RH`, c.target_env.summer_night.rh_pct.trim(), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.temp_c`, `Crop ${idx + 1} Winter Day Target Temp`, c.target_env.winter_day.temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.rh_pct`, `Crop ${idx + 1} Winter Day Target RH`, c.target_env.winter_day.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.temp_c`, `Crop ${idx + 1} Winter Night (Std) Target Temp`, c.target_env.winter_night.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.rh_pct`, `Crop ${idx + 1} Winter Night (Std) Target RH`, c.target_env.winter_night.rh_pct.trim(), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.temp_c`, `Crop ${idx + 1} Winter Night Min Target Temp`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.rh_pct`, `Crop ${idx + 1} Winter Night Min Target RH`, c.target_env.winter_night_min.rh_pct.trim(), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.temp_c`, `Crop ${idx + 1} Winter Pre-Dawn Target Temp`, c.target_env.winter_predawn.temp_c.trim(), 'degC']);
@@ -4597,10 +4611,12 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['03. Crop Mix', 'target_env.summer_night.rh_pct', lang === 'ko' ? '여름철 야간 목표습도 (통합)' : 'Summer Night Target RH (Summary)', aggEnv.summer_night.rh_pct === null ? '' : String(aggEnv.summer_night.rh_pct), '%'],
     ['03. Crop Mix', 'target_env.winter_day.temp_c', lang === 'ko' ? '겨울철 주간 목표온도 (통합)' : 'Winter Day Target Temp (Summary)', aggEnv.winter_day.temp_c === null ? '' : String(aggEnv.winter_day.temp_c), 'degC'],
     ['03. Crop Mix', 'target_env.winter_day.rh_pct', lang === 'ko' ? '겨울철 주간 목표습도 (통합)' : 'Winter Day Target RH (Summary)', aggEnv.winter_day.rh_pct === null ? '' : String(aggEnv.winter_day.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_night.temp_c', lang === 'ko' ? '겨울철 야간(표준) 목표온도 (통합)' : 'Winter Night (Std) Target Temp (Summary)', aggEnv.winter_night.temp_c === null ? '' : String(aggEnv.winter_night.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_night.rh_pct', lang === 'ko' ? '겨울철 야간(표준) 목표습도 (통합)' : 'Winter Night (Std) Target RH (Summary)', aggEnv.winter_night.rh_pct === null ? '' : String(aggEnv.winter_night.rh_pct), '%'],
     ['03. Crop Mix', 'target_env.winter_night_min.temp_c', lang === 'ko' ? '겨울철 야간(최저/심야) 목표온도 (통합)' : 'Winter Night Min Target Temp (Summary)', aggEnv.winter_night_min.temp_c === null ? '' : String(aggEnv.winter_night_min.temp_c), 'degC'],
     ['03. Crop Mix', 'target_env.winter_night_min.rh_pct', lang === 'ko' ? '겨울철 야간(최저/심야) 목표습도 (통합)' : 'Winter Night Min Target RH (Summary)', aggEnv.winter_night_min.rh_pct === null ? '' : String(aggEnv.winter_night_min.rh_pct), '%'],
-    ['03. Crop Mix', 'target_env.winter_predawn.temp_c', lang === 'ko' ? '겨울철 일출 전·조조가온 목표온도 (통합)' : 'Winter Pre-Dawn Target Temp (Summary)', aggEnv.winter_predawn.temp_c === null ? '' : String(aggEnv.winter_predawn.temp_c), 'degC'],
-    ['03. Crop Mix', 'target_env.winter_predawn.rh_pct', lang === 'ko' ? '겨울철 일출 전·조조가온 목표습도 (통합)' : 'Winter Pre-Dawn Target RH (Summary)', aggEnv.winter_predawn.rh_pct === null ? '' : String(aggEnv.winter_predawn.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_predawn.temp_c', lang === 'ko' ? '겨울철 야간(일출 전·조조가온) 목표온도 (통합)' : 'Winter Pre-Dawn Target Temp (Summary)', aggEnv.winter_predawn.temp_c === null ? '' : String(aggEnv.winter_predawn.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_predawn.rh_pct', lang === 'ko' ? '겨울철 야간(일출 전·조조가온) 목표습도 (통합)' : 'Winter Pre-Dawn Target RH (Summary)', aggEnv.winter_predawn.rh_pct === null ? '' : String(aggEnv.winter_predawn.rh_pct), '%'],
     ['03. Crop Mix', 'target_env.winter_predawn_enabled', lang === 'ko' ? '조조가온 적용 여부 (통합)' : 'Winter Pre-Dawn Enabled (Summary)', aggEnv.winter_predawn_enabled ? 'TRUE' : 'FALSE', 'BOOL'],
     ['03. Crop Mix', 'target_env.winter_predawn_lead_min', lang === 'ko' ? '조조가온 예열 시작 시점 (통합)' : 'Winter Pre-Dawn Lead Time (Summary)', aggEnv.winter_predawn_lead_min === null ? '' : String(aggEnv.winter_predawn_lead_min), 'min']
   );
@@ -5021,6 +5037,11 @@ export function parseImportedJsonWithMeta(raw: unknown): {
           ['winter_day'],
           preset.target_env.winter_day.temp_c,
           preset.target_env.winter_day.rh_pct
+        ),
+        winter_night: pickSlot(
+          ['winter_night'],
+          preset.target_env.winter_night.temp_c,
+          legacyRh || preset.target_env.winter_night.rh_pct
         ),
         winter_night_min: pickSlot(
           ['winter_night_min', 'winter_night'],
