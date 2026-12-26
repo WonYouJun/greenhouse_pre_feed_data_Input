@@ -619,6 +619,25 @@ export default function App() {
     }));
   };
 
+  const handleCropPredawnOptionChange = (
+    id: string,
+    patch: { winter_predawn_enabled?: boolean; winter_predawn_lead_min?: string }
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: prev.crop_mix.map((row) => {
+        if (row.id !== id) return row;
+        return {
+          ...row,
+          target_env: {
+            ...row.target_env,
+            ...patch,
+          },
+        };
+      }),
+    }));
+  };
+
   const handleCropChange = (
     id: string,
     field:
@@ -1674,10 +1693,15 @@ export default function App() {
                               {rowsList.map(({ slot, label, hint }) => {
                                 const pt = row.target_env?.[slot] ?? presetRef[slot];
                                 const ph = presetRef[slot];
+                                const isPredawnMuted =
+                                  slot === 'winter_predawn' &&
+                                  row.target_env?.winter_predawn_enabled === false;
                                 return (
                                   <div
                                     key={slot}
-                                    className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] gap-2 items-center py-1.5 first:pt-0.5 last:pb-0.5"
+                                    className={`grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] gap-2 items-center py-1.5 first:pt-0.5 last:pb-0.5 transition-opacity ${
+                                      isPredawnMuted ? 'opacity-50' : ''
+                                    }`}
                                   >
                                     <div className="flex flex-col min-w-0 pr-1">
                                       <span className="text-[12.5px] font-semibold text-slate-800 leading-tight">
@@ -1694,6 +1718,7 @@ export default function App() {
                                       <input
                                         type="number"
                                         step="0.5"
+                                        disabled={isPredawnMuted}
                                         aria-label={`${title} ${label} ${t.targetEnvTempCol}`}
                                         value={pt.temp_c}
                                         onChange={(e) =>
@@ -1705,7 +1730,11 @@ export default function App() {
                                           )
                                         }
                                         placeholder={ph.temp_c}
-                                        className="print-input w-full h-[34px] pl-2 pr-6 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                                        className={`print-input w-full h-[34px] pl-2 pr-6 rounded border font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c] ${
+                                          isPredawnMuted
+                                            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                                            : 'border-slate-300 bg-white'
+                                        }`}
                                       />
                                       <span className="no-print pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400">
                                         °C
@@ -1718,6 +1747,7 @@ export default function App() {
                                         step="1"
                                         min="0"
                                         max="100"
+                                        disabled={isPredawnMuted}
                                         aria-label={`${title} ${label} ${t.targetEnvRhCol}`}
                                         value={pt.rh_pct}
                                         onChange={(e) =>
@@ -1729,7 +1759,11 @@ export default function App() {
                                           )
                                         }
                                         placeholder={ph.rh_pct}
-                                        className="print-input w-full h-[34px] pl-2 pr-5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                                        className={`print-input w-full h-[34px] pl-2 pr-5 rounded border font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c] ${
+                                          isPredawnMuted
+                                            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                                            : 'border-slate-300 bg-white'
+                                        }`}
                                       />
                                       <span className="no-print pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400">
                                         %
@@ -1739,6 +1773,77 @@ export default function App() {
                                 );
                               })}
                             </div>
+
+                            {!isSummer && (() => {
+                              const predawnEnabled =
+                                row.target_env?.winter_predawn_enabled !== false;
+                              const predawnLeadMin =
+                                row.target_env?.winter_predawn_lead_min ?? '';
+                              return (
+                                <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                                  <div className="flex flex-col gap-0.5 min-w-0">
+                                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                                      <input
+                                        type="checkbox"
+                                        checked={predawnEnabled}
+                                        onChange={(e) =>
+                                          handleCropPredawnOptionChange(row.id, {
+                                            winter_predawn_enabled: e.target.checked,
+                                          })
+                                        }
+                                        className="w-3.5 h-3.5 rounded accent-[#0f4c5c] shrink-0"
+                                      />
+                                      <span className="text-[12px] font-semibold text-slate-800 leading-tight">
+                                        {t.targetEnvPredawnToggleLabel}
+                                        <span className="ml-1 font-mono text-[10.5px] font-medium text-[#0f4c5c]">
+                                          ({predawnEnabled
+                                            ? t.targetEnvPredawnToggleOn
+                                            : t.targetEnvPredawnToggleOff})
+                                        </span>
+                                      </span>
+                                    </label>
+                                    <span className="text-[10.5px] text-slate-500 leading-snug pl-5">
+                                      {t.targetEnvPredawnToggleHint}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-col gap-1 min-w-0">
+                                    <label
+                                      htmlFor={`crop-${row.id}-predawn-lead`}
+                                      className="text-[11.5px] font-semibold text-slate-700 leading-tight"
+                                    >
+                                      {t.targetEnvPredawnLeadLabel}
+                                    </label>
+                                    <div className="relative">
+                                      <input
+                                        id={`crop-${row.id}-predawn-lead`}
+                                        type="number"
+                                        step="10"
+                                        min="0"
+                                        disabled={!predawnEnabled}
+                                        value={predawnLeadMin}
+                                        onChange={(e) =>
+                                          handleCropPredawnOptionChange(row.id, {
+                                            winter_predawn_lead_min: e.target.value,
+                                          })
+                                        }
+                                        placeholder={t.targetEnvPredawnLeadPlaceholder}
+                                        className={`print-input w-full h-[32px] pl-2 pr-10 rounded border font-mono text-[12px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c] ${
+                                          !predawnEnabled
+                                            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                                            : predawnLeadMin.trim() !== ''
+                                              ? 'border-amber-400 bg-amber-50/30 text-slate-900'
+                                              : 'border-slate-300 bg-white text-slate-900'
+                                        }`}
+                                      />
+                                      <span className="no-print pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] font-mono text-slate-400">
+                                        {t.targetEnvPredawnLeadUnit}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </div>
                       );

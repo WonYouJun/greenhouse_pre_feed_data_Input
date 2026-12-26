@@ -1724,6 +1724,13 @@ export const UI_COPY: Record<
     targetEnvWinterNightMinHint: string;
     targetEnvWinterPredawnLabel: string;
     targetEnvWinterPredawnHint: string;
+    targetEnvPredawnToggleLabel: string;
+    targetEnvPredawnToggleOn: string;
+    targetEnvPredawnToggleOff: string;
+    targetEnvPredawnToggleHint: string;
+    targetEnvPredawnLeadLabel: string;
+    targetEnvPredawnLeadPlaceholder: string;
+    targetEnvPredawnLeadUnit: string;
     targetEnvPeriodCol: string;
     targetEnvTempCol: string;
     targetEnvRhCol: string;
@@ -1953,8 +1960,15 @@ export const UI_COPY: Record<
     targetEnvNightLabel: '야간',
     targetEnvWinterNightMinLabel: '야간 (최저/심야)',
     targetEnvWinterNightMinHint: '최대 난방 부하(kW) 산정 기준',
-    targetEnvWinterPredawnLabel: '일출 전 (예열/결로 방지)',
-    targetEnvWinterPredawnHint: '일출 1~2시간 전 승온·결로 방지 기준',
+    targetEnvWinterPredawnLabel: '일출 전 · 조조가온 (예열/결로 방지)',
+    targetEnvWinterPredawnHint: '일출 전 승온·결로 방지 및 피크 예열 기준',
+    targetEnvPredawnToggleLabel: '조조가온 적용 여부',
+    targetEnvPredawnToggleOn: '적용 (기본 ON)',
+    targetEnvPredawnToggleOff: '미적용',
+    targetEnvPredawnToggleHint: '적용 시 winter_predawn 온도를 예열·결로 방지 기준으로 활용',
+    targetEnvPredawnLeadLabel: '예열 시작 시점 (선택)',
+    targetEnvPredawnLeadPlaceholder: '일출 전 분 단위, 예: 90~110분 전',
+    targetEnvPredawnLeadUnit: '분 전',
     targetEnvPeriodCol: '구분',
     targetEnvTempCol: '목표 온도 (°C)',
     targetEnvRhCol: '목표 상대습도 (%)',
@@ -2199,8 +2213,15 @@ export const UI_COPY: Record<
     targetEnvNightLabel: 'Night',
     targetEnvWinterNightMinLabel: 'Night Min (Deep Night)',
     targetEnvWinterNightMinHint: 'Peak heating load (kW) sizing basis',
-    targetEnvWinterPredawnLabel: 'Pre-Dawn (Warm-up / Anti-Dew)',
-    targetEnvWinterPredawnHint: '1–2 hr pre-sunrise heating & condensation control',
+    targetEnvWinterPredawnLabel: 'Pre-Dawn · Early Heating (Warm-up / Anti-Dew)',
+    targetEnvWinterPredawnHint: 'Pre-sunrise heating, anti-condensation & peak warm-up basis',
+    targetEnvPredawnToggleLabel: 'Early-Morning Heating',
+    targetEnvPredawnToggleOn: 'Enabled (Default ON)',
+    targetEnvPredawnToggleOff: 'Disabled',
+    targetEnvPredawnToggleHint: 'Uses winter_predawn temp for pre-sunrise warm-up & dew control',
+    targetEnvPredawnLeadLabel: 'Warm-up Lead Time (Optional)',
+    targetEnvPredawnLeadPlaceholder: 'Minutes before sunrise, e.g. 90–110',
+    targetEnvPredawnLeadUnit: 'min',
     targetEnvPeriodCol: 'Period',
     targetEnvTempCol: 'Target Temp (°C)',
     targetEnvRhCol: 'Target RH (%)',

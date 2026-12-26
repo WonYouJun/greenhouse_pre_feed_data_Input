@@ -509,7 +509,14 @@ export interface TargetEnvPoint {
   rh_pct: string;
 }
 
-export type TargetEnvConfig = Record<TargetEnvSlotKey, TargetEnvPoint>;
+export type TargetEnvSlotMap = Record<TargetEnvSlotKey, TargetEnvPoint>;
+
+export const DEFAULT_WINTER_PREDAWN_ENABLED = true;
+
+export interface TargetEnvConfig extends TargetEnvSlotMap {
+  winter_predawn_enabled: boolean;
+  winter_predawn_lead_min: string;
+}
 
 export interface ExportedTargetEnvPoint {
   temp_c: number | null;
@@ -523,15 +530,26 @@ export interface ExportedTargetEnv {
   winter_night_min: ExportedTargetEnvPoint;
   winter_predawn: ExportedTargetEnvPoint;
   winter_night: ExportedTargetEnvPoint;
+  winter_predawn_enabled: boolean;
+  winter_predawn_lead_min: number | null;
 }
 
-export function cloneTargetEnv(env: TargetEnvConfig): TargetEnvConfig {
+export function cloneTargetEnv(env: TargetEnvSlotMap | TargetEnvConfig): TargetEnvConfig {
+  const withOpts = env as Partial<TargetEnvConfig>;
   return {
     summer_day: { ...env.summer_day },
     summer_night: { ...env.summer_night },
     winter_day: { ...env.winter_day },
     winter_night_min: { ...env.winter_night_min },
     winter_predawn: { ...env.winter_predawn },
+    winter_predawn_enabled:
+      typeof withOpts.winter_predawn_enabled === 'boolean'
+        ? withOpts.winter_predawn_enabled
+        : DEFAULT_WINTER_PREDAWN_ENABLED,
+    winter_predawn_lead_min:
+      typeof withOpts.winter_predawn_lead_min === 'string'
+        ? withOpts.winter_predawn_lead_min
+        : '',
   };
 }
 
@@ -545,7 +563,7 @@ export interface CropPresetSpec {
   target_temp_heat_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
-  target_env: TargetEnvConfig;
+  target_env: TargetEnvSlotMap;
   gutter_per_span: number;
   load_kpa_per_gutter: number;
 }
@@ -1113,7 +1131,10 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
         (slot) =>
           eqNum(env[slot].temp_c, preset.target_env[slot].temp_c) &&
           eqNum(env[slot].rh_pct, preset.target_env[slot].rh_pct)
-      )
+      ) &&
+      (env.winter_predawn_enabled ?? DEFAULT_WINTER_PREDAWN_ENABLED) ===
+        DEFAULT_WINTER_PREDAWN_ENABLED &&
+      String(env.winter_predawn_lead_min ?? '').trim() === ''
     : eqNum(row.target_night_temp_c, preset.target_temp_heat_c) &&
       eqNum(row.target_day_temp_c, preset.target_day_temp_c) &&
       eqNum(row.target_rh_pct, preset.target_rh_pct);
@@ -1132,6 +1153,8 @@ export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEn
     temp_c: toNumOrNull(env.winter_night_min.temp_c),
     rh_pct: toNumOrNull(env.winter_night_min.rh_pct),
   };
+  const predawnEnabled = env.winter_predawn_enabled !== false;
+  const predawnLeadMin = predawnEnabled ? toNumOrNull(env.winter_predawn_lead_min ?? '') : null;
   return {
     summer_day: {
       temp_c: toNumOrNull(env.summer_day.temp_c),
@@ -1151,6 +1174,8 @@ export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEn
       rh_pct: toNumOrNull(env.winter_predawn.rh_pct),
     },
     winter_night: { ...winterNightMin },
+    winter_predawn_enabled: predawnEnabled,
+    winter_predawn_lead_min: predawnLeadMin,
   };
 }
 
@@ -1182,6 +1207,34 @@ export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetE
     };
   };
 
+  const predawnEnabled =
+    crops.length > 0
+      ? crops.some((c) => c.target_env?.winter_predawn_enabled !== false)
+      : DEFAULT_WINTER_PREDAWN_ENABLED;
+
+  const predawnLeadMin = (() => {
+    if (!predawnEnabled) return null;
+    let weightedSum = 0;
+    let weightTotal = 0;
+    let simpleSum = 0;
+    let simpleCount = 0;
+    for (const c of crops) {
+      if (c.target_env?.winter_predawn_enabled === false) continue;
+      const val = toNumOrNull(c.target_env?.winter_predawn_lead_min ?? '');
+      if (val === null) continue;
+      simpleSum += val;
+      simpleCount += 1;
+      const area = toNumOrNull(c.area_m2);
+      if (area !== null && area > 0) {
+        weightedSum += val * area;
+        weightTotal += area;
+      }
+    }
+    if (simpleCount === 0) return null;
+    const raw = weightTotal > 0 ? weightedSum / weightTotal : simpleSum / simpleCount;
+    return Math.round(raw);
+  })();
+
   const winterNightMin = aggregateSlot('winter_night_min');
   return {
     summer_day: aggregateSlot('summer_day'),
@@ -1190,6 +1243,8 @@ export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetE
     winter_night_min: winterNightMin,
     winter_predawn: aggregateSlot('winter_predawn'),
     winter_night: { ...winterNightMin },
+    winter_predawn_enabled: predawnEnabled,
+    winter_predawn_lead_min: predawnLeadMin,
   };
 }
 
@@ -3942,20 +3997,28 @@ export function validateFormData(data: SiteFormData): {
       const water = parseFloat(row.water_unit_l_plant_day);
       const waterM2 = parseFloat(row.water_l_m2_day);
       const gutter = parseFloat(row.gutter_per_span);
-      const hasInvalidTargetEnv = TARGET_ENV_SLOTS.some((slot) => {
-        const pt = row.target_env?.[slot];
-        if (!pt) return true;
-        const temp = parseFloat(pt.temp_c);
-        const rh = parseFloat(pt.rh_pct);
-        return (
-          !pt.temp_c.trim() ||
-          Number.isNaN(temp) ||
-          !pt.rh_pct.trim() ||
-          Number.isNaN(rh) ||
-          rh < 0 ||
-          rh > 100
-        );
-      });
+      const predawnEnabled = row.target_env?.winter_predawn_enabled !== false;
+      const rawLeadMin = String(row.target_env?.winter_predawn_lead_min ?? '').trim();
+      const leadMinNum = rawLeadMin !== '' ? parseFloat(rawLeadMin) : null;
+      const hasInvalidLeadMin =
+        predawnEnabled && leadMinNum !== null && (Number.isNaN(leadMinNum) || leadMinNum < 0);
+      const hasInvalidTargetEnv =
+        hasInvalidLeadMin ||
+        TARGET_ENV_SLOTS.some((slot) => {
+          if (slot === 'winter_predawn' && !predawnEnabled) return false;
+          const pt = row.target_env?.[slot];
+          if (!pt) return true;
+          const temp = parseFloat(pt.temp_c);
+          const rh = parseFloat(pt.rh_pct);
+          return (
+            !pt.temp_c.trim() ||
+            Number.isNaN(temp) ||
+            !pt.rh_pct.trim() ||
+            Number.isNaN(rh) ||
+            rh < 0 ||
+            rh > 100
+          );
+        });
       if (
         !effectiveName ||
         !row.area_m2.trim() ||
@@ -4517,6 +4580,8 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.rh_pct`, `Crop ${idx + 1} Winter Night Min Target RH`, c.target_env.winter_night_min.rh_pct.trim(), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.temp_c`, `Crop ${idx + 1} Winter Pre-Dawn Target Temp`, c.target_env.winter_predawn.temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.rh_pct`, `Crop ${idx + 1} Winter Pre-Dawn Target RH`, c.target_env.winter_predawn.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_enabled`, `Crop ${idx + 1} Winter Pre-Dawn Enabled`, c.target_env.winter_predawn_enabled !== false ? 'TRUE' : 'FALSE', 'BOOL']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_lead_min`, `Crop ${idx + 1} Winter Pre-Dawn Lead Time`, c.target_env.winter_predawn_enabled !== false ? String(c.target_env.winter_predawn_lead_min ?? '').trim() : '', 'min']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp (Legacy)`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp (Legacy)`, c.target_env.summer_day.temp_c.trim(), 'degC']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH (Legacy)`, c.target_env.summer_day.rh_pct.trim(), '%']);
@@ -4534,8 +4599,10 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['03. Crop Mix', 'target_env.winter_day.rh_pct', lang === 'ko' ? '겨울철 주간 목표습도 (통합)' : 'Winter Day Target RH (Summary)', aggEnv.winter_day.rh_pct === null ? '' : String(aggEnv.winter_day.rh_pct), '%'],
     ['03. Crop Mix', 'target_env.winter_night_min.temp_c', lang === 'ko' ? '겨울철 야간(최저/심야) 목표온도 (통합)' : 'Winter Night Min Target Temp (Summary)', aggEnv.winter_night_min.temp_c === null ? '' : String(aggEnv.winter_night_min.temp_c), 'degC'],
     ['03. Crop Mix', 'target_env.winter_night_min.rh_pct', lang === 'ko' ? '겨울철 야간(최저/심야) 목표습도 (통합)' : 'Winter Night Min Target RH (Summary)', aggEnv.winter_night_min.rh_pct === null ? '' : String(aggEnv.winter_night_min.rh_pct), '%'],
-    ['03. Crop Mix', 'target_env.winter_predawn.temp_c', lang === 'ko' ? '겨울철 일출 전(예열/결로방지) 목표온도 (통합)' : 'Winter Pre-Dawn Target Temp (Summary)', aggEnv.winter_predawn.temp_c === null ? '' : String(aggEnv.winter_predawn.temp_c), 'degC'],
-    ['03. Crop Mix', 'target_env.winter_predawn.rh_pct', lang === 'ko' ? '겨울철 일출 전(예열/결로방지) 목표습도 (통합)' : 'Winter Pre-Dawn Target RH (Summary)', aggEnv.winter_predawn.rh_pct === null ? '' : String(aggEnv.winter_predawn.rh_pct), '%']
+    ['03. Crop Mix', 'target_env.winter_predawn.temp_c', lang === 'ko' ? '겨울철 일출 전·조조가온 목표온도 (통합)' : 'Winter Pre-Dawn Target Temp (Summary)', aggEnv.winter_predawn.temp_c === null ? '' : String(aggEnv.winter_predawn.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_predawn.rh_pct', lang === 'ko' ? '겨울철 일출 전·조조가온 목표습도 (통합)' : 'Winter Pre-Dawn Target RH (Summary)', aggEnv.winter_predawn.rh_pct === null ? '' : String(aggEnv.winter_predawn.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_predawn_enabled', lang === 'ko' ? '조조가온 적용 여부 (통합)' : 'Winter Pre-Dawn Enabled (Summary)', aggEnv.winter_predawn_enabled ? 'TRUE' : 'FALSE', 'BOOL'],
+    ['03. Crop Mix', 'target_env.winter_predawn_lead_min', lang === 'ko' ? '조조가온 예열 시작 시점 (통합)' : 'Winter Pre-Dawn Lead Time (Summary)', aggEnv.winter_predawn_lead_min === null ? '' : String(aggEnv.winter_predawn_lead_min), 'min']
   );
 
   // 04 ~ 07
@@ -4965,6 +5032,11 @@ export function parseImportedJsonWithMeta(raw: unknown): {
           preset.target_env.winter_predawn.temp_c,
           preset.target_env.winter_predawn.rh_pct
         ),
+        winter_predawn_enabled: cleanBool(
+          envSource?.winter_predawn_enabled,
+          DEFAULT_WINTER_PREDAWN_ENABLED
+        ),
+        winter_predawn_lead_min: cleanNumStr(envSource?.winter_predawn_lead_min),
       };
       const gutterPerSpan = cleanNumStrOrDefault(
         rec.gutter_per_span,
