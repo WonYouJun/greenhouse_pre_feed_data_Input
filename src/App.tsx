@@ -10,6 +10,8 @@ import {
   Plus,
   Printer,
   RotateCcw,
+  Snowflake,
+  Sun,
   Trash2,
   Unlock,
   Upload,
@@ -34,6 +36,8 @@ import {
   buildCsvContent,
   buildExportPayload,
   calcRecommendedTrussHeightM,
+  cloneTargetEnv,
+  computeAggregateTargetEnv,
   computeAutoStructCropValues,
   countFilledScreenLayers,
   createCropFromPreset,
@@ -63,6 +67,7 @@ import {
   type ScreenLayerConfig,
   type ScreenLayerKey,
   type SiteFormData,
+  type TargetEnvSlotKey,
   type SoilTypeKey,
   type WaterSourceType,
 } from './data/formSchema';
@@ -254,6 +259,10 @@ export default function App() {
   const validation = useMemo(() => validateFormData(formData), [formData]);
   const autoStructCrop = useMemo(
     () => computeAutoStructCropValues(formData.crop_mix),
+    [formData.crop_mix]
+  );
+  const aggregateTargetEnv = useMemo(
+    () => computeAggregateTargetEnv(formData.crop_mix),
     [formData.crop_mix]
   );
   const isPresetLocked = formData.region_preset !== 'CUSTOM';
@@ -552,6 +561,7 @@ export default function App() {
       ...prev,
       crop_mix: prev.crop_mix.map((row) => {
         if (row.id !== id) return row;
+        const nextEnv = cloneTargetEnv(preset.target_env);
         return {
           ...row,
           preset_key: presetKey,
@@ -564,9 +574,10 @@ export default function App() {
           plant_density: preset.density,
           water_unit_l_plant_day: preset.water_l_plant,
           water_l_m2_day: preset.water_l_m2_day,
-          target_night_temp_c: preset.target_temp_heat_c,
-          target_day_temp_c: preset.target_day_temp_c,
-          target_rh_pct: preset.target_rh_pct,
+          target_night_temp_c: nextEnv.winter_night_min.temp_c,
+          target_day_temp_c: nextEnv.summer_day.temp_c,
+          target_rh_pct: nextEnv.summer_day.rh_pct,
+          target_env: nextEnv,
           gutter_per_span: String(preset.gutter_per_span),
           load_kpa_per_gutter: String(preset.load_kpa_per_gutter),
         };
@@ -578,6 +589,34 @@ export default function App() {
         customCropInputRefs.current[id]?.focus();
       });
     }
+  };
+
+  const handleCropTargetEnvChange = (
+    id: string,
+    slot: TargetEnvSlotKey,
+    field: 'temp_c' | 'rh_pct',
+    value: string
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      crop_mix: prev.crop_mix.map((row) => {
+        if (row.id !== id) return row;
+        const nextEnv = {
+          ...row.target_env,
+          [slot]: {
+            ...row.target_env[slot],
+            [field]: value,
+          },
+        };
+        return {
+          ...row,
+          target_env: nextEnv,
+          target_night_temp_c: nextEnv.winter_night_min.temp_c,
+          target_day_temp_c: nextEnv.summer_day.temp_c,
+          target_rh_pct: nextEnv.summer_day.rh_pct,
+        };
+      }),
+    }));
   };
 
   const handleCropChange = (
@@ -1474,105 +1513,57 @@ export default function App() {
                       />
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropDensityLabel}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={row.plant_density}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'plant_density', e.target.value)
-                        }
-                        placeholder="2.5"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
-                    </div>
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[12.5px] font-semibold text-slate-700">
+                          {t.cropDensityLabel}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={row.plant_density}
+                          onChange={(e) =>
+                            handleCropChange(row.id, 'plant_density', e.target.value)
+                          }
+                          placeholder="2.5"
+                          className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                        />
+                      </div>
 
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropWaterLabel}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.05"
-                        min="0"
-                        value={row.water_unit_l_plant_day}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'water_unit_l_plant_day', e.target.value)
-                        }
-                        placeholder="1.50"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
-                    </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[12.5px] font-semibold text-slate-700">
+                          {t.cropWaterLabel}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.05"
+                          min="0"
+                          value={row.water_unit_l_plant_day}
+                          onChange={(e) =>
+                            handleCropChange(row.id, 'water_unit_l_plant_day', e.target.value)
+                          }
+                          placeholder="1.50"
+                          className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                        />
+                      </div>
 
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropWaterM2Label}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        value={row.water_l_m2_day}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'water_l_m2_day', e.target.value)
-                        }
-                        placeholder="5.50"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropDayTempLabel}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={row.target_day_temp_c}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'target_day_temp_c', e.target.value)
-                        }
-                        placeholder="24.0"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropNightTempLabel}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={row.target_night_temp_c}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'target_night_temp_c', e.target.value)
-                        }
-                        placeholder="12.0"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[12.5px] font-semibold text-slate-700">
-                        {t.cropRhLabel}
-                      </label>
-                      <input
-                        type="number"
-                        step="1"
-                        min="0"
-                        max="100"
-                        value={row.target_rh_pct}
-                        onChange={(e) =>
-                          handleCropChange(row.id, 'target_rh_pct', e.target.value)
-                        }
-                        placeholder="70"
-                        className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
-                      />
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[12.5px] font-semibold text-slate-700">
+                          {t.cropWaterM2Label}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          value={row.water_l_m2_day}
+                          onChange={(e) =>
+                            handleCropChange(row.id, 'water_l_m2_day', e.target.value)
+                          }
+                          placeholder="5.50"
+                          className="print-input w-full h-[38px] px-2.5 rounded-md border border-slate-300 bg-white font-mono text-[13.5px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                        />
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-1">
@@ -1610,6 +1601,178 @@ export default function App() {
                       })()}
                     </div>
                   </div>
+
+                  {/* Seasonal Day/Night Target Temp & RH (Summer / Winter 2-column cards) */}
+                  {(() => {
+                    const presetRef = CROP_PRESETS[row.preset_key]?.target_env ?? CROP_PRESETS.custom.target_env;
+                    const summerRows: Array<{
+                      slot: TargetEnvSlotKey;
+                      label: string;
+                      hint?: string;
+                    }> = [
+                      { slot: 'summer_day', label: t.targetEnvDayLabel },
+                      { slot: 'summer_night', label: t.targetEnvNightLabel },
+                    ];
+                    const winterRows: Array<{
+                      slot: TargetEnvSlotKey;
+                      label: string;
+                      hint?: string;
+                    }> = [
+                      { slot: 'winter_day', label: t.targetEnvDayLabel },
+                      {
+                        slot: 'winter_night_min',
+                        label: t.targetEnvWinterNightMinLabel,
+                        hint: t.targetEnvWinterNightMinHint,
+                      },
+                      {
+                        slot: 'winter_predawn',
+                        label: t.targetEnvWinterPredawnLabel,
+                        hint: t.targetEnvWinterPredawnHint,
+                      },
+                    ];
+
+                    const renderSeasonCard = (
+                      season: 'summer' | 'winter',
+                      title: string,
+                      rowsList: Array<{ slot: TargetEnvSlotKey; label: string; hint?: string }>
+                    ) => {
+                      const isSummer = season === 'summer';
+                      return (
+                        <div
+                          className={`rounded-md border bg-white overflow-hidden ${
+                            isSummer ? 'border-amber-200' : 'border-sky-200'
+                          }`}
+                        >
+                          <div
+                            className={`px-3 py-2 border-b flex items-center justify-between gap-2 ${
+                              isSummer
+                                ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                                : 'bg-sky-50/70 border-sky-200 text-[#0b3a46]'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold">
+                              {isSummer ? (
+                                <Sun className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <Snowflake className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true" />
+                              )}
+                              {title}
+                            </span>
+                            <span className="font-mono text-[10.5px] text-slate-500">
+                              {isSummer ? 'summer_*' : 'winter_*'}
+                            </span>
+                          </div>
+
+                          <div className="p-2.5">
+                            <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] gap-2 pb-1.5 mb-1.5 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                              <span>{t.targetEnvPeriodCol}</span>
+                              <span>{t.targetEnvTempCol}</span>
+                              <span>{t.targetEnvRhCol}</span>
+                            </div>
+
+                            <div className="flex flex-col divide-y divide-slate-100">
+                              {rowsList.map(({ slot, label, hint }) => {
+                                const pt = row.target_env?.[slot] ?? presetRef[slot];
+                                const ph = presetRef[slot];
+                                return (
+                                  <div
+                                    key={slot}
+                                    className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] gap-2 items-center py-1.5 first:pt-0.5 last:pb-0.5"
+                                  >
+                                    <div className="flex flex-col min-w-0 pr-1">
+                                      <span className="text-[12.5px] font-semibold text-slate-800 leading-tight">
+                                        {label}
+                                      </span>
+                                      {hint && (
+                                        <span className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                                          {hint}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div className="relative">
+                                      <input
+                                        type="number"
+                                        step="0.5"
+                                        aria-label={`${title} ${label} ${t.targetEnvTempCol}`}
+                                        value={pt.temp_c}
+                                        onChange={(e) =>
+                                          handleCropTargetEnvChange(
+                                            row.id,
+                                            slot,
+                                            'temp_c',
+                                            e.target.value
+                                          )
+                                        }
+                                        placeholder={ph.temp_c}
+                                        className="print-input w-full h-[34px] pl-2 pr-6 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                                      />
+                                      <span className="no-print pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400">
+                                        °C
+                                      </span>
+                                    </div>
+
+                                    <div className="relative">
+                                      <input
+                                        type="number"
+                                        step="1"
+                                        min="0"
+                                        max="100"
+                                        aria-label={`${title} ${label} ${t.targetEnvRhCol}`}
+                                        value={pt.rh_pct}
+                                        onChange={(e) =>
+                                          handleCropTargetEnvChange(
+                                            row.id,
+                                            slot,
+                                            'rh_pct',
+                                            e.target.value
+                                          )
+                                        }
+                                        placeholder={ph.rh_pct}
+                                        className="print-input w-full h-[34px] pl-2 pr-5 rounded border border-slate-300 bg-white font-mono text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0f4c5c]/20 focus:border-[#0f4c5c]"
+                                      />
+                                      <span className="no-print pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400">
+                                        %
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    return (
+                      <div className="mt-3.5 pt-3 border-t border-slate-200/90">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2.5">
+                          <span className="text-[12.5px] font-bold text-[#0f4c5c]">
+                            {t.targetEnvTitle}
+                          </span>
+                          <span className="no-print text-[11.5px] text-slate-500 font-mono tabular-nums">
+                            {t.targetEnvExampleHint(
+                              presetRef.summer_day.temp_c,
+                              presetRef.summer_day.rh_pct,
+                              presetRef.summer_night.temp_c,
+                              presetRef.summer_night.rh_pct,
+                              presetRef.winter_day.temp_c,
+                              presetRef.winter_day.rh_pct,
+                              presetRef.winter_night_min.temp_c,
+                              presetRef.winter_night_min.rh_pct,
+                              presetRef.winter_predawn.temp_c,
+                              presetRef.winter_predawn.rh_pct
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                          {renderSeasonCard('summer', t.targetEnvSummerTitle, summerRows)}
+                          {renderSeasonCard('winter', t.targetEnvWinterTitle, winterRows)}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -1705,6 +1868,22 @@ export default function App() {
               </span>
               <span className="font-mono font-bold tabular-nums">
                 {t.cropAutoStructValue(autoStructCrop.gutterPerSpan, autoStructCrop.cropLoadKpa)}
+              </span>
+            </div>
+
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-[12px] text-slate-700">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0f4c5c]">
+                <Info className="w-3.5 h-3.5 text-[#0f4c5c] shrink-0" aria-hidden="true" />
+                {t.targetEnvSummaryLabel}
+              </span>
+              <span className="font-mono tabular-nums text-slate-800">
+                {(() => {
+                  const fmt = (pt: { temp_c: number | null; rh_pct: number | null }) =>
+                    `${pt.temp_c ?? '-'}°C/${pt.rh_pct ?? '-'}%`;
+                  return lang === 'ko'
+                    ? `여름 주 ${fmt(aggregateTargetEnv.summer_day)} · 야 ${fmt(aggregateTargetEnv.summer_night)} | 겨울 주 ${fmt(aggregateTargetEnv.winter_day)} · 최저 ${fmt(aggregateTargetEnv.winter_night_min)} · 일출전 ${fmt(aggregateTargetEnv.winter_predawn)}`
+                    : `Summer D ${fmt(aggregateTargetEnv.summer_day)} · N ${fmt(aggregateTargetEnv.summer_night)} | Winter D ${fmt(aggregateTargetEnv.winter_day)} · Min ${fmt(aggregateTargetEnv.winter_night_min)} · Pre-dawn ${fmt(aggregateTargetEnv.winter_predawn)}`;
+                })()}
               </span>
             </div>
           </div>

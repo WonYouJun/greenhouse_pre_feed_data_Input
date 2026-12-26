@@ -1715,6 +1715,31 @@ export const UI_COPY: Record<
     cropNightTempLabel: string;
     cropDayTempLabel: string;
     cropRhLabel: string;
+    targetEnvTitle: string;
+    targetEnvSummerTitle: string;
+    targetEnvWinterTitle: string;
+    targetEnvDayLabel: string;
+    targetEnvNightLabel: string;
+    targetEnvWinterNightMinLabel: string;
+    targetEnvWinterNightMinHint: string;
+    targetEnvWinterPredawnLabel: string;
+    targetEnvWinterPredawnHint: string;
+    targetEnvPeriodCol: string;
+    targetEnvTempCol: string;
+    targetEnvRhCol: string;
+    targetEnvSummaryLabel: string;
+    targetEnvExampleHint: (
+      sdT: string,
+      sdR: string,
+      snT: string,
+      snR: string,
+      wdT: string,
+      wdR: string,
+      wnT: string,
+      wnR: string,
+      wpT: string,
+      wpR: string
+    ) => string;
     cropGutterLabel: string;
     cropGutterLoadLabel: string;
     cropGutterLoadFormula: (gutters: number, unitLoad: number, loadKpa: number) => string;
@@ -1843,8 +1868,8 @@ export const UI_COPY: Record<
     sec1Desc: '프로젝트 명칭, 적용 설계 기준, 대표 지역 프리셋, 부지 치수(온실 바닥면적 자동 연동) 및 지하수 규제 여부를 입력합니다.',
     sec2Title: '02. 기상 · 하중 · 지반 조건',
     sec2Desc: '부지 기상 극값, 설계 온습도·일사량, 적설·강우·풍속 기준 및 지반조사 결과를 입력합니다.',
-    sec3Title: '03. 작물 조건 및 관수 / 야간 목표 (crop_mix)',
-    sec3Desc: '대표 작물 프리셋(7종) 선택 시 재식밀도·일일 관수·야간 목표온도가 자동 입력되며, 직접 수정하거나 작물 행을 추가·삭제할 수 있습니다.',
+    sec3Title: '03. 작물 조건 및 계절·주야간 목표 환경 (crop_mix / target_env)',
+    sec3Desc: '대표 작물 프리셋(7종) 선택 시 재식밀도·일일 관수·계절별 주야간 목표 온습도가 자동 입력되며, 직접 수정하거나 작물 행을 추가·삭제할 수 있습니다.',
     sec4Title: '04. 모듈 ① 골조 · 하중 (Structure & Loads)',
     sec4Desc: '온실 기본 모듈 치수(스팬·간격·측고·지붕고·트러스 높이), 단면 규격(공란=국가별 자동선정), 거터 배치 및 구조 하중·허용응력 기준을 입력합니다.',
     sec5Title: '05. 모듈 ② 용수 3원화 · 수질 · 급배수 배관 (water_* / ref_*)',
@@ -1911,7 +1936,7 @@ export const UI_COPY: Record<
     structSpecCustomOption: '직접 입력 (Custom)',
     structSpecCustomPlaceholder: '단면 규격 직접 입력',
     cropTableTitle: '복합 작물 구획 및 재배 조건 입력 카드 (crop_mix)',
-    cropTableGuide: '대표 작물 선택 시 기준값(DEFAULT)이 자동 채워지며, 구획별 면적(m²/ha), 기준 관수량(L/m²·일), 주야간 목표 온·습도를 수정할 수 있습니다.',
+    cropTableGuide: '대표 작물 선택 시 기준값(DEFAULT)이 자동 채워지며, 구획별 면적(m²/ha), 기준 관수량(L/m²·일), 계절·주야간 목표 온·습도를 수정할 수 있습니다.',
     cropSelectLabel: '작물 프리셋 선택',
     cropCustomNamePlaceholder: '작물명 입력 (예: 블루베리)',
     cropAreaLabel: '구획 재배면적 (m²)',
@@ -1921,6 +1946,21 @@ export const UI_COPY: Record<
     cropNightTempLabel: '야간 목표온도 (℃)',
     cropDayTempLabel: '주간 목표온도 (℃)',
     cropRhLabel: '목표 실내습도 (%)',
+    targetEnvTitle: '계절 · 시간대별 목표 온도 · 상대습도 (target_env)',
+    targetEnvSummerTitle: '여름철 (Summer)',
+    targetEnvWinterTitle: '겨울철 (Winter)',
+    targetEnvDayLabel: '주간',
+    targetEnvNightLabel: '야간',
+    targetEnvWinterNightMinLabel: '야간 (최저/심야)',
+    targetEnvWinterNightMinHint: '최대 난방 부하(kW) 산정 기준',
+    targetEnvWinterPredawnLabel: '일출 전 (예열/결로 방지)',
+    targetEnvWinterPredawnHint: '일출 1~2시간 전 승온·결로 방지 기준',
+    targetEnvPeriodCol: '구분',
+    targetEnvTempCol: '목표 온도 (°C)',
+    targetEnvRhCol: '목표 상대습도 (%)',
+    targetEnvSummaryLabel: 'JSON 통합 목표 환경 기준 (target_env · 면적 가중)',
+    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnT, wnR, wpT, wpR) =>
+      `기준 예시: 여름 주 ${sdT}°C/${sdR}% · 야 ${snT}°C/${snR}% | 겨울 주 ${wdT}°C/${wdR}% · 최저 ${wnT}°C/${wnR}% · 일출전 ${wpT}°C/${wpR}%`,
     cropGutterLabel: 'Span당 거터 수 (개/span)',
     cropGutterLoadLabel: '작물별 산정 하중 (자동)',
     cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>
@@ -2074,8 +2114,8 @@ export const UI_COPY: Record<
     sec1Desc: 'Enter project info, governing code, region preset, site dimensions (auto-links floor area), and groundwater regulation status.',
     sec2Title: '02. Meteorological, Load & Geotechnical Conditions',
     sec2Desc: 'Enter site climate extremes, summer/winter design conditions, solar peak, wind/snow/rain loads, and soil type.',
-    sec3Title: '03. Crop Parameters, Irrigation & Night Targets (crop_mix)',
-    sec3Desc: 'Select a crop preset (7 crops + Custom) to auto-fill baseline values, or override any parameter and add/remove crop cards.',
+    sec3Title: '03. Crop Parameters & Seasonal Target Climate (crop_mix / target_env)',
+    sec3Desc: 'Select a crop preset (7 crops + Custom) to auto-fill density, irrigation, and seasonal target temp & RH, or override and add/remove crop cards.',
     sec4Title: '04. Module 1: Structure & Loads',
     sec4Desc: 'Specify baseline module geometry (span, bay spacing, eave/ridge/truss depth), member section specs (blank=AUTO), gutter layout, and structural loads/allowable stresses.',
     sec5Title: '05. Module 2: Tri-Source Water, Quality & Piping (water_* / ref_*)',
@@ -2142,7 +2182,7 @@ export const UI_COPY: Record<
     structSpecCustomOption: 'Custom Input',
     structSpecCustomPlaceholder: 'Enter custom section spec',
     cropTableTitle: 'Multi-Crop Zone & Cultivation Cards (crop_mix)',
-    cropTableGuide: 'Selecting a crop preset fills DEFAULT parameters; edit zone area (m²/ha), daily water (L/m²·day), and target indoor temp/RH.',
+    cropTableGuide: 'Selecting a crop preset fills DEFAULT parameters; edit zone area (m²/ha), daily water (L/m²·day), and seasonal day/night target temp & RH.',
     cropSelectLabel: 'Crop Preset',
     cropCustomNamePlaceholder: 'Enter crop name (e.g. Blueberry)',
     cropAreaLabel: 'Zone Area (m²)',
@@ -2152,6 +2192,21 @@ export const UI_COPY: Record<
     cropNightTempLabel: 'Night Target Temp (℃)',
     cropDayTempLabel: 'Day Target Temp (℃)',
     cropRhLabel: 'Target Indoor RH (%)',
+    targetEnvTitle: 'Seasonal Target Temperature & Relative Humidity (target_env)',
+    targetEnvSummerTitle: 'Summer (여름철)',
+    targetEnvWinterTitle: 'Winter (겨울철)',
+    targetEnvDayLabel: 'Day',
+    targetEnvNightLabel: 'Night',
+    targetEnvWinterNightMinLabel: 'Night Min (Deep Night)',
+    targetEnvWinterNightMinHint: 'Peak heating load (kW) sizing basis',
+    targetEnvWinterPredawnLabel: 'Pre-Dawn (Warm-up / Anti-Dew)',
+    targetEnvWinterPredawnHint: '1–2 hr pre-sunrise heating & condensation control',
+    targetEnvPeriodCol: 'Period',
+    targetEnvTempCol: 'Target Temp (°C)',
+    targetEnvRhCol: 'Target RH (%)',
+    targetEnvSummaryLabel: 'Exported JSON Target Climate Basis (target_env · Area-Weighted)',
+    targetEnvExampleHint: (sdT, sdR, snT, snR, wdT, wdR, wnT, wnR, wpT, wpR) =>
+      `Preset ref: Summer D ${sdT}°C/${sdR}% · N ${snT}°C/${snR}% | Winter D ${wdT}°C/${wdR}% · Min ${wnT}°C/${wnR}% · Pre-dawn ${wpT}°C/${wpR}%`,
     cropGutterLabel: 'Gutters per Span (rows/span)',
     cropGutterLoadLabel: 'Calculated Crop Load (Auto)',
     cropGutterLoadFormula: (gutters, unitLoad, loadKpa) =>

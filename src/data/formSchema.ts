@@ -489,6 +489,52 @@ export type CropPresetKey =
   | 'lettuce'
   | 'custom';
 
+export type TargetEnvSlotKey =
+  | 'summer_day'
+  | 'summer_night'
+  | 'winter_day'
+  | 'winter_night_min'
+  | 'winter_predawn';
+
+export const TARGET_ENV_SLOTS: readonly TargetEnvSlotKey[] = [
+  'summer_day',
+  'summer_night',
+  'winter_day',
+  'winter_night_min',
+  'winter_predawn',
+] as const;
+
+export interface TargetEnvPoint {
+  temp_c: string;
+  rh_pct: string;
+}
+
+export type TargetEnvConfig = Record<TargetEnvSlotKey, TargetEnvPoint>;
+
+export interface ExportedTargetEnvPoint {
+  temp_c: number | null;
+  rh_pct: number | null;
+}
+
+export interface ExportedTargetEnv {
+  summer_day: ExportedTargetEnvPoint;
+  summer_night: ExportedTargetEnvPoint;
+  winter_day: ExportedTargetEnvPoint;
+  winter_night_min: ExportedTargetEnvPoint;
+  winter_predawn: ExportedTargetEnvPoint;
+  winter_night: ExportedTargetEnvPoint;
+}
+
+export function cloneTargetEnv(env: TargetEnvConfig): TargetEnvConfig {
+  return {
+    summer_day: { ...env.summer_day },
+    summer_night: { ...env.summer_night },
+    winter_day: { ...env.winter_day },
+    winter_night_min: { ...env.winter_night_min },
+    winter_predawn: { ...env.winter_predawn },
+  };
+}
+
 export interface CropPresetSpec {
   key: CropPresetKey;
   label: string;
@@ -499,6 +545,7 @@ export interface CropPresetSpec {
   target_temp_heat_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
+  target_env: TargetEnvConfig;
   gutter_per_span: number;
   load_kpa_per_gutter: number;
 }
@@ -514,6 +561,13 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '10.0',
     target_day_temp_c: '23.0',
     target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '23.0', rh_pct: '70' },
+      summer_night: { temp_c: '15.0', rh_pct: '75' },
+      winter_day: { temp_c: '20.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '10.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '13.0', rh_pct: '70' },
+    },
     gutter_per_span: 6,
     load_kpa_per_gutter: 0.04, // 6열 = 0.24 kN/m²
   },
@@ -526,7 +580,14 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     water_l_m2_day: '6.68',
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
-    target_rh_pct: '72',
+    target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '25.0', rh_pct: '70' },
+      summer_night: { temp_c: '18.0', rh_pct: '75' },
+      winter_day: { temp_c: '21.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '14.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '17.0', rh_pct: '70' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
@@ -539,7 +600,14 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     water_l_m2_day: '6.60',
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
-    target_rh_pct: '72',
+    target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '25.0', rh_pct: '70' },
+      summer_night: { temp_c: '18.0', rh_pct: '75' },
+      winter_day: { temp_c: '21.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '14.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '17.0', rh_pct: '70' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.06, // 5열 = 0.30 kN/m²
   },
@@ -553,6 +621,13 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '16.0',
     target_day_temp_c: '26.0',
     target_rh_pct: '75',
+    target_env: {
+      summer_day: { temp_c: '26.0', rh_pct: '75' },
+      summer_night: { temp_c: '19.0', rh_pct: '78' },
+      winter_day: { temp_c: '22.0', rh_pct: '70' },
+      winter_night_min: { temp_c: '16.0', rh_pct: '78' },
+      winter_predawn: { temp_c: '19.0', rh_pct: '72' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
@@ -566,6 +641,13 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '16.0',
     target_day_temp_c: '26.0',
     target_rh_pct: '75',
+    target_env: {
+      summer_day: { temp_c: '26.0', rh_pct: '75' },
+      summer_night: { temp_c: '19.0', rh_pct: '80' },
+      winter_day: { temp_c: '23.0', rh_pct: '70' },
+      winter_night_min: { temp_c: '16.0', rh_pct: '80' },
+      winter_predawn: { temp_c: '19.0', rh_pct: '74' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064, // 5열 = 0.32 kN/m²
   },
@@ -579,6 +661,13 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '17.0',
     target_day_temp_c: '27.0',
     target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '27.0', rh_pct: '70' },
+      summer_night: { temp_c: '20.0', rh_pct: '72' },
+      winter_day: { temp_c: '24.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '17.0', rh_pct: '72' },
+      winter_predawn: { temp_c: '20.0', rh_pct: '68' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.056, // 5열 = 0.28 kN/m²
   },
@@ -592,6 +681,13 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     target_temp_heat_c: '12.0',
     target_day_temp_c: '22.0',
     target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '22.0', rh_pct: '70' },
+      summer_night: { temp_c: '16.0', rh_pct: '75' },
+      winter_day: { temp_c: '18.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '12.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '15.0', rh_pct: '70' },
+    },
     gutter_per_span: 8,
     load_kpa_per_gutter: 0.025, // 8열 = 0.20 kN/m²
   },
@@ -603,8 +699,15 @@ export const CROP_PRESETS: Record<CropPresetKey, CropPresetSpec> = {
     water_l_plant: '1.50',
     water_l_m2_day: '3.75',
     target_temp_heat_c: '12.0',
-    target_day_temp_c: '24.0',
+    target_day_temp_c: '25.0',
     target_rh_pct: '70',
+    target_env: {
+      summer_day: { temp_c: '25.0', rh_pct: '70' },
+      summer_night: { temp_c: '18.0', rh_pct: '75' },
+      winter_day: { temp_c: '20.0', rh_pct: '65' },
+      winter_night_min: { temp_c: '12.0', rh_pct: '75' },
+      winter_predawn: { temp_c: '15.0', rh_pct: '70' },
+    },
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.04, // 5열 = 0.20 kN/m²
   },
@@ -632,6 +735,7 @@ export interface CropMixItem {
   target_night_temp_c: string;
   target_day_temp_c: string;
   target_rh_pct: string;
+  target_env: TargetEnvConfig;
   gutter_per_span: string;
   load_kpa_per_gutter: string;
 }
@@ -642,6 +746,7 @@ export function createCropFromPreset(
   id?: string
 ): CropMixItem {
   const preset = CROP_PRESETS[presetKey] || CROP_PRESETS.custom;
+  const targetEnv = cloneTargetEnv(preset.target_env);
   return {
     id: id || `crop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     preset_key: preset.key,
@@ -650,9 +755,10 @@ export function createCropFromPreset(
     plant_density: preset.density,
     water_unit_l_plant_day: preset.water_l_plant,
     water_l_m2_day: preset.water_l_m2_day,
-    target_night_temp_c: preset.target_temp_heat_c,
-    target_day_temp_c: preset.target_day_temp_c,
-    target_rh_pct: preset.target_rh_pct,
+    target_night_temp_c: targetEnv.winter_night_min.temp_c,
+    target_day_temp_c: targetEnv.summer_day.temp_c,
+    target_rh_pct: targetEnv.summer_day.rh_pct,
+    target_env: targetEnv,
     gutter_per_span: String(preset.gutter_per_span),
     load_kpa_per_gutter: String(preset.load_kpa_per_gutter),
   };
@@ -690,27 +796,32 @@ export const DEFAULT_CROPS: Array<{
     water_l_m2_day: '6.68',
     target_temp_heat_c: '14.0',
     target_day_temp_c: '25.0',
-    target_rh_pct: '72',
+    target_rh_pct: '70',
     gutter_per_span: 5,
     load_kpa_per_gutter: 0.064,
   },
 ];
 
 export function createDefaultCrops(): CropMixItem[] {
-  return DEFAULT_CROPS.map((item, idx) => ({
-    id: `crop-default-${idx + 1}`,
-    preset_key: item.preset_key,
-    crop_name: CROP_PRESETS[item.preset_key].label,
-    area_m2: item.area_m2,
-    plant_density: item.density,
-    water_unit_l_plant_day: item.water_l_plant,
-    water_l_m2_day: item.water_l_m2_day,
-    target_night_temp_c: item.target_temp_heat_c,
-    target_day_temp_c: item.target_day_temp_c,
-    target_rh_pct: item.target_rh_pct,
-    gutter_per_span: String(item.gutter_per_span),
-    load_kpa_per_gutter: String(item.load_kpa_per_gutter),
-  }));
+  return DEFAULT_CROPS.map((item, idx) => {
+    const preset = CROP_PRESETS[item.preset_key];
+    const targetEnv = cloneTargetEnv(preset.target_env);
+    return {
+      id: `crop-default-${idx + 1}`,
+      preset_key: item.preset_key,
+      crop_name: preset.label,
+      area_m2: item.area_m2,
+      plant_density: item.density,
+      water_unit_l_plant_day: item.water_l_plant,
+      water_l_m2_day: item.water_l_m2_day,
+      target_night_temp_c: targetEnv.winter_night_min.temp_c,
+      target_day_temp_c: targetEnv.summer_day.temp_c,
+      target_rh_pct: targetEnv.summer_day.rh_pct,
+      target_env: targetEnv,
+      gutter_per_span: String(item.gutter_per_span),
+      load_kpa_per_gutter: String(item.load_kpa_per_gutter),
+    };
+  });
 }
 
 export function inferCropPresetKey(name: unknown): CropPresetKey {
@@ -996,16 +1107,90 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
     const nb = typeof b === 'number' ? b : parseFloat(b);
     return Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 1e-6;
   };
+  const env = row.target_env;
+  const envMatches = env
+    ? TARGET_ENV_SLOTS.every(
+        (slot) =>
+          eqNum(env[slot].temp_c, preset.target_env[slot].temp_c) &&
+          eqNum(env[slot].rh_pct, preset.target_env[slot].rh_pct)
+      )
+    : eqNum(row.target_night_temp_c, preset.target_temp_heat_c) &&
+      eqNum(row.target_day_temp_c, preset.target_day_temp_c) &&
+      eqNum(row.target_rh_pct, preset.target_rh_pct);
   return (
     eqNum(row.plant_density, preset.density) &&
     eqNum(row.water_unit_l_plant_day, preset.water_l_plant) &&
     eqNum(row.water_l_m2_day, preset.water_l_m2_day) &&
-    eqNum(row.target_night_temp_c, preset.target_temp_heat_c) &&
-    eqNum(row.target_day_temp_c, preset.target_day_temp_c) &&
-    eqNum(row.target_rh_pct, preset.target_rh_pct) &&
+    envMatches &&
     eqNum(row.gutter_per_span, preset.gutter_per_span) &&
     eqNum(row.load_kpa_per_gutter, preset.load_kpa_per_gutter)
   );
+}
+
+export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEnv {
+  const winterNightMin: ExportedTargetEnvPoint = {
+    temp_c: toNumOrNull(env.winter_night_min.temp_c),
+    rh_pct: toNumOrNull(env.winter_night_min.rh_pct),
+  };
+  return {
+    summer_day: {
+      temp_c: toNumOrNull(env.summer_day.temp_c),
+      rh_pct: toNumOrNull(env.summer_day.rh_pct),
+    },
+    summer_night: {
+      temp_c: toNumOrNull(env.summer_night.temp_c),
+      rh_pct: toNumOrNull(env.summer_night.rh_pct),
+    },
+    winter_day: {
+      temp_c: toNumOrNull(env.winter_day.temp_c),
+      rh_pct: toNumOrNull(env.winter_day.rh_pct),
+    },
+    winter_night_min: winterNightMin,
+    winter_predawn: {
+      temp_c: toNumOrNull(env.winter_predawn.temp_c),
+      rh_pct: toNumOrNull(env.winter_predawn.rh_pct),
+    },
+    winter_night: { ...winterNightMin },
+  };
+}
+
+export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetEnv {
+  const aggregateSlot = (slot: TargetEnvSlotKey): ExportedTargetEnvPoint => {
+    const computeWeighted = (field: 'temp_c' | 'rh_pct'): number | null => {
+      let weightedSum = 0;
+      let weightTotal = 0;
+      let simpleSum = 0;
+      let simpleCount = 0;
+      for (const c of crops) {
+        const val = toNumOrNull(c.target_env?.[slot]?.[field] ?? '');
+        if (val === null) continue;
+        simpleSum += val;
+        simpleCount += 1;
+        const area = toNumOrNull(c.area_m2);
+        if (area !== null && area > 0) {
+          weightedSum += val * area;
+          weightTotal += area;
+        }
+      }
+      if (simpleCount === 0) return null;
+      const raw = weightTotal > 0 ? weightedSum / weightTotal : simpleSum / simpleCount;
+      return Math.round(raw * 10) / 10;
+    };
+    return {
+      temp_c: computeWeighted('temp_c'),
+      rh_pct: computeWeighted('rh_pct'),
+    };
+  };
+
+  const winterNightMin = aggregateSlot('winter_night_min');
+  return {
+    summer_day: aggregateSlot('summer_day'),
+    summer_night: aggregateSlot('summer_night'),
+    winter_day: aggregateSlot('winter_day'),
+    winter_night_min: winterNightMin,
+    winter_predawn: aggregateSlot('winter_predawn'),
+    winter_night: { ...winterNightMin },
+  };
 }
 
 export type ScreenLayerKey = 'gable' | 'deckUpper' | 'deckMiddle' | 'deckLower';
@@ -3756,10 +3941,21 @@ export function validateFormData(data: SiteFormData): {
       const dens = parseFloat(row.plant_density);
       const water = parseFloat(row.water_unit_l_plant_day);
       const waterM2 = parseFloat(row.water_l_m2_day);
-      const tNight = parseFloat(row.target_night_temp_c);
-      const tDay = parseFloat(row.target_day_temp_c);
-      const tRh = parseFloat(row.target_rh_pct);
       const gutter = parseFloat(row.gutter_per_span);
+      const hasInvalidTargetEnv = TARGET_ENV_SLOTS.some((slot) => {
+        const pt = row.target_env?.[slot];
+        if (!pt) return true;
+        const temp = parseFloat(pt.temp_c);
+        const rh = parseFloat(pt.rh_pct);
+        return (
+          !pt.temp_c.trim() ||
+          Number.isNaN(temp) ||
+          !pt.rh_pct.trim() ||
+          Number.isNaN(rh) ||
+          rh < 0 ||
+          rh > 100
+        );
+      });
       if (
         !effectiveName ||
         !row.area_m2.trim() ||
@@ -3774,14 +3970,7 @@ export function validateFormData(data: SiteFormData): {
         !row.water_l_m2_day.trim() ||
         Number.isNaN(waterM2) ||
         waterM2 < 0 ||
-        !row.target_night_temp_c.trim() ||
-        Number.isNaN(tNight) ||
-        !row.target_day_temp_c.trim() ||
-        Number.isNaN(tDay) ||
-        !row.target_rh_pct.trim() ||
-        Number.isNaN(tRh) ||
-        tRh < 0 ||
-        tRh > 100 ||
+        hasInvalidTargetEnv ||
         !row.gutter_per_span.trim() ||
         Number.isNaN(gutter) ||
         gutter <= 0
@@ -3797,8 +3986,10 @@ export function validateFormData(data: SiteFormData): {
       issues.push({
         field: 'crop_mix',
         section: 3,
-        message_ko: 'crop_mix 행의 작물명·재배면적·재식밀도·기준 관수량(L/㎡·일)·주야간 목표온도·목표습도·Span당 거터 수를 모두 올바르게 입력해 주세요.',
-        message_en: 'Complete crop name, area (m²), density, water (L/plant·day & L/m²·day), day/night temp, target RH, and gutters per span for all crop_mix rows.',
+        message_ko:
+          'crop_mix 행의 작물명·재배면적·재식밀도·기준 관수량(L/㎡·일)·계절별 주야간 목표 온·습도(여름/겨울 × 주/야간)·Span당 거터 수를 모두 올바르게 입력해 주세요.',
+        message_en:
+          'Complete crop name, area (m²), density, water (L/plant·day & L/m²·day), seasonal day/night target temp & RH (Summer/Winter × Day/Night), and gutters per span for all crop_mix rows.',
         severity: 'missing',
       });
     } else if (cropTotalAreaM2 <= 0) {
@@ -4042,6 +4233,7 @@ export function buildExportPayload(data: SiteFormData) {
     geo_solar_peak_wm2: toNumOrNull(data.max_solar_wm2),
     geo_t_winter_min_c: toNumOrNull(data.design_winter_min_temp_c),
     // 03
+    target_env: computeAggregateTargetEnv(activeCrops),
     crop_mix: activeCrops.map((c) => {
       const resolvedName =
         c.preset_key === 'custom'
@@ -4054,6 +4246,7 @@ export function buildExportPayload(data: SiteFormData) {
         cropAreaM2 > 0 && areaNum !== null
           ? Math.round((areaNum / cropAreaM2) * 1000) / 10
           : null;
+      const exportedTargetEnv = buildCropTargetEnvExport(c.target_env);
       return {
         preset_key: c.preset_key,
         name: resolvedName,
@@ -4066,10 +4259,13 @@ export function buildExportPayload(data: SiteFormData) {
         water_l_plant: toNumOrNull(c.water_unit_l_plant_day),
         water_unit_l_plant_day: toNumOrNull(c.water_unit_l_plant_day),
         water_l_m2_day: toNumOrNull(c.water_l_m2_day),
-        target_temp_heat_c: toNumOrNull(c.target_night_temp_c),
-        target_night_temp_c: toNumOrNull(c.target_night_temp_c),
-        target_day_temp_c: toNumOrNull(c.target_day_temp_c),
-        target_rh_pct: toNumOrNull(c.target_rh_pct),
+        target_env: exportedTargetEnv,
+        target_temp_heat_c:
+          exportedTargetEnv.winter_night_min.temp_c ?? toNumOrNull(c.target_night_temp_c),
+        target_night_temp_c:
+          exportedTargetEnv.winter_night_min.temp_c ?? toNumOrNull(c.target_night_temp_c),
+        target_day_temp_c: exportedTargetEnv.summer_day.temp_c ?? toNumOrNull(c.target_day_temp_c),
+        target_rh_pct: exportedTargetEnv.summer_day.rh_pct ?? toNumOrNull(c.target_rh_pct),
         gutter_per_span: toNumOrNull(c.gutter_per_span),
         load_kpa_per_gutter: toNumOrNull(c.load_kpa_per_gutter),
         is_default_preset: isCropPresetDefault(c),
@@ -4311,13 +4507,36 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].plant_density`, `Crop ${idx + 1} Plant Density`, c.plant_density.trim(), 'plants/m2']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_unit_l_plant_day`, `Crop ${idx + 1} Water Unit`, c.water_unit_l_plant_day.trim(), 'L/plant*day']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_l_m2_day`, `Crop ${idx + 1} Daily Water (m2)`, c.water_l_m2_day.trim(), 'L/m2*day']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp`, c.target_night_temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp`, c.target_day_temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH`, c.target_rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.temp_c`, `Crop ${idx + 1} Summer Day Target Temp`, c.target_env.summer_day.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.rh_pct`, `Crop ${idx + 1} Summer Day Target RH`, c.target_env.summer_day.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.temp_c`, `Crop ${idx + 1} Summer Night Target Temp`, c.target_env.summer_night.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.rh_pct`, `Crop ${idx + 1} Summer Night Target RH`, c.target_env.summer_night.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.temp_c`, `Crop ${idx + 1} Winter Day Target Temp`, c.target_env.winter_day.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.rh_pct`, `Crop ${idx + 1} Winter Day Target RH`, c.target_env.winter_day.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.temp_c`, `Crop ${idx + 1} Winter Night Min Target Temp`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.rh_pct`, `Crop ${idx + 1} Winter Night Min Target RH`, c.target_env.winter_night_min.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.temp_c`, `Crop ${idx + 1} Winter Pre-Dawn Target Temp`, c.target_env.winter_predawn.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.rh_pct`, `Crop ${idx + 1} Winter Pre-Dawn Target RH`, c.target_env.winter_predawn.rh_pct.trim(), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp (Legacy)`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp (Legacy)`, c.target_env.summer_day.temp_c.trim(), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH (Legacy)`, c.target_env.summer_day.rh_pct.trim(), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].gutter_per_span`, `Crop ${idx + 1} Gutters per Span`, c.gutter_per_span.trim(), 'rows/span']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].load_kpa_per_gutter`, `Crop ${idx + 1} Load per Gutter`, c.load_kpa_per_gutter.trim(), 'kN/m2*row']);
     }
   });
+  const aggEnv = computeAggregateTargetEnv(data.crop_mix);
+  rows.push(
+    ['03. Crop Mix', 'target_env.summer_day.temp_c', lang === 'ko' ? '여름철 주간 목표온도 (통합)' : 'Summer Day Target Temp (Summary)', aggEnv.summer_day.temp_c === null ? '' : String(aggEnv.summer_day.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.summer_day.rh_pct', lang === 'ko' ? '여름철 주간 목표습도 (통합)' : 'Summer Day Target RH (Summary)', aggEnv.summer_day.rh_pct === null ? '' : String(aggEnv.summer_day.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.summer_night.temp_c', lang === 'ko' ? '여름철 야간 목표온도 (통합)' : 'Summer Night Target Temp (Summary)', aggEnv.summer_night.temp_c === null ? '' : String(aggEnv.summer_night.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.summer_night.rh_pct', lang === 'ko' ? '여름철 야간 목표습도 (통합)' : 'Summer Night Target RH (Summary)', aggEnv.summer_night.rh_pct === null ? '' : String(aggEnv.summer_night.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_day.temp_c', lang === 'ko' ? '겨울철 주간 목표온도 (통합)' : 'Winter Day Target Temp (Summary)', aggEnv.winter_day.temp_c === null ? '' : String(aggEnv.winter_day.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_day.rh_pct', lang === 'ko' ? '겨울철 주간 목표습도 (통합)' : 'Winter Day Target RH (Summary)', aggEnv.winter_day.rh_pct === null ? '' : String(aggEnv.winter_day.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_night_min.temp_c', lang === 'ko' ? '겨울철 야간(최저/심야) 목표온도 (통합)' : 'Winter Night Min Target Temp (Summary)', aggEnv.winter_night_min.temp_c === null ? '' : String(aggEnv.winter_night_min.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_night_min.rh_pct', lang === 'ko' ? '겨울철 야간(최저/심야) 목표습도 (통합)' : 'Winter Night Min Target RH (Summary)', aggEnv.winter_night_min.rh_pct === null ? '' : String(aggEnv.winter_night_min.rh_pct), '%'],
+    ['03. Crop Mix', 'target_env.winter_predawn.temp_c', lang === 'ko' ? '겨울철 일출 전(예열/결로방지) 목표온도 (통합)' : 'Winter Pre-Dawn Target Temp (Summary)', aggEnv.winter_predawn.temp_c === null ? '' : String(aggEnv.winter_predawn.temp_c), 'degC'],
+    ['03. Crop Mix', 'target_env.winter_predawn.rh_pct', lang === 'ko' ? '겨울철 일출 전(예열/결로방지) 목표습도 (통합)' : 'Winter Pre-Dawn Target RH (Summary)', aggEnv.winter_predawn.rh_pct === null ? '' : String(aggEnv.winter_predawn.rh_pct), '%']
+  );
 
   // 04 ~ 07
   rows.push(
@@ -4686,12 +4905,67 @@ export function parseImportedJsonWithMeta(raw: unknown): {
         return preset.water_l_m2_day;
       })();
       const waterM2 = cleanNumStrOrDefault(rec.water_l_m2_day, computedWaterM2);
-      const targetTemp = cleanNumStrOrDefault(
-        rec.target_temp_heat_c ?? rec.target_night_temp_c,
-        preset.target_temp_heat_c
-      );
-      const targetDayTemp = cleanNumStrOrDefault(rec.target_day_temp_c, preset.target_day_temp_c);
-      const targetRh = cleanNumStrOrDefault(rec.target_rh_pct, preset.target_rh_pct);
+      const legacyNightTemp = cleanNumStr(rec.target_temp_heat_c ?? rec.target_night_temp_c);
+      const legacyDayTemp = cleanNumStr(rec.target_day_temp_c);
+      const legacyRh = cleanNumStr(rec.target_rh_pct);
+      const rawRowTargetEnv =
+        rec.target_env && typeof rec.target_env === 'object'
+          ? (rec.target_env as Record<string, unknown>)
+          : null;
+      const rawTopTargetEnv =
+        !rawRowTargetEnv &&
+        rawCropList.length === 1 &&
+        obj.target_env &&
+        typeof obj.target_env === 'object'
+          ? (obj.target_env as Record<string, unknown>)
+          : null;
+      const envSource = rawRowTargetEnv ?? rawTopTargetEnv;
+      const pickSlot = (
+        slotKeys: string[],
+        fallbackTemp: string,
+        fallbackRh: string
+      ): TargetEnvPoint => {
+        let rawSlot: Record<string, unknown> | null = null;
+        if (envSource) {
+          for (const k of slotKeys) {
+            if (envSource[k] && typeof envSource[k] === 'object') {
+              rawSlot = envSource[k] as Record<string, unknown>;
+              break;
+            }
+          }
+        }
+        return {
+          temp_c: cleanNumStrOrDefault(rawSlot?.temp_c, fallbackTemp),
+          rh_pct: cleanNumStrOrDefault(rawSlot?.rh_pct, fallbackRh),
+        };
+      };
+      const targetEnv: TargetEnvConfig = {
+        summer_day: pickSlot(
+          ['summer_day'],
+          legacyDayTemp || preset.target_env.summer_day.temp_c,
+          legacyRh || preset.target_env.summer_day.rh_pct
+        ),
+        summer_night: pickSlot(
+          ['summer_night'],
+          preset.target_env.summer_night.temp_c,
+          legacyRh || preset.target_env.summer_night.rh_pct
+        ),
+        winter_day: pickSlot(
+          ['winter_day'],
+          preset.target_env.winter_day.temp_c,
+          preset.target_env.winter_day.rh_pct
+        ),
+        winter_night_min: pickSlot(
+          ['winter_night_min', 'winter_night'],
+          legacyNightTemp || preset.target_env.winter_night_min.temp_c,
+          legacyRh || preset.target_env.winter_night_min.rh_pct
+        ),
+        winter_predawn: pickSlot(
+          ['winter_predawn'],
+          preset.target_env.winter_predawn.temp_c,
+          preset.target_env.winter_predawn.rh_pct
+        ),
+      };
       const gutterPerSpan = cleanNumStrOrDefault(
         rec.gutter_per_span,
         String(preset.gutter_per_span)
@@ -4709,9 +4983,10 @@ export function parseImportedJsonWithMeta(raw: unknown): {
         plant_density: density,
         water_unit_l_plant_day: water,
         water_l_m2_day: waterM2,
-        target_night_temp_c: targetTemp,
-        target_day_temp_c: targetDayTemp,
-        target_rh_pct: targetRh,
+        target_night_temp_c: targetEnv.winter_night_min.temp_c,
+        target_day_temp_c: targetEnv.summer_day.temp_c,
+        target_rh_pct: targetEnv.summer_day.rh_pct,
+        target_env: targetEnv,
         gutter_per_span: gutterPerSpan,
         load_kpa_per_gutter: loadPerGutter,
       };
