@@ -1809,6 +1809,13 @@ export const UI_COPY: Record<
     overrideCropLoadHint: (val: number) => string;
     autoTrussHeightPreview: (val: number, spanM: number | null) => string;
     overrideTrussHeightHint: (val: number) => string;
+    structGradeLabels: Record<'light' | 'standard' | 'heavy', string>;
+    autoStructSpecPreview: (spec: string, reqAreaMm2: number, gradeLabel: string) => string;
+    overrideStructSpecHint: (spec: string, gradeLabel: string) => string;
+    autoTieBeamPreview: string;
+    autoPurlinPreview: string;
+    autoSideGirtPreview: string;
+    overrideSecondarySpecHint: (recommendedSpec: string) => string;
     strawberryHeightBtn: string;
     strawberryHeightToast: string;
     presetLockedBanner: (preset: string) => string;
@@ -2049,6 +2056,20 @@ export const UI_COPY: Record<
       `AUTO: ${val.toFixed(2)} m${spanM !== null ? ` (스팬 ${spanM} m 기준)` : ' (기본 8.0 m 기준)'}${val === 0.5 ? ' · 보수적 검토 시 0.45 m 참고' : ''} · JSON: ${val.toFixed(2)}`,
     overrideTrussHeightHint: (val) =>
       `수동 입력(OVERRIDE) 저장됨 · 스팬 연동 권장값: ${val.toFixed(2)} m`,
+    structGradeLabels: {
+      light: '경량 등급',
+      standard: '표준 등급',
+      heavy: '중량 등급',
+    },
+    autoStructSpecPreview: (spec, reqAreaMm2, gradeLabel) =>
+      `자동 선정 미리보기: ${spec} (필요 ${reqAreaMm2.toLocaleString()} mm² / ${gradeLabel}) · JSON: null`,
+    overrideStructSpecHint: (spec, gradeLabel) =>
+      `수동 입력(OVERRIDE) 저장됨 · 자동 선정값: ${spec} (${gradeLabel})`,
+    autoTieBeamPreview: '자동 권장: SHS 60x60x2.3t (4~5m 간격 표준) · JSON: null',
+    autoPurlinPreview: '자동 권장: AL-Profile (KS D 6759) 또는 SHS 50x50x2.3t · JSON: null',
+    autoSideGirtPreview: '자동 권장: RHS 60x30x2.3t (측벽 유리 표준) · JSON: null',
+    overrideSecondarySpecHint: (recommendedSpec) =>
+      `수동 입력(OVERRIDE) 저장됨 · 자동 권장: ${recommendedSpec}`,
     strawberryHeightBtn: '딸기 벤로 표준 높이 적용 (측고 6.0 / 용마루 7.2 m)',
     strawberryHeightToast: '딸기 벤로 표준 높이(측고 6.0 m / 용마루 7.2 m)를 적용했습니다.',
     presetLockedBanner: (preset) =>
@@ -2304,6 +2325,20 @@ export const UI_COPY: Record<
       `AUTO: ${val.toFixed(2)} m${spanM !== null ? ` (for ${spanM} m span)` : ' (default 8.0 m span)'}${val === 0.5 ? ' · conservative check: 0.45 m' : ''} · JSON: ${val.toFixed(2)}`,
     overrideTrussHeightHint: (val) =>
       `Manual OVERRIDE saved · Recommended by span: ${val.toFixed(2)} m`,
+    structGradeLabels: {
+      light: 'Light Grade',
+      standard: 'Standard Grade',
+      heavy: 'Heavy Grade',
+    },
+    autoStructSpecPreview: (spec, reqAreaMm2, gradeLabel) =>
+      `Auto preview: ${spec} (Req. ${reqAreaMm2.toLocaleString()} mm² / ${gradeLabel}) · JSON: null`,
+    overrideStructSpecHint: (spec, gradeLabel) =>
+      `Manual OVERRIDE saved · Auto value: ${spec} (${gradeLabel})`,
+    autoTieBeamPreview: 'Auto recommended: SHS 60x60x2.3t (4–5 m bay standard) · JSON: null',
+    autoPurlinPreview: 'Auto recommended: AL-Profile (KS D 6759) or SHS 50x50x2.3t · JSON: null',
+    autoSideGirtPreview: 'Auto recommended: RHS 60x30x2.3t (side-wall glass standard) · JSON: null',
+    overrideSecondarySpecHint: (recommendedSpec) =>
+      `Manual OVERRIDE saved · Auto recommended: ${recommendedSpec}`,
     strawberryHeightBtn: 'Apply Venlo Strawberry Standard Height (Eave 6.0 / Ridge 7.2 m)',
     strawberryHeightToast: 'Applied Venlo strawberry standard heights (Eave 6.0 m / Ridge 7.2 m).',
     presetLockedBanner: (preset) =>

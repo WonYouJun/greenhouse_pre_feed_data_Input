@@ -40,6 +40,7 @@ import {
   cloneTargetEnv,
   computeAggregateTargetEnv,
   computeAutoStructCropValues,
+  computeAutoStructuralSpecs,
   countFilledScreenLayers,
   createCropFromPreset,
   createDefaultFormData,
@@ -261,6 +262,25 @@ export default function App() {
   const autoStructCrop = useMemo(
     () => computeAutoStructCropValues(formData.crop_mix),
     [formData.crop_mix]
+  );
+  const autoStructSpecs = useMemo(
+    () => computeAutoStructuralSpecs(formData),
+    [
+      formData.ref_design_code,
+      formData.region_preset,
+      formData.arch_span_m,
+      formData.arch_section_m,
+      formData.arch_truss_height_m,
+      formData.load_dead_kpa,
+      formData.ref_ll_crop_kpa,
+      formData.geo_wind_ms,
+      formData.geo_snow_kpa,
+      formData.gust_factor,
+      formData.ref_q_env_kpa,
+      formData.ref_fa_col_mpa,
+      formData.ref_fa_truss_mpa,
+      formData.crop_mix,
+    ]
   );
   const aggregateTargetEnv = useMemo(
     () => computeAggregateTargetEnv(formData.crop_mix),
@@ -2128,6 +2148,9 @@ export default function App() {
                   label: string;
                   options: Array<{ value: string; label: string }>;
                 }>;
+                autoPreviewText: string;
+                overrideHintText: string;
+                autoPrintSpec: string;
               }> = [
                 {
                   key: 'arch_col_spec',
@@ -2140,6 +2163,16 @@ export default function App() {
                         g.items.map((item) => toMemberOption(item, false))
                       )
                     : catalog.tiers.map((tier) => toMemberOption(tier.col, false)),
+                  autoPreviewText: t.autoStructSpecPreview(
+                    autoStructSpecs.col.spec,
+                    autoStructSpecs.col.reqAreaMm2,
+                    t.structGradeLabels[autoStructSpecs.col.grade]
+                  ),
+                  overrideHintText: t.overrideStructSpecHint(
+                    autoStructSpecs.col.spec,
+                    t.structGradeLabels[autoStructSpecs.col.grade]
+                  ),
+                  autoPrintSpec: autoStructSpecs.col.spec,
                 },
                 {
                   key: 'arch_truss_spec',
@@ -2157,6 +2190,16 @@ export default function App() {
                           toMemberOption(item, true)
                         ),
                       ],
+                  autoPreviewText: t.autoStructSpecPreview(
+                    autoStructSpecs.truss.spec,
+                    autoStructSpecs.truss.reqAreaMm2,
+                    t.structGradeLabels[autoStructSpecs.truss.grade]
+                  ),
+                  overrideHintText: t.overrideStructSpecHint(
+                    autoStructSpecs.truss.spec,
+                    t.structGradeLabels[autoStructSpecs.truss.grade]
+                  ),
+                  autoPrintSpec: autoStructSpecs.truss.spec,
                 },
                 {
                   key: 'arch_truss_web_spec',
@@ -2169,6 +2212,16 @@ export default function App() {
                         g.items.map((item) => toMemberOption(item, false))
                       )
                     : catalog.tiers.map((tier) => toMemberOption(tier.web, false)),
+                  autoPreviewText: t.autoStructSpecPreview(
+                    autoStructSpecs.web.spec,
+                    autoStructSpecs.web.reqAreaMm2,
+                    t.structGradeLabels[autoStructSpecs.web.grade]
+                  ),
+                  overrideHintText: t.overrideStructSpecHint(
+                    autoStructSpecs.web.spec,
+                    t.structGradeLabels[autoStructSpecs.web.grade]
+                  ),
+                  autoPrintSpec: autoStructSpecs.web.spec,
                 },
                 {
                   key: 'arch_tie_beam_spec',
@@ -2176,6 +2229,9 @@ export default function App() {
                     value: spec,
                     label: spec,
                   })),
+                  autoPreviewText: t.autoTieBeamPreview,
+                  overrideHintText: t.overrideSecondarySpecHint('SHS 60x60x2.3t'),
+                  autoPrintSpec: 'SHS 60x60x2.3t',
                 },
                 {
                   key: 'arch_purlin_spec',
@@ -2183,6 +2239,9 @@ export default function App() {
                     value: spec,
                     label: spec,
                   })),
+                  autoPreviewText: t.autoPurlinPreview,
+                  overrideHintText: t.overrideSecondarySpecHint('AL-Profile (KS D 6759)'),
+                  autoPrintSpec: 'AL-Profile (KS D 6759)',
                 },
                 {
                   key: 'arch_side_girt_spec',
@@ -2190,6 +2249,9 @@ export default function App() {
                     value: spec,
                     label: spec,
                   })),
+                  autoPreviewText: t.autoSideGirtPreview,
+                  overrideHintText: t.overrideSecondarySpecHint('RHS 60x30x2.3t'),
+                  autoPrintSpec: 'RHS 60x30x2.3t',
                 },
               ];
               return (
@@ -2200,7 +2262,7 @@ export default function App() {
                       {t.structSpecCatalogHint(lang === 'ko' ? catalog.label : catalog.labelEn)}
                     </span>
                   </div>
-                  {specRows.map(({ key, options, groups }) => {
+                  {specRows.map(({ key, options, groups, autoPreviewText, overrideHintText, autoPrintSpec }) => {
                     const currentVal = formData[key];
                     const isCustom =
                       currentVal.trim() !== '' && !options.some((o) => o.value === currentVal);
@@ -2257,17 +2319,29 @@ export default function App() {
                           placeholder={t.structSpecCustomPlaceholder}
                           className="print-input w-full h-[32px] px-2.5 rounded-md border border-slate-200 bg-slate-50/70 font-mono text-[12px] text-slate-800 focus:outline-none focus:border-[#0f4c5c] focus:bg-white"
                         />
-                        {isOverride && (
-                          <div className="no-print flex justify-end">
+                        <div className="no-print flex items-center justify-between gap-2 text-[11.5px] leading-tight">
+                          <span
+                            className={`font-mono tabular-nums ${
+                              isOverride
+                                ? 'text-amber-800 font-semibold'
+                                : 'text-[#0f4c5c] font-semibold'
+                            }`}
+                          >
+                            {isOverride ? overrideHintText : autoPreviewText}
+                          </span>
+                          {isOverride && (
                             <button
                               type="button"
                               onClick={() => updateField(key, '')}
-                              className="text-[11px] font-semibold text-[#0f4c5c] hover:underline cursor-pointer"
+                              className="text-[11px] font-semibold text-[#0f4c5c] hover:underline whitespace-nowrap cursor-pointer shrink-0"
                             >
                               {t.resetToAutoBtn}
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                        <div className="print-only text-[7.5pt] text-slate-600 font-mono">
+                          {isOverride ? `OVERRIDE (${currentVal})` : `AUTO: ${autoPrintSpec}`}
+                        </div>
                       </FieldRow>
                     );
                   })}

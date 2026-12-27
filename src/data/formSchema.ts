@@ -378,6 +378,157 @@ export const SECONDARY_MEMBER_SPEC_PRESETS = {
   ],
 } as const;
 
+export interface AutoStructuralMemberPreview {
+  spec: string;
+  area_mm2: number;
+  reqAreaMm2: number;
+  grade: StructuralSpecTier['grade'];
+}
+
+export interface AutoStructuralSpecsResult {
+  catalogCode: StructuralSpecCatalogEntry['code'];
+  qEnvKpa: number;
+  qTotalKpa: number;
+  col: AutoStructuralMemberPreview;
+  truss: AutoStructuralMemberPreview;
+  web: AutoStructuralMemberPreview;
+}
+
+const GRADE_RANK: Record<StructuralSpecTier['grade'], number> = {
+  light: 0,
+  standard: 1,
+  heavy: 2,
+};
+
+export function computeAutoStructuralSpecs(
+  data: Pick<
+    SiteFormData,
+    | 'ref_design_code'
+    | 'region_preset'
+    | 'arch_span_m'
+    | 'arch_section_m'
+    | 'arch_truss_height_m'
+    | 'load_dead_kpa'
+    | 'ref_ll_crop_kpa'
+    | 'geo_wind_ms'
+    | 'geo_snow_kpa'
+    | 'gust_factor'
+    | 'ref_q_env_kpa'
+    | 'ref_fa_col_mpa'
+    | 'ref_fa_truss_mpa'
+    | 'crop_mix'
+  >
+): AutoStructuralSpecsResult {
+  const catalog = getStructuralCatalogByDesignCode(data.ref_design_code, data.region_preset);
+
+  const parsePos = (raw: string | undefined, fallback: number): number => {
+    const n = parseFloat(String(raw ?? '').trim());
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  const parseNonNeg = (raw: string | undefined, fallback: number): number => {
+    const n = parseFloat(String(raw ?? '').trim());
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+
+  const spanM = parsePos(data.arch_span_m, 8.0);
+  const sectionM = parsePos(data.arch_section_m, 4.5);
+  const trussHeightM = resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m);
+
+  const dlKpa = parsePos(data.load_dead_kpa, 0.25);
+  const autoCropLoad = computeAutoStructCropValues(data.crop_mix).cropLoadKpa;
+  const cropLoadRaw = parseFloat(String(data.ref_ll_crop_kpa ?? '').trim());
+  const cropLoadKpa =
+    Number.isFinite(cropLoadRaw) && cropLoadRaw >= 0 ? cropLoadRaw : autoCropLoad;
+
+  const windMs = parseNonNeg(data.geo_wind_ms, 30.0);
+  const snowKpa = parseNonNeg(data.geo_snow_kpa, 0.5);
+  const gustFactor = parsePos(data.gust_factor, 1.0);
+  const faColMpa = parsePos(data.ref_fa_col_mpa, 80.0);
+  const faTrussMpa = parsePos(data.ref_fa_truss_mpa, 120.0);
+
+  const qWindKpa = (0.5 * 1.225 * windMs * windMs * gustFactor) / 1000;
+  const sEffKpa = snowKpa * 0.8;
+  const qEnvOverrideRaw = parseFloat(String(data.ref_q_env_kpa ?? '').trim());
+  const qEnvKpa =
+    Number.isFinite(qEnvOverrideRaw) && qEnvOverrideRaw > 0
+      ? qEnvOverrideRaw
+      : Math.max(sEffKpa, qWindKpa);
+
+  const qTotalKpa = dlKpa + cropLoadKpa + qEnvKpa;
+
+  // 1. Column axial demand & required area
+  const pColKn = qTotalKpa * spanM * sectionM;
+  const colReqAreaMm2 = Math.max(1, Math.round((pColKn * 1000) / faColMpa));
+
+  // 2. Truss chord bending demand & required area
+  const wTrussKnM = qTotalKpa * sectionM;
+  const mTrussKnM = (wTrussKnM * spanM * spanM) / 8;
+  const fChordKn = mTrussKnM / trussHeightM;
+  const trussReqAreaMm2 = Math.max(1, Math.round((fChordKn * 1000) / faTrussMpa));
+
+  // 3. Truss web diagonal shear demand & required area (45-deg lattice strut)
+  const vMaxKn = (wTrussKnM * spanM) / 2;
+  const fWebKn = vMaxKn * Math.SQRT2;
+  const webReqAreaMm2 = Math.max(1, Math.round((fWebKn * 1000) / faColMpa));
+
+  // Base load-severity grade floor for column selection
+  const loadFloorGrade: StructuralSpecTier['grade'] =
+    qTotalKpa >= 1.8 ? 'heavy' : qTotalKpa >= 1.1 ? 'standard' : 'light';
+
+  const tiers = catalog.tiers;
+  const colTier =
+    tiers.find(
+      (tier) =>
+        GRADE_RANK[tier.grade] >= GRADE_RANK[loadFloorGrade] &&
+        tier.col.area_mm2 >= colReqAreaMm2
+    ) ?? tiers[tiers.length - 1];
+
+  const trussCandidates: Array<{ member: StructuralSpecMember; grade: StructuralSpecTier['grade'] }> = [
+    ...tiers.map((tier) => ({ member: tier.truss, grade: tier.grade })),
+    ...(catalog.extraTrussSpecs ?? []).map((member) => ({
+      member,
+      grade: 'heavy' as const,
+    })),
+  ].sort((a, b) => a.member.area_mm2 - b.member.area_mm2);
+
+  const selectedTruss =
+    trussCandidates.find((cand) => cand.member.area_mm2 >= trussReqAreaMm2) ??
+    trussCandidates[trussCandidates.length - 1];
+
+  const webTier =
+    tiers.find(
+      (tier) =>
+        GRADE_RANK[tier.grade] >= GRADE_RANK[selectedTruss.grade] &&
+        tier.web.area_mm2 >= webReqAreaMm2
+    ) ??
+    tiers.find((tier) => tier.grade === selectedTruss.grade) ??
+    tiers[tiers.length - 1];
+
+  return {
+    catalogCode: catalog.code,
+    qEnvKpa: Math.round(qEnvKpa * 1000) / 1000,
+    qTotalKpa: Math.round(qTotalKpa * 1000) / 1000,
+    col: {
+      spec: colTier.col.spec,
+      area_mm2: colTier.col.area_mm2,
+      reqAreaMm2: colReqAreaMm2,
+      grade: colTier.grade,
+    },
+    truss: {
+      spec: selectedTruss.member.spec,
+      area_mm2: selectedTruss.member.area_mm2,
+      reqAreaMm2: trussReqAreaMm2,
+      grade: selectedTruss.grade,
+    },
+    web: {
+      spec: webTier.web.spec,
+      area_mm2: webTier.web.area_mm2,
+      reqAreaMm2: webReqAreaMm2,
+      grade: webTier.grade,
+    },
+  };
+}
+
 export const MOD5_KEYS = [
   'heat_source_mode',
   'heat_buffer_mode',
