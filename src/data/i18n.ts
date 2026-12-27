@@ -288,7 +288,7 @@ export const FIELD_SPECS = {
     placeholder_en: 'AUTO (Catalog)',
   },
   arch_truss_spec: {
-    label_ko: '트러스 주부재 규격',
+    label_ko: '트러스 상·하현재 규격',
     label_en: 'Truss Chord Section Spec',
     unit_ko: 'SPEC',
     unit_en: 'SPEC',
@@ -302,7 +302,7 @@ export const FIELD_SPECS = {
     label_en: 'Truss Web / Lattice Spec',
     unit_ko: 'SPEC',
     unit_en: 'SPEC',
-    guide_ko: '공란(null) = 트러스 주부재 규격에 맞춰 자동매칭',
+    guide_ko: '공란(null) = 트러스 상·하현재 규격에 맞춰 자동매칭',
     guide_en: 'Blank (null) = AUTO matched to selected truss chord grade',
     placeholder_ko: 'AUTO (자동매칭)',
     placeholder_en: 'AUTO (Matched)',
@@ -418,7 +418,7 @@ export const FIELD_SPECS = {
     placeholder_en: '80.0',
   },
   ref_fa_truss_mpa: {
-    label_ko: '트러스 주부재 허용응력 (f_a)',
+    label_ko: '트러스 상·하현재 허용응력 (f_a)',
     label_en: 'Truss Chord Allowable Stress',
     unit_ko: 'MPa',
     unit_en: 'MPa',
@@ -1809,7 +1809,7 @@ export const UI_COPY: Record<
     overrideCropLoadHint: (val: number) => string;
     autoTrussHeightPreview: (val: number, spanM: number | null) => string;
     overrideTrussHeightHint: (val: number) => string;
-    structGradeLabels: Record<'light' | 'standard' | 'heavy', string>;
+    structGradeLabels: Record<'light' | 'standard' | 'heavy' | 'extra_heavy', string>;
     autoStructSpecPreview: (spec: string, reqAreaMm2: number, gradeLabel: string) => string;
     overrideStructSpecHint: (spec: string, gradeLabel: string) => string;
     autoTieBeamPreview: string;
@@ -2057,9 +2057,10 @@ export const UI_COPY: Record<
     overrideTrussHeightHint: (val) =>
       `수동 입력(OVERRIDE) 저장됨 · 스팬 연동 권장값: ${val.toFixed(2)} m`,
     structGradeLabels: {
-      light: '경량 등급',
+      light: '경하중 등급',
       standard: '표준 등급',
-      heavy: '중량 등급',
+      heavy: '고하중 등급',
+      extra_heavy: '초고하중 등급',
     },
     autoStructSpecPreview: (spec, reqAreaMm2, gradeLabel) =>
       `자동 선정 미리보기: ${spec} (필요 ${reqAreaMm2.toLocaleString()} mm² / ${gradeLabel}) · JSON: null`,
@@ -2329,6 +2330,7 @@ export const UI_COPY: Record<
       light: 'Light Grade',
       standard: 'Standard Grade',
       heavy: 'Heavy Grade',
+      extra_heavy: 'Extra-Heavy Grade',
     },
     autoStructSpecPreview: (spec, reqAreaMm2, gradeLabel) =>
       `Auto preview: ${spec} (Req. ${reqAreaMm2.toLocaleString()} mm² / ${gradeLabel}) · JSON: null`,

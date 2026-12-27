@@ -147,34 +147,39 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
     tiers: [
       {
         grade: 'light',
-        col: KDS_LEGACY_COL_SPECS[0],
-        truss: KDS_LEGACY_TRUSS_SPECS[0],
-        web: KDS_LEGACY_WEB_SPECS[0],
+        col: { spec: 'SHS 100x100x3.2t', area_mm2: 1213, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+        truss: { spec: 'SHS 60x60x2.3t', area_mm2: 531, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+        web: { spec: 'SHS 30x30x2.0t', area_mm2: 224, b_mm: 30, h_mm: 30, t_mm: 2.0 },
       },
       {
         grade: 'standard',
-        col: KDS_LEGACY_COL_SPECS[1],
-        truss: KDS_LEGACY_TRUSS_SPECS[1],
-        web: KDS_LEGACY_WEB_SPECS[1],
+        col: { spec: 'SHS 125x125x3.2t', area_mm2: 1559, b_mm: 125, h_mm: 125, t_mm: 3.2 },
+        truss: { spec: 'SHS 75x75x3.2t', area_mm2: 919, b_mm: 75, h_mm: 75, t_mm: 3.2 },
+        web: { spec: 'SHS 40x40x2.3t', area_mm2: 347, b_mm: 40, h_mm: 40, t_mm: 2.3 },
       },
       {
         grade: 'heavy',
-        col: KDS_LEGACY_COL_SPECS[2],
-        truss: KDS_LEGACY_TRUSS_SPECS[2],
-        web: KDS_LEGACY_WEB_SPECS[2],
+        col: { spec: 'SHS 150x150x4.5t', area_mm2: 2619, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+        truss: { spec: 'SHS 100x100x4.0t', area_mm2: 1495, b_mm: 100, h_mm: 100, t_mm: 4.0 },
+        web: { spec: 'SHS 50x50x2.3t', area_mm2: 439, b_mm: 50, h_mm: 50, t_mm: 2.3 },
       },
     ],
-    extraTrussSpecs: KDS_LEGACY_TRUSS_SPECS.slice(3),
+    extraTrussSpecs: [
+      { spec: 'SHS 100x100x4.5t', area_mm2: 1667, b_mm: 100, h_mm: 100, t_mm: 4.5 },
+      { spec: 'RHS 125x75x4.5t', area_mm2: 1719, b_mm: 125, h_mm: 75, t_mm: 4.5 },
+      { spec: 'SHS 125x125x4.5t', area_mm2: 2118, b_mm: 125, h_mm: 125, t_mm: 4.5 },
+      { spec: 'SHS 125x125x6.0t', area_mm2: 2763, b_mm: 125, h_mm: 125, t_mm: 6.0 },
+    ],
     memberGroups: {
       col: [
         {
           label_ko: '정사각관 (SHS · 국내 표준)',
           label_en: 'SHS Square Hollow Section (KR Standard)',
           items: [
-            { spec: 'SHS 100x100x3.2t', area_mm2: 1210, b_mm: 100, h_mm: 100, t_mm: 3.2 },
-            { spec: 'SHS 125x125x3.2t', area_mm2: 1533, b_mm: 125, h_mm: 125, t_mm: 3.2 },
+            { spec: 'SHS 100x100x3.2t', area_mm2: 1213, b_mm: 100, h_mm: 100, t_mm: 3.2 },
+            { spec: 'SHS 125x125x3.2t', area_mm2: 1559, b_mm: 125, h_mm: 125, t_mm: 3.2 },
             { spec: 'SHS 125x125x4.5t', area_mm2: 2118, b_mm: 125, h_mm: 125, t_mm: 4.5 },
-            { spec: 'SHS 150x150x4.5t', area_mm2: 2568, b_mm: 150, h_mm: 150, t_mm: 4.5 },
+            { spec: 'SHS 150x150x4.5t', area_mm2: 2619, b_mm: 150, h_mm: 150, t_mm: 4.5 },
             { spec: 'SHS 150x150x6.0t', area_mm2: 3363, b_mm: 150, h_mm: 150, t_mm: 6.0 },
           ],
         },
@@ -214,10 +219,10 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
           label_ko: '정사각관 (SHS · 국내 표준)',
           label_en: 'SHS Square Hollow Section (KR Standard)',
           items: [
-            { spec: 'SHS 50x50x2.3t', area_mm2: 427, b_mm: 50, h_mm: 50, t_mm: 2.3 },
-            { spec: 'SHS 60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
+            { spec: 'SHS 50x50x2.3t', area_mm2: 439, b_mm: 50, h_mm: 50, t_mm: 2.3 },
+            { spec: 'SHS 60x60x2.3t', area_mm2: 531, b_mm: 60, h_mm: 60, t_mm: 2.3 },
             { spec: 'SHS 75x75x2.3t', area_mm2: 655, b_mm: 75, h_mm: 75, t_mm: 2.3 },
-            { spec: 'SHS 75x75x3.2t', area_mm2: 893, b_mm: 75, h_mm: 75, t_mm: 3.2 },
+            { spec: 'SHS 75x75x3.2t', area_mm2: 919, b_mm: 75, h_mm: 75, t_mm: 3.2 },
             { spec: 'SHS 100x100x4.0t', area_mm2: 1495, b_mm: 100, h_mm: 100, t_mm: 4.0 },
             { spec: 'SHS 100x100x4.5t', area_mm2: 1667, b_mm: 100, h_mm: 100, t_mm: 4.5 },
           ],
@@ -235,10 +240,11 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
           items: [
             { spec: 'SHS 25x25x2.0t', area_mm2: 174, b_mm: 25, h_mm: 25, t_mm: 2.0 },
             { spec: 'SHS 25x25x2.3t', area_mm2: 195, b_mm: 25, h_mm: 25, t_mm: 2.3 },
-            { spec: 'SHS 30x30x2.0t', area_mm2: 217, b_mm: 30, h_mm: 30, t_mm: 2.0 },
+            { spec: 'SHS 30x30x2.0t', area_mm2: 224, b_mm: 30, h_mm: 30, t_mm: 2.0 },
             { spec: 'SHS 30x30x2.3t', area_mm2: 241, b_mm: 30, h_mm: 30, t_mm: 2.3 },
             { spec: 'SHS 40x40x2.0t', area_mm2: 294, b_mm: 40, h_mm: 40, t_mm: 2.0 },
-            { spec: 'SHS 40x40x2.3t', area_mm2: 335, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+            { spec: 'SHS 40x40x2.3t', area_mm2: 347, b_mm: 40, h_mm: 40, t_mm: 2.3 },
+            { spec: 'SHS 50x50x2.3t', area_mm2: 439, b_mm: 50, h_mm: 50, t_mm: 2.3 },
           ],
         },
         {
@@ -378,11 +384,13 @@ export const SECONDARY_MEMBER_SPEC_PRESETS = {
   ],
 } as const;
 
+export type AutoStructuralGrade = StructuralSpecTier['grade'] | 'extra_heavy';
+
 export interface AutoStructuralMemberPreview {
   spec: string;
   area_mm2: number;
   reqAreaMm2: number;
-  grade: StructuralSpecTier['grade'];
+  grade: AutoStructuralGrade;
 }
 
 export interface AutoStructuralSpecsResult {
@@ -394,10 +402,11 @@ export interface AutoStructuralSpecsResult {
   web: AutoStructuralMemberPreview;
 }
 
-const GRADE_RANK: Record<StructuralSpecTier['grade'], number> = {
+const GRADE_RANK: Record<AutoStructuralGrade, number> = {
   light: 0,
   standard: 1,
   heavy: 2,
+  extra_heavy: 3,
 };
 
 export function computeAutoStructuralSpecs(
@@ -483,11 +492,11 @@ export function computeAutoStructuralSpecs(
         tier.col.area_mm2 >= colReqAreaMm2
     ) ?? tiers[tiers.length - 1];
 
-  const trussCandidates: Array<{ member: StructuralSpecMember; grade: StructuralSpecTier['grade'] }> = [
-    ...tiers.map((tier) => ({ member: tier.truss, grade: tier.grade })),
+  const trussCandidates: Array<{ member: StructuralSpecMember; grade: AutoStructuralGrade }> = [
+    ...tiers.map((tier) => ({ member: tier.truss, grade: tier.grade as AutoStructuralGrade })),
     ...(catalog.extraTrussSpecs ?? []).map((member) => ({
       member,
-      grade: 'heavy' as const,
+      grade: 'extra_heavy' as const,
     })),
   ].sort((a, b) => a.member.area_mm2 - b.member.area_mm2);
 
@@ -495,13 +504,18 @@ export function computeAutoStructuralSpecs(
     trussCandidates.find((cand) => cand.member.area_mm2 >= trussReqAreaMm2) ??
     trussCandidates[trussCandidates.length - 1];
 
+  const isExtraHeavy = selectedTruss.grade === 'extra_heavy';
+  const effectiveColTier = isExtraHeavy ? tiers[tiers.length - 1] : colTier;
+
+  const webTargetGrade: StructuralSpecTier['grade'] =
+    selectedTruss.grade === 'extra_heavy' ? 'heavy' : selectedTruss.grade;
   const webTier =
     tiers.find(
       (tier) =>
-        GRADE_RANK[tier.grade] >= GRADE_RANK[selectedTruss.grade] &&
+        GRADE_RANK[tier.grade] >= GRADE_RANK[webTargetGrade] &&
         tier.web.area_mm2 >= webReqAreaMm2
     ) ??
-    tiers.find((tier) => tier.grade === selectedTruss.grade) ??
+    tiers.find((tier) => tier.grade === webTargetGrade) ??
     tiers[tiers.length - 1];
 
   return {
@@ -509,10 +523,10 @@ export function computeAutoStructuralSpecs(
     qEnvKpa: Math.round(qEnvKpa * 1000) / 1000,
     qTotalKpa: Math.round(qTotalKpa * 1000) / 1000,
     col: {
-      spec: colTier.col.spec,
-      area_mm2: colTier.col.area_mm2,
+      spec: effectiveColTier.col.spec,
+      area_mm2: effectiveColTier.col.area_mm2,
       reqAreaMm2: colReqAreaMm2,
-      grade: colTier.grade,
+      grade: isExtraHeavy ? 'extra_heavy' : effectiveColTier.grade,
     },
     truss: {
       spec: selectedTruss.member.spec,
@@ -524,7 +538,7 @@ export function computeAutoStructuralSpecs(
       spec: webTier.web.spec,
       area_mm2: webTier.web.area_mm2,
       reqAreaMm2: webReqAreaMm2,
-      grade: webTier.grade,
+      grade: isExtraHeavy ? 'extra_heavy' : webTier.grade,
     },
   };
 }
@@ -4836,7 +4850,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'roof_height_m', lang === 'ko' ? '지붕고' : 'Roof Ridge Height', data.roof_height_m, 'm'],
     ['04. Structure & Loads', 'arch_truss_height_m', lang === 'ko' ? '트러스 유효 높이' : 'Truss Depth', String(resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m)), 'm'],
     ['04. Structure & Loads', 'arch_col_spec', lang === 'ko' ? '기둥 단면 규격 (공란=AUTO)' : 'Column Section Spec (blank=AUTO)', data.arch_col_spec, 'SPEC'],
-    ['04. Structure & Loads', 'arch_truss_spec', lang === 'ko' ? '트러스 주부재 규격 (공란=AUTO)' : 'Truss Chord Spec (blank=AUTO)', data.arch_truss_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_truss_spec', lang === 'ko' ? '트러스 상·하현재 규격 (공란=AUTO)' : 'Truss Chord Spec (blank=AUTO)', data.arch_truss_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_truss_web_spec', lang === 'ko' ? '트러스 래티스 규격 (공란=AUTO)' : 'Truss Web Spec (blank=AUTO)', data.arch_truss_web_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_tie_beam_spec', lang === 'ko' ? '하현재 연결보 규격 (공란=AUTO)' : 'Tie Beam Spec (blank=AUTO)', data.arch_tie_beam_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_purlin_spec', lang === 'ko' ? '중도리 규격 (공란=AUTO)' : 'Purlin Spec (blank=AUTO)', data.arch_purlin_spec, 'SPEC'],
@@ -4849,7 +4863,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'gust_factor', lang === 'ko' ? '돌풍 계수' : 'Gust Factor', data.gust_factor, '-'],
     ['04. Structure & Loads', 'ref_q_env_kpa', lang === 'ko' ? '설계 환경하중 (공란=AUTO)' : 'Design Env Load (blank=AUTO)', data.ref_q_env_kpa, 'kN/m2'],
     ['04. Structure & Loads', 'ref_fa_col_mpa', lang === 'ko' ? '기둥 허용응력' : 'Column Allowable Stress', data.ref_fa_col_mpa, 'MPa'],
-    ['04. Structure & Loads', 'ref_fa_truss_mpa', lang === 'ko' ? '트러스 주부재 허용응력' : 'Truss Chord Allowable Stress', data.ref_fa_truss_mpa, 'MPa'],
+    ['04. Structure & Loads', 'ref_fa_truss_mpa', lang === 'ko' ? '트러스 상·하현재 허용응력' : 'Truss Chord Allowable Stress', data.ref_fa_truss_mpa, 'MPa'],
 
     ['05. Plumbing & Rainwater', 'water_source_type', lang === 'ko' ? '원수(보충수) 인입원' : 'Makeup Water Source', data.water_source_type, '-'],
     ['05. Plumbing & Rainwater', 'water_dechlor_needed', lang === 'ko' ? '탈염소 전처리 필요 여부' : 'Dechlorination Required', data.water_dechlor_needed ? 'TRUE' : 'FALSE', 'BOOL'],
