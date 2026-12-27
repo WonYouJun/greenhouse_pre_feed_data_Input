@@ -30,6 +30,7 @@ import {
   GUTTER_ORTHOGONAL_OPTIONS,
   REGION_PRESETS,
   SCREEN_LAYER_KEYS,
+  SECONDARY_MEMBER_SPEC_PRESETS,
   SOIL_TYPE_OPTIONS,
   WATER_SOURCE_OPTIONS,
   adjustCropAreaOnEdit,
@@ -2115,7 +2116,13 @@ export default function App() {
                   : item.spec,
               });
               const specRows: Array<{
-                key: 'arch_col_spec' | 'arch_truss_spec' | 'arch_truss_web_spec';
+                key:
+                  | 'arch_col_spec'
+                  | 'arch_truss_spec'
+                  | 'arch_truss_web_spec'
+                  | 'arch_tie_beam_spec'
+                  | 'arch_purlin_spec'
+                  | 'arch_side_girt_spec';
                 options: Array<{ value: string; label: string }>;
                 groups?: Array<{
                   label: string;
@@ -2162,6 +2169,27 @@ export default function App() {
                         g.items.map((item) => toMemberOption(item, false))
                       )
                     : catalog.tiers.map((tier) => toMemberOption(tier.web, false)),
+                },
+                {
+                  key: 'arch_tie_beam_spec',
+                  options: SECONDARY_MEMBER_SPEC_PRESETS.arch_tie_beam_spec.map((spec) => ({
+                    value: spec,
+                    label: spec,
+                  })),
+                },
+                {
+                  key: 'arch_purlin_spec',
+                  options: SECONDARY_MEMBER_SPEC_PRESETS.arch_purlin_spec.map((spec) => ({
+                    value: spec,
+                    label: spec,
+                  })),
+                },
+                {
+                  key: 'arch_side_girt_spec',
+                  options: SECONDARY_MEMBER_SPEC_PRESETS.arch_side_girt_spec.map((spec) => ({
+                    value: spec,
+                    label: spec,
+                  })),
                 },
               ];
               return (

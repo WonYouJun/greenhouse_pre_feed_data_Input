@@ -218,6 +218,8 @@ export const STRUCTURAL_SPEC_CATALOG: Record<StructuralSpecCatalogEntry['code'],
             { spec: 'SHS 60x60x2.3t', area_mm2: 512, b_mm: 60, h_mm: 60, t_mm: 2.3 },
             { spec: 'SHS 75x75x2.3t', area_mm2: 655, b_mm: 75, h_mm: 75, t_mm: 2.3 },
             { spec: 'SHS 75x75x3.2t', area_mm2: 893, b_mm: 75, h_mm: 75, t_mm: 3.2 },
+            { spec: 'SHS 100x100x4.0t', area_mm2: 1495, b_mm: 100, h_mm: 100, t_mm: 4.0 },
+            { spec: 'SHS 100x100x4.5t', area_mm2: 1667, b_mm: 100, h_mm: 100, t_mm: 4.5 },
           ],
         },
         {
@@ -354,6 +356,27 @@ export function getStructuralCatalogByDesignCode(
       return STRUCTURAL_SPEC_CATALOG.ASCE_7_22;
   }
 }
+
+export const SECONDARY_MEMBER_SPEC_PRESETS = {
+  arch_tie_beam_spec: [
+    'SHS 50x50x2.3t',
+    'SHS 60x60x2.3t',
+    'SHS 60x60x3.2t',
+    'RHS 75x45x2.3t',
+  ],
+  arch_purlin_spec: [
+    'SHS 50x50x2.3t',
+    'RHS 60x30x2.3t',
+    'AL-Profile (KS D 6759)',
+  ],
+  arch_side_girt_spec: [
+    'SHS 50x50x2.3t',
+    'RHS 60x30x2.3t',
+    'SHS 60x60x2.3t',
+    'SHS 60x60x3.2t',
+    'RHS 75x45x2.3t',
+  ],
+} as const;
 
 export const MOD5_KEYS = [
   'heat_source_mode',
@@ -1374,6 +1397,9 @@ export interface SiteFormData {
   arch_col_spec: string; // blank = null (AUTO catalog selection)
   arch_truss_spec: string; // blank = null (AUTO catalog selection)
   arch_truss_web_spec: string; // blank = null (AUTO catalog matching)
+  arch_tie_beam_spec: string; // blank = null (optional tie beam spec)
+  arch_purlin_spec: string; // blank = null (optional purlin spec)
+  arch_side_girt_spec: string; // blank = null (optional side girt spec)
   arch_gutter_per_span: string; // blank = null (AUTO/DEFAULT from crop_mix)
   arch_gutter_orthogonal: string; // '1' | '0'
   load_dead_kpa: string;
@@ -3578,6 +3604,9 @@ export const AGREEN_A1_PRESET: Partial<SiteFormData> = {
   arch_col_spec: '',
   arch_truss_spec: '',
   arch_truss_web_spec: '',
+  arch_tie_beam_spec: '',
+  arch_purlin_spec: '',
+  arch_side_girt_spec: '',
   sc_central_corridor_w_m: '4.5',
   sc_duct_run_sides: '2',
   mep_rain_pond_m3: '500',
@@ -3623,6 +3652,9 @@ export function createDefaultFormData(): SiteFormData {
     arch_col_spec: '',
     arch_truss_spec: '',
     arch_truss_web_spec: '',
+    arch_tie_beam_spec: '',
+    arch_purlin_spec: '',
+    arch_side_girt_spec: '',
     arch_gutter_per_span: '',
     arch_gutter_orthogonal: FIELD_DEFAULTS.arch_gutter_orthogonal!,
     load_dead_kpa: '',
@@ -4375,6 +4407,9 @@ export function buildExportPayload(data: SiteFormData) {
     arch_col_spec: data.arch_col_spec.trim() || null,
     arch_truss_spec: data.arch_truss_spec.trim() || null,
     arch_truss_web_spec: data.arch_truss_web_spec.trim() || null,
+    arch_tie_beam_spec: data.arch_tie_beam_spec.trim() || null,
+    arch_purlin_spec: data.arch_purlin_spec.trim() || null,
+    arch_side_girt_spec: data.arch_side_girt_spec.trim() || null,
     arch_gutter_per_span: toNumOrNull(data.arch_gutter_per_span),
     arch_gutter_orthogonal: toNumOrNull(data.arch_gutter_orthogonal),
     ref_dl_struct_kpa: toNumOrNull(data.load_dead_kpa),
@@ -4652,6 +4687,9 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'arch_col_spec', lang === 'ko' ? '기둥 단면 규격 (공란=AUTO)' : 'Column Section Spec (blank=AUTO)', data.arch_col_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_truss_spec', lang === 'ko' ? '트러스 주부재 규격 (공란=AUTO)' : 'Truss Chord Spec (blank=AUTO)', data.arch_truss_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_truss_web_spec', lang === 'ko' ? '트러스 래티스 규격 (공란=AUTO)' : 'Truss Web Spec (blank=AUTO)', data.arch_truss_web_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_tie_beam_spec', lang === 'ko' ? '하현재 연결보 규격 (공란=AUTO)' : 'Tie Beam Spec (blank=AUTO)', data.arch_tie_beam_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_purlin_spec', lang === 'ko' ? '중도리 규격 (공란=AUTO)' : 'Purlin Spec (blank=AUTO)', data.arch_purlin_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_side_girt_spec', lang === 'ko' ? '측벽 가로바 규격 (공란=AUTO)' : 'Side Girt Spec (blank=AUTO)', data.arch_side_girt_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_gutter_per_span', lang === 'ko' ? 'Span당 재배 거터 수 (공란=AUTO)' : 'Gutters per Span (blank=AUTO)', data.arch_gutter_per_span, 'rows/span'],
     ['04. Structure & Loads', 'arch_gutter_orthogonal', lang === 'ko' ? '거터-트러스 직교 여부' : 'Gutter-Truss Orthogonal', data.arch_gutter_orthogonal, '1=Orth/0=Par'],
     ['04. Structure & Loads', 'load_dead_kpa', lang === 'ko' ? '고정하중 기준' : 'Dead Load', data.load_dead_kpa, 'kN/m2'],
@@ -5205,6 +5243,9 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     arch_col_spec: cleanStr(obj.arch_col_spec),
     arch_truss_spec: cleanStr(obj.arch_truss_spec),
     arch_truss_web_spec: cleanStr(obj.arch_truss_web_spec),
+    arch_tie_beam_spec: cleanStr(obj.arch_tie_beam_spec),
+    arch_purlin_spec: cleanStr(obj.arch_purlin_spec),
+    arch_side_girt_spec: cleanStr(obj.arch_side_girt_spec),
     arch_gutter_per_span: cleanNumStr(obj.arch_gutter_per_span),
     arch_gutter_orthogonal: cleanIntChoice(
       obj.arch_gutter_orthogonal,
