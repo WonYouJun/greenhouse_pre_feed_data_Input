@@ -601,10 +601,16 @@ export default function App() {
       ...prev,
       crop_mix: prev.crop_mix.map((row) => {
         if (row.id !== id) return row;
-        const nextEnv = {
+        const presetEnv =
+          CROP_PRESETS[row.preset_key]?.target_env ?? CROP_PRESETS.custom.target_env;
+        const baseEnv = cloneTargetEnv({
+          ...presetEnv,
           ...row.target_env,
+        });
+        const nextEnv = {
+          ...baseEnv,
           [slot]: {
-            ...row.target_env[slot],
+            ...baseEnv[slot],
             [field]: value,
           },
         };
@@ -627,10 +633,16 @@ export default function App() {
       ...prev,
       crop_mix: prev.crop_mix.map((row) => {
         if (row.id !== id) return row;
+        const presetEnv =
+          CROP_PRESETS[row.preset_key]?.target_env ?? CROP_PRESETS.custom.target_env;
+        const baseEnv = cloneTargetEnv({
+          ...presetEnv,
+          ...row.target_env,
+        });
         return {
           ...row,
           target_env: {
-            ...row.target_env,
+            ...baseEnv,
             ...patch,
           },
         };

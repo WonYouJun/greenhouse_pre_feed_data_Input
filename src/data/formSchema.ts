@@ -536,15 +536,26 @@ export interface ExportedTargetEnv {
   winter_predawn_lead_min: number | null;
 }
 
-export function cloneTargetEnv(env: TargetEnvSlotMap | TargetEnvConfig): TargetEnvConfig {
-  const withOpts = env as Partial<TargetEnvConfig>;
+export function cloneTargetEnv(
+  env?: Partial<TargetEnvSlotMap | TargetEnvConfig>
+): TargetEnvConfig {
+  const withOpts = (env ?? {}) as Partial<TargetEnvConfig>;
+  const fallback = CROP_PRESETS?.custom?.target_env;
+  const pick = (slot: TargetEnvSlotKey): TargetEnvPoint => {
+    const src = withOpts[slot];
+    const fb = fallback?.[slot] ?? { temp_c: '', rh_pct: '' };
+    return {
+      temp_c: typeof src?.temp_c === 'string' ? src.temp_c : fb.temp_c,
+      rh_pct: typeof src?.rh_pct === 'string' ? src.rh_pct : fb.rh_pct,
+    };
+  };
   return {
-    summer_day: { ...env.summer_day },
-    summer_night: { ...env.summer_night },
-    winter_day: { ...env.winter_day },
-    winter_night: { ...env.winter_night },
-    winter_night_min: { ...env.winter_night_min },
-    winter_predawn: { ...env.winter_predawn },
+    summer_day: pick('summer_day'),
+    summer_night: pick('summer_night'),
+    winter_day: pick('winter_day'),
+    winter_night: pick('winter_night'),
+    winter_night_min: pick('winter_night_min'),
+    winter_predawn: pick('winter_predawn'),
     winter_predawn_enabled:
       typeof withOpts.winter_predawn_enabled === 'boolean'
         ? withOpts.winter_predawn_enabled
@@ -1159,48 +1170,51 @@ export function isCropPresetDefault(row: CropMixItem): boolean {
   );
 }
 
-export function buildCropTargetEnvExport(env: TargetEnvConfig): ExportedTargetEnv {
-  const predawnEnabled = env.winter_predawn_enabled !== false;
-  const predawnLeadMin = predawnEnabled ? toNumOrNull(env.winter_predawn_lead_min ?? '') : null;
+export function resolveTargetEnvPoint(
+  env: Partial<TargetEnvConfig> | undefined,
+  slot: TargetEnvSlotKey,
+  presetKey?: CropPresetKey
+): ExportedTargetEnvPoint {
+  const fallbackSlot =
+    (presetKey ? CROP_PRESETS[presetKey]?.target_env : undefined)?.[slot] ??
+    CROP_PRESETS.custom.target_env[slot];
+  const rawSlot = env?.[slot];
   return {
-    summer_day: {
-      temp_c: toNumOrNull(env.summer_day.temp_c),
-      rh_pct: toNumOrNull(env.summer_day.rh_pct),
-    },
-    summer_night: {
-      temp_c: toNumOrNull(env.summer_night.temp_c),
-      rh_pct: toNumOrNull(env.summer_night.rh_pct),
-    },
-    winter_day: {
-      temp_c: toNumOrNull(env.winter_day.temp_c),
-      rh_pct: toNumOrNull(env.winter_day.rh_pct),
-    },
-    winter_night: {
-      temp_c: toNumOrNull(env.winter_night.temp_c),
-      rh_pct: toNumOrNull(env.winter_night.rh_pct),
-    },
-    winter_night_min: {
-      temp_c: toNumOrNull(env.winter_night_min.temp_c),
-      rh_pct: toNumOrNull(env.winter_night_min.rh_pct),
-    },
-    winter_predawn: {
-      temp_c: toNumOrNull(env.winter_predawn.temp_c),
-      rh_pct: toNumOrNull(env.winter_predawn.rh_pct),
-    },
+    temp_c: toNumOrNull(rawSlot?.temp_c ?? '') ?? toNumOrNull(fallbackSlot.temp_c),
+    rh_pct: toNumOrNull(rawSlot?.rh_pct ?? '') ?? toNumOrNull(fallbackSlot.rh_pct),
+  };
+}
+
+export function buildCropTargetEnvExport(
+  env: Partial<TargetEnvConfig> | undefined,
+  presetKey?: CropPresetKey
+): ExportedTargetEnv {
+  const predawnEnabled = env?.winter_predawn_enabled !== false;
+  const predawnLeadMin = predawnEnabled ? toNumOrNull(env?.winter_predawn_lead_min ?? '') : null;
+  return {
+    summer_day: resolveTargetEnvPoint(env, 'summer_day', presetKey),
+    summer_night: resolveTargetEnvPoint(env, 'summer_night', presetKey),
+    winter_day: resolveTargetEnvPoint(env, 'winter_day', presetKey),
+    winter_night: resolveTargetEnvPoint(env, 'winter_night', presetKey),
+    winter_night_min: resolveTargetEnvPoint(env, 'winter_night_min', presetKey),
+    winter_predawn: resolveTargetEnvPoint(env, 'winter_predawn', presetKey),
     winter_predawn_enabled: predawnEnabled,
     winter_predawn_lead_min: predawnLeadMin,
   };
 }
 
 export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetEnv {
+  const effectiveCrops = crops.length > 0 ? crops : createDefaultCrops();
+
   const aggregateSlot = (slot: TargetEnvSlotKey): ExportedTargetEnvPoint => {
     const computeWeighted = (field: 'temp_c' | 'rh_pct'): number | null => {
       let weightedSum = 0;
       let weightTotal = 0;
       let simpleSum = 0;
       let simpleCount = 0;
-      for (const c of crops) {
-        const val = toNumOrNull(c.target_env?.[slot]?.[field] ?? '');
+      for (const c of effectiveCrops) {
+        const resolved = resolveTargetEnvPoint(c.target_env, slot, c.preset_key);
+        const val = resolved[field];
         if (val === null) continue;
         simpleSum += val;
         simpleCount += 1;
@@ -1220,10 +1234,9 @@ export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetE
     };
   };
 
-  const predawnEnabled =
-    crops.length > 0
-      ? crops.some((c) => c.target_env?.winter_predawn_enabled !== false)
-      : DEFAULT_WINTER_PREDAWN_ENABLED;
+  const predawnEnabled = effectiveCrops.some(
+    (c) => c.target_env?.winter_predawn_enabled !== false
+  );
 
   const predawnLeadMin = (() => {
     if (!predawnEnabled) return null;
@@ -1231,7 +1244,7 @@ export function computeAggregateTargetEnv(crops: CropMixItem[]): ExportedTargetE
     let weightTotal = 0;
     let simpleSum = 0;
     let simpleCount = 0;
-    for (const c of crops) {
+    for (const c of effectiveCrops) {
       if (c.target_env?.winter_predawn_enabled === false) continue;
       const val = toNumOrNull(c.target_env?.winter_predawn_lead_min ?? '');
       if (val === null) continue;
@@ -4308,7 +4321,13 @@ export function buildExportPayload(data: SiteFormData) {
     geo_solar_peak_wm2: toNumOrNull(data.max_solar_wm2),
     geo_t_winter_min_c: toNumOrNull(data.design_winter_min_temp_c),
     // 03
-    target_env: computeAggregateTargetEnv(activeCrops),
+    target_env: computeAggregateTargetEnv(
+      activeCrops.length > 0
+        ? activeCrops
+        : data.crop_mix.length > 0
+          ? data.crop_mix
+          : createDefaultCrops()
+    ),
     crop_mix: activeCrops.map((c) => {
       const resolvedName =
         c.preset_key === 'custom'
@@ -4321,7 +4340,7 @@ export function buildExportPayload(data: SiteFormData) {
         cropAreaM2 > 0 && areaNum !== null
           ? Math.round((areaNum / cropAreaM2) * 1000) / 10
           : null;
-      const exportedTargetEnv = buildCropTargetEnvExport(c.target_env);
+      const exportedTargetEnv = buildCropTargetEnvExport(c.target_env, c.preset_key);
       return {
         preset_key: c.preset_key,
         name: resolvedName,
@@ -4582,23 +4601,25 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
       rows.push(['03. Crop Mix', `crop_mix[${idx}].plant_density`, `Crop ${idx + 1} Plant Density`, c.plant_density.trim(), 'plants/m2']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_unit_l_plant_day`, `Crop ${idx + 1} Water Unit`, c.water_unit_l_plant_day.trim(), 'L/plant*day']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].water_l_m2_day`, `Crop ${idx + 1} Daily Water (m2)`, c.water_l_m2_day.trim(), 'L/m2*day']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.temp_c`, `Crop ${idx + 1} Summer Day Target Temp`, c.target_env.summer_day.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.rh_pct`, `Crop ${idx + 1} Summer Day Target RH`, c.target_env.summer_day.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.temp_c`, `Crop ${idx + 1} Summer Night Target Temp`, c.target_env.summer_night.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.rh_pct`, `Crop ${idx + 1} Summer Night Target RH`, c.target_env.summer_night.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.temp_c`, `Crop ${idx + 1} Winter Day Target Temp`, c.target_env.winter_day.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.rh_pct`, `Crop ${idx + 1} Winter Day Target RH`, c.target_env.winter_day.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.temp_c`, `Crop ${idx + 1} Winter Night (Std) Target Temp`, c.target_env.winter_night.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.rh_pct`, `Crop ${idx + 1} Winter Night (Std) Target RH`, c.target_env.winter_night.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.temp_c`, `Crop ${idx + 1} Winter Night Min Target Temp`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.rh_pct`, `Crop ${idx + 1} Winter Night Min Target RH`, c.target_env.winter_night_min.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.temp_c`, `Crop ${idx + 1} Winter Pre-Dawn Target Temp`, c.target_env.winter_predawn.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.rh_pct`, `Crop ${idx + 1} Winter Pre-Dawn Target RH`, c.target_env.winter_predawn.rh_pct.trim(), '%']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_enabled`, `Crop ${idx + 1} Winter Pre-Dawn Enabled`, c.target_env.winter_predawn_enabled !== false ? 'TRUE' : 'FALSE', 'BOOL']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_lead_min`, `Crop ${idx + 1} Winter Pre-Dawn Lead Time`, c.target_env.winter_predawn_enabled !== false ? String(c.target_env.winter_predawn_lead_min ?? '').trim() : '', 'min']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp (Legacy)`, c.target_env.winter_night_min.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp (Legacy)`, c.target_env.summer_day.temp_c.trim(), 'degC']);
-      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH (Legacy)`, c.target_env.summer_day.rh_pct.trim(), '%']);
+      const cEnv = buildCropTargetEnvExport(c.target_env, c.preset_key);
+      const numStr = (n: number | null) => (n === null ? '' : String(n));
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.temp_c`, `Crop ${idx + 1} Summer Day Target Temp`, numStr(cEnv.summer_day.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_day.rh_pct`, `Crop ${idx + 1} Summer Day Target RH`, numStr(cEnv.summer_day.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.temp_c`, `Crop ${idx + 1} Summer Night Target Temp`, numStr(cEnv.summer_night.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.summer_night.rh_pct`, `Crop ${idx + 1} Summer Night Target RH`, numStr(cEnv.summer_night.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.temp_c`, `Crop ${idx + 1} Winter Day Target Temp`, numStr(cEnv.winter_day.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_day.rh_pct`, `Crop ${idx + 1} Winter Day Target RH`, numStr(cEnv.winter_day.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.temp_c`, `Crop ${idx + 1} Winter Night (Std) Target Temp`, numStr(cEnv.winter_night.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night.rh_pct`, `Crop ${idx + 1} Winter Night (Std) Target RH`, numStr(cEnv.winter_night.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.temp_c`, `Crop ${idx + 1} Winter Night Min Target Temp`, numStr(cEnv.winter_night_min.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_night_min.rh_pct`, `Crop ${idx + 1} Winter Night Min Target RH`, numStr(cEnv.winter_night_min.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.temp_c`, `Crop ${idx + 1} Winter Pre-Dawn Target Temp`, numStr(cEnv.winter_predawn.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn.rh_pct`, `Crop ${idx + 1} Winter Pre-Dawn Target RH`, numStr(cEnv.winter_predawn.rh_pct), '%']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_enabled`, `Crop ${idx + 1} Winter Pre-Dawn Enabled`, cEnv.winter_predawn_enabled ? 'TRUE' : 'FALSE', 'BOOL']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_env.winter_predawn_lead_min`, `Crop ${idx + 1} Winter Pre-Dawn Lead Time`, numStr(cEnv.winter_predawn_lead_min), 'min']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_night_temp_c`, `Crop ${idx + 1} Target Night Temp (Legacy)`, numStr(cEnv.winter_night_min.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_day_temp_c`, `Crop ${idx + 1} Target Day Temp (Legacy)`, numStr(cEnv.summer_day.temp_c), 'degC']);
+      rows.push(['03. Crop Mix', `crop_mix[${idx}].target_rh_pct`, `Crop ${idx + 1} Target RH (Legacy)`, numStr(cEnv.summer_day.rh_pct), '%']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].gutter_per_span`, `Crop ${idx + 1} Gutters per Span`, c.gutter_per_span.trim(), 'rows/span']);
       rows.push(['03. Crop Mix', `crop_mix[${idx}].load_kpa_per_gutter`, `Crop ${idx + 1} Load per Gutter`, c.load_kpa_per_gutter.trim(), 'kN/m2*row']);
     }
