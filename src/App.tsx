@@ -27,6 +27,9 @@ import {
   DESIGN_CODE_OPTIONS,
   DRAIN_STERIL_METHOD_OPTIONS,
   FIELD_DEFAULTS,
+  GLASS_AR_BASE_TAU_MAP,
+  GLASS_AR_COATING_OPTIONS,
+  GLASS_TYPE_OPTIONS,
   GUTTER_ORTHOGONAL_OPTIONS,
   REGION_PRESETS,
   SCREEN_LAYER_KEYS,
@@ -62,6 +65,8 @@ import {
   type CropPresetKey,
   type DesignCode,
   type DrainSterilMethod,
+  type GlassArCoating,
+  type GlassType,
   type ImportMigrationMeta,
   type Lang,
   type RainSourceType,
@@ -2866,6 +2871,108 @@ export default function App() {
             {renderNumberField('ref_t_target_cool_c')}
             {renderNumberField('ref_rh_target_cool_pct')}
             {renderNumberField('ref_screen1_shade_ratio')}
+
+            {(() => {
+              const expectedBaseTau = GLASS_AR_BASE_TAU_MAP[formData.glass_ar_coating] ?? '0.91';
+              const isBaseTauOverridden =
+                formData.glass_base_tau.trim() !== '' &&
+                formData.glass_base_tau.trim() !== expectedBaseTau;
+
+              return (
+                <>
+                  <FieldRow
+                    fieldKey="glass_type"
+                    lang={lang}
+                    isMissing={false}
+                    isDefaultActive={isDefaultActive('glass_type')}
+                    printOptions={GLASS_TYPE_OPTIONS.map((o) => o.value)}
+                    selectedValue={formData.glass_type}
+                  >
+                    <select
+                      id="field-glass_type"
+                      value={formData.glass_type}
+                      onChange={(e) => updateField('glass_type', e.target.value as GlassType)}
+                      className={inputBaseClass('glass_type')}
+                    >
+                      {GLASS_TYPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {lang === 'ko' ? opt.label_ko : opt.label_en}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-amber-800/90 leading-snug mt-0.5">
+                      {t.glassCostNotice}
+                    </p>
+                  </FieldRow>
+
+                  <FieldRow
+                    fieldKey="glass_ar_coating"
+                    lang={lang}
+                    isMissing={false}
+                    isDefaultActive={isDefaultActive('glass_ar_coating')}
+                    printOptions={GLASS_AR_COATING_OPTIONS.map((o) => o.value)}
+                    selectedValue={formData.glass_ar_coating}
+                  >
+                    <select
+                      id="field-glass_ar_coating"
+                      value={formData.glass_ar_coating}
+                      onChange={(e) => {
+                        const nextCoating = e.target.value as GlassArCoating;
+                        setFormData((prev) => ({
+                          ...prev,
+                          glass_ar_coating: nextCoating,
+                          glass_base_tau: GLASS_AR_BASE_TAU_MAP[nextCoating],
+                        }));
+                      }}
+                      className={inputBaseClass('glass_ar_coating')}
+                    >
+                      {GLASS_AR_COATING_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {lang === 'ko' ? opt.label_ko : opt.label_en}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-amber-800/90 leading-snug mt-0.5">
+                      {t.glassCostNotice}
+                    </p>
+                  </FieldRow>
+
+                  <FieldRow
+                    fieldKey="glass_base_tau"
+                    lang={lang}
+                    isMissing={validation.missingFields.has('glass_base_tau')}
+                    isDefaultActive={!isBaseTauOverridden && formData.glass_base_tau.trim() === expectedBaseTau}
+                    isOverrideActive={isBaseTauOverridden}
+                  >
+                    <input
+                      id="field-glass_base_tau"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="1"
+                      value={formData.glass_base_tau}
+                      onChange={(e) => updateField('glass_base_tau', e.target.value)}
+                      placeholder={expectedBaseTau}
+                      className={`${inputBaseClass('glass_base_tau')} font-mono tabular-nums ${
+                        isBaseTauOverridden ? 'border-amber-400 bg-amber-50/30' : ''
+                      }`}
+                    />
+                    {isBaseTauOverridden && (
+                      <div className="no-print flex items-center justify-end mt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => updateField('glass_base_tau', expectedBaseTau)}
+                          className="text-[11px] font-semibold text-[#0f4c5c] hover:underline cursor-pointer"
+                        >
+                          {t.glassBaseTauResetBtn(expectedBaseTau)}
+                        </button>
+                      </div>
+                    )}
+                  </FieldRow>
+                </>
+              );
+            })()}
+
             {renderNumberField('ref_tau_glass')}
             {renderNumberField('ref_f_heat')}
             {renderNumberField('q_cond_sensible_wm2')}

@@ -661,6 +661,42 @@ export const FIELD_SPECS = {
     placeholder_ko: '0.5',
     placeholder_en: '0.5',
   },
+  glass_type: {
+    label_ko: '4mm 유리 종류',
+    label_en: '4mm Glass Type',
+    unit_ko: '-',
+    unit_en: '-',
+    guide_ko:
+      '기본값: low_iron_flat (4mm 온실 피복 유리 사양 — 저철분/강화/일반/산광 유리 선택). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
+    guide_en:
+      'Default: low_iron_flat (Select 4mm greenhouse glazing — Low-Iron Flat / Tempered / Regular / Diffused). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  glass_ar_coating: {
+    label_ko: '유리 AR 코팅 (반사방지)',
+    label_en: 'Glass AR Coating',
+    unit_ko: '-',
+    unit_en: '-',
+    guide_ko:
+      '기본값: none (무코팅 91% / 단면 AR 94% / 양면 AR 97% — 선택 시 아래 단품 광투과율 자동 연동). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
+    guide_en:
+      'Default: none (0-side 91% / 1-side AR 94% / 2-sides AR 97% — auto-updates glass_base_tau below). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
+  glass_base_tau: {
+    label_ko: '유리 단품 광투과율',
+    label_en: 'Glass Base Transmittance',
+    unit_ko: '-',
+    unit_en: '-',
+    guide_ko:
+      '기본값: 0.91 (4mm 유리 단품 광투과율 — AR 코팅 변경 시 0.91/0.94/0.97 자동 갱신, 필요 시 직접 수정 가능)',
+    guide_en:
+      'Default: 0.91 (4mm bare glass light transmittance — auto-syncs to 0.91/0.94/0.97 with AR coating; manual override supported)',
+    placeholder_ko: '0.91',
+    placeholder_en: '0.91',
+  },
   ref_tau_glass: {
     label_ko: '피복재(유리) 투과율',
     label_en: 'Cladding (Glass) Transmittance',
@@ -1849,6 +1885,8 @@ export const UI_COPY: Record<
     hvacNoneOptionNote: string;
     coolingAreaBasisBanner: string;
     airTubeShareLabel: (pct: number) => string;
+    glassCostNotice: string;
+    glassBaseTauResetBtn: (tau: string) => string;
     screenConfigTitle: string;
     screenConfigDesc: string;
     screenConfigOptionalBadge: string;
@@ -2113,6 +2151,9 @@ export const UI_COPY: Record<
     coolingAreaBasisBanner:
       '안내: 냉방·제습 부하 산정 기준 면적은 기존과 동일하게 작업동·기계실을 제외한 「재배면적(crop_area_m2)」을 기준으로 합니다.',
     airTubeShareLabel: (pct) => `에어튜브(HP): ${pct}%`,
+    glassCostNotice:
+      '※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
+    glassBaseTauResetBtn: (tau) => `코팅 기준값(${tau}) 복원`,
     screenConfigTitle: '스크린 구성 (개요 3번 연동, 선택)',
     screenConfigDesc:
       '보고서 개요 3번 스크린 사양표 연동용 선택 입력입니다. 미입력 시 생략/공란으로 처리되며, 기존 상부 스크린 차광률(ref_screen1_shade_ratio) 및 모듈 ③ 냉방 계산은 변경되지 않습니다.',
@@ -2383,6 +2424,9 @@ export const UI_COPY: Record<
     coolingAreaBasisBanner:
       "Note: Cooling & dehumidification loads are calculated based on the active 'Cultivation Area (crop_area_m2)' (excluding packing/work areas and mechanical rooms).",
     airTubeShareLabel: (pct) => `Air Tube (HP): ${pct}%`,
+    glassCostNotice:
+      '※ Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
+    glassBaseTauResetBtn: (tau) => `Reset to AR preset (${tau})`,
     screenConfigTitle: 'Screen Configuration (Overview #3 Sync, Optional)',
     screenConfigDesc:
       'Optional screen schedule synced to report overview #3 (report_cover_meta.screens). Blank entries are omitted; existing ref_screen1_shade_ratio and Module 3 cooling calculations remain unchanged.',

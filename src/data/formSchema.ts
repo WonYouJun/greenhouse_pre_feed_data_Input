@@ -81,6 +81,8 @@ export type ChamberFootprintMode = 'inside' | 'outside';
 export type RainSourceType =
   | 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL'
   | 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
+export type GlassType = 'low_iron_flat' | 'tempered' | 'no_low_tempered' | 'diffused';
+export type GlassArCoating = 'none' | '1_side' | '2_sides';
 
 export interface StructuralSpecMember {
   spec: string;
@@ -1601,6 +1603,9 @@ export interface SiteFormData {
   ref_t_target_cool_c: string;
   ref_rh_target_cool_pct: string;
   ref_screen1_shade_ratio: string;
+  glass_type: GlassType;
+  glass_ar_coating: GlassArCoating;
+  glass_base_tau: string;
   ref_tau_glass: string;
   ref_f_heat: string;
   q_cond_sensible_wm2: string;
@@ -1739,6 +1744,9 @@ export const FIELD_DEFAULTS: Partial<Record<keyof SiteFormData, string>> = {
   ref_t_target_cool_c: '25',
   ref_rh_target_cool_pct: '70',
   ref_screen1_shade_ratio: '0.5',
+  glass_type: 'low_iron_flat',
+  glass_ar_coating: 'none',
+  glass_base_tau: '0.91',
   ref_tau_glass: '0.75',
   ref_f_heat: '0.6',
   q_cond_sensible_wm2: '25',
@@ -3404,6 +3412,65 @@ export const AIR_HP_UNIT_RT_OPTIONS: Array<{
   { value: '45', label_ko: '45 RT (기존 보고서 환산 기준)', label_en: '45 RT (Legacy Report Basis)' },
 ];
 
+export const GLASS_TYPE_OPTIONS: Array<{
+  value: GlassType;
+  label_ko: string;
+  label_en: string;
+}> = [
+  {
+    value: 'low_iron_flat',
+    label_ko: '저철분 유리 (low iron flat)',
+    label_en: 'Low Iron Flat Glass (low iron flat)',
+  },
+  {
+    value: 'tempered',
+    label_ko: '강화유리 (tempered)',
+    label_en: 'Tempered Glass (tempered)',
+  },
+  {
+    value: 'no_low_tempered',
+    label_ko: '일반유리 (no low tempered)',
+    label_en: 'Regular Glass (no low tempered)',
+  },
+  {
+    value: 'diffused',
+    label_ko: '산광유리 (diffused)',
+    label_en: 'Diffused Glass (diffused)',
+  },
+];
+
+export const GLASS_AR_COATING_OPTIONS: Array<{
+  value: GlassArCoating;
+  label_ko: string;
+  label_en: string;
+  baseTau: string;
+}> = [
+  {
+    value: 'none',
+    label_ko: '무코팅 (0 side · 91%)',
+    label_en: 'None (0 side · 91%)',
+    baseTau: '0.91',
+  },
+  {
+    value: '1_side',
+    label_ko: '단면 AR 코팅 (1 side AR · 94%)',
+    label_en: '1-Side AR Coating (1 side AR · 94%)',
+    baseTau: '0.94',
+  },
+  {
+    value: '2_sides',
+    label_ko: '양면 AR 코팅 (2 sides AR · 97%)',
+    label_en: '2-Sides AR Coating (2 sides AR · 97%)',
+    baseTau: '0.97',
+  },
+];
+
+export const GLASS_AR_BASE_TAU_MAP: Record<GlassArCoating, string> = {
+  none: '0.91',
+  '1_side': '0.94',
+  '2_sides': '0.97',
+};
+
 export const WATER_SOURCE_OPTIONS: Array<{
   value: WaterSourceType;
   label_ko: string;
@@ -3854,6 +3921,9 @@ export function createDefaultFormData(): SiteFormData {
     ref_t_target_cool_c: FIELD_DEFAULTS.ref_t_target_cool_c!,
     ref_rh_target_cool_pct: FIELD_DEFAULTS.ref_rh_target_cool_pct!,
     ref_screen1_shade_ratio: FIELD_DEFAULTS.ref_screen1_shade_ratio!,
+    glass_type: 'low_iron_flat',
+    glass_ar_coating: 'none',
+    glass_base_tau: FIELD_DEFAULTS.glass_base_tau!,
     ref_tau_glass: FIELD_DEFAULTS.ref_tau_glass!,
     ref_f_heat: FIELD_DEFAULTS.ref_f_heat!,
     q_cond_sensible_wm2: FIELD_DEFAULTS.q_cond_sensible_wm2!,
@@ -4052,6 +4122,7 @@ export function validateFormData(data: SiteFormData): {
   checkRequired('ref_t_target_cool_c', 6, '냉방 목표 온도', 'Cooling Target Temp');
   checkRequired('ref_rh_target_cool_pct', 6, '냉방 목표 습도', 'Cooling Target RH');
   checkRequired('ref_screen1_shade_ratio', 6, '상부 스크린 차광률', 'Upper Screen Shade Ratio');
+  checkRequired('glass_base_tau', 6, '유리 단품 광투과율', 'Glass Base Transmittance');
   checkRequired('ref_tau_glass', 6, '피복재(유리) 투과율', 'Glass Transmittance');
   checkRequired('ref_f_heat', 6, '일사 열획득 전환 계수', 'Solar Heat Gain Factor');
   checkRequired('q_cond_sensible_wm2', 6, '외피 전도 현열 부하', 'Conduction Sensible Load');
@@ -4618,6 +4689,9 @@ export function buildExportPayload(data: SiteFormData) {
     ref_t_target_cool_c: toNumOrNull(data.ref_t_target_cool_c),
     ref_rh_target_cool_pct: toNumOrNull(data.ref_rh_target_cool_pct),
     ref_screen1_shade_ratio: toNumOrNull(data.ref_screen1_shade_ratio),
+    glass_type: data.glass_type,
+    glass_ar_coating: data.glass_ar_coating,
+    glass_base_tau: toNumOrNull(data.glass_base_tau),
     ref_tau_glass: toNumOrNull(data.ref_tau_glass),
     ref_f_heat: toNumOrNull(data.ref_f_heat),
     q_cond_sensible_wm2: toNumOrNull(data.q_cond_sensible_wm2),
@@ -4894,6 +4968,9 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['06. HVAC & Screen', 'ref_t_target_cool_c', lang === 'ko' ? '냉방 목표 온도' : 'Cooling Target Temp', data.ref_t_target_cool_c, 'degC'],
     ['06. HVAC & Screen', 'ref_rh_target_cool_pct', lang === 'ko' ? '냉방 목표 습도' : 'Cooling Target RH', data.ref_rh_target_cool_pct, '%'],
     ['06. HVAC & Screen', 'ref_screen1_shade_ratio', lang === 'ko' ? '상부 스크린 차광률' : 'Upper Screen Shade Ratio', data.ref_screen1_shade_ratio, '-'],
+    ['06. HVAC & Screen', 'glass_type', lang === 'ko' ? '4mm 유리 종류' : '4mm Glass Type', data.glass_type, '-'],
+    ['06. HVAC & Screen', 'glass_ar_coating', lang === 'ko' ? '유리 AR 코팅 (반사방지)' : 'Glass AR Coating', data.glass_ar_coating, '-'],
+    ['06. HVAC & Screen', 'glass_base_tau', lang === 'ko' ? '유리 단품 광투과율' : 'Glass Base Transmittance', data.glass_base_tau, '-'],
     ['06. HVAC & Screen', 'ref_tau_glass', lang === 'ko' ? '피복재(유리) 투과율' : 'Glass Transmittance', data.ref_tau_glass, '-'],
     ['06. HVAC & Screen', 'ref_f_heat', lang === 'ko' ? '일사 열획득 전환 계수' : 'Solar Heat Conversion Factor', data.ref_f_heat, '-'],
     ['06. HVAC & Screen', 'q_cond_sensible_wm2', lang === 'ko' ? '외피 전도 현열 부하' : 'Envelope Conduction Sensible Load', data.q_cond_sensible_wm2, 'W/m2'],
@@ -5495,6 +5572,25 @@ export function parseImportedJsonWithMeta(raw: unknown): {
       obj.ref_screen1_shade_ratio,
       defaults.ref_screen1_shade_ratio
     ),
+    glass_type: ((): GlassType => {
+      const raw = cleanStr(obj.glass_type);
+      if (GLASS_TYPE_OPTIONS.some((o) => o.value === raw)) return raw as GlassType;
+      return defaults.glass_type;
+    })(),
+    glass_ar_coating: ((): GlassArCoating => {
+      const raw = cleanStr(obj.glass_ar_coating);
+      if (GLASS_AR_COATING_OPTIONS.some((o) => o.value === raw)) return raw as GlassArCoating;
+      return defaults.glass_ar_coating;
+    })(),
+    glass_base_tau: ((): string => {
+      const rawCoating = cleanStr(obj.glass_ar_coating);
+      const resolvedCoating: GlassArCoating = GLASS_AR_COATING_OPTIONS.some(
+        (o) => o.value === rawCoating
+      )
+        ? (rawCoating as GlassArCoating)
+        : defaults.glass_ar_coating;
+      return cleanNumStrOrDefault(obj.glass_base_tau, GLASS_AR_BASE_TAU_MAP[resolvedCoating]);
+    })(),
     ref_tau_glass: cleanNumStrOrDefault(obj.ref_tau_glass, defaults.ref_tau_glass),
     ref_f_heat: cleanNumStrOrDefault(obj.ref_f_heat, defaults.ref_f_heat),
     q_cond_sensible_wm2: cleanNumStrOrDefault(obj.q_cond_sensible_wm2, defaults.q_cond_sensible_wm2),
