@@ -667,9 +667,9 @@ export const FIELD_SPECS = {
     unit_ko: '-',
     unit_en: '-',
     guide_ko:
-      '기본값: low_iron_flat (4mm 온실 피복 유리 사양 — 저철분/강화/일반/산광 유리 선택). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
+      '기본값: low_iron_flat (일반유리 / 저철분 일반유리 / 저철분 강화유리 / 산광강화유리 중 선택). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
     guide_en:
-      'Default: low_iron_flat (Select 4mm greenhouse glazing — Low-Iron Flat / Tempered / Regular / Diffused). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
+      'Default: low_iron_flat (Select 4mm glazing — Regular / Low Iron / Low Iron Tempered / Diffused Tempered Glass). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
     placeholder_ko: '',
     placeholder_en: '',
   },
@@ -679,9 +679,9 @@ export const FIELD_SPECS = {
     unit_ko: '-',
     unit_en: '-',
     guide_ko:
-      '기본값: none (무코팅 91% / 단면 AR 94% / 양면 AR 97% — 선택 시 아래 단품 광투과율 자동 연동). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
+      '기본값: none (무코팅 τ=0.91 / 산광 강화 1면 AR τ=0.94 / 산광 강화 2면 AR τ=0.97 — 1면·2면 AR 선택 시 유리 종류가 산광강화유리로 자동 전환되고 단품 광투과율이 갱신됨). ※ 유리 종류 및 AR 코팅(단면/양면) 사양에 따라 자재 단가 차이가 크므로, FEED 단계 BOQ 단가 반영 필요',
     guide_en:
-      'Default: none (0-side 91% / 1-side AR 94% / 2-sides AR 97% — auto-updates glass_base_tau below). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
+      'Default: none (None τ=0.91 / One Side AR Diffused Tempered τ=0.94 / Two Sides AR Diffused Tempered τ=0.97 — selecting 1-side or 2-sides AR auto-switches glass_type to diffused and updates glass_base_tau). * Material unit cost varies significantly by glass type and AR coating (1-side/2-sides); reflect in FEED-stage BOQ unit pricing.',
     placeholder_ko: '',
     placeholder_en: '',
   },

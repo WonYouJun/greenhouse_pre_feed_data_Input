@@ -2921,6 +2921,10 @@ export default function App() {
                         setFormData((prev) => ({
                           ...prev,
                           glass_ar_coating: nextCoating,
+                          glass_type:
+                            nextCoating === 'ar_1side' || nextCoating === 'ar_2side'
+                              ? 'diffused'
+                              : prev.glass_type,
                           glass_base_tau: GLASS_AR_BASE_TAU_MAP[nextCoating],
                         }));
                       }}

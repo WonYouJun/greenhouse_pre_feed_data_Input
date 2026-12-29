@@ -82,7 +82,7 @@ export type RainSourceType =
   | 'ASOS_10Y_GUMBEL_ESTIMATE_PROVISIONAL'
   | 'MOE_KWRA_2019_APPENDIX_OFFICIAL';
 export type GlassType = 'low_iron_flat' | 'tempered' | 'no_low_tempered' | 'diffused';
-export type GlassArCoating = 'none' | '1_side' | '2_sides';
+export type GlassArCoating = 'none' | 'ar_1side' | 'ar_2side';
 
 export interface StructuralSpecMember {
   spec: string;
@@ -3418,24 +3418,24 @@ export const GLASS_TYPE_OPTIONS: Array<{
   label_en: string;
 }> = [
   {
-    value: 'low_iron_flat',
-    label_ko: '저철분 유리 (low iron flat)',
-    label_en: 'Low Iron Flat Glass (low iron flat)',
-  },
-  {
-    value: 'tempered',
-    label_ko: '강화유리 (tempered)',
-    label_en: 'Tempered Glass (tempered)',
-  },
-  {
     value: 'no_low_tempered',
-    label_ko: '일반유리(no low iron glass)',
+    label_ko: '일반유리 (no low iron glass)',
     label_en: 'Regular Glass (no low iron glass)',
   },
   {
+    value: 'low_iron_flat',
+    label_ko: '저철분 일반유리 (low iron glass)',
+    label_en: 'Low Iron Glass (low iron glass)',
+  },
+  {
+    value: 'tempered',
+    label_ko: '저철분 강화유리 (low iron tempered glass)',
+    label_en: 'Low Iron Tempered Glass (low iron tempered glass)',
+  },
+  {
     value: 'diffused',
-    label_ko: '산광유리 (diffused)',
-    label_en: 'Diffused Glass (diffused)',
+    label_ko: '산광강화유리 (diffused tempered glass)',
+    label_en: 'Diffused Tempered Glass (diffused tempered glass)',
   },
 ];
 
@@ -3447,28 +3447,28 @@ export const GLASS_AR_COATING_OPTIONS: Array<{
 }> = [
   {
     value: 'none',
-    label_ko: '무코팅 (0 side · 91%)',
-    label_en: 'None (0 side · 91%)',
+    label_ko: '무코팅 (0 side · τ=0.91)',
+    label_en: 'None (0 side · τ=0.91)',
     baseTau: '0.91',
   },
   {
-    value: '1_side',
-    label_ko: '단면 AR 코팅 (1 side AR · 94%)',
-    label_en: '1-Side AR Coating (1 side AR · 94%)',
+    value: 'ar_1side',
+    label_ko: '산광 강화 1면 AR 코팅 (one side AR coating diffused tempered glass · τ=0.94)',
+    label_en: 'One Side AR Coating Diffused Tempered Glass (1 side AR · τ=0.94)',
     baseTau: '0.94',
   },
   {
-    value: '2_sides',
-    label_ko: '양면 AR 코팅 (2 sides AR · 97%)',
-    label_en: '2-Sides AR Coating (2 sides AR · 97%)',
+    value: 'ar_2side',
+    label_ko: '산광 강화 2면 AR 코팅 (two sides AR coating diffused tempered glass · τ=0.97)',
+    label_en: 'Two Sides AR Coating Diffused Tempered Glass (2 sides AR · τ=0.97)',
     baseTau: '0.97',
   },
 ];
 
 export const GLASS_AR_BASE_TAU_MAP: Record<GlassArCoating, string> = {
   none: '0.91',
-  '1_side': '0.94',
-  '2_sides': '0.97',
+  ar_1side: '0.94',
+  ar_2side: '0.97',
 };
 
 export const WATER_SOURCE_OPTIONS: Array<{
@@ -5572,24 +5572,30 @@ export function parseImportedJsonWithMeta(raw: unknown): {
       obj.ref_screen1_shade_ratio,
       defaults.ref_screen1_shade_ratio
     ),
-    glass_type: ((): GlassType => {
-      const raw = cleanStr(obj.glass_type);
-      if (GLASS_TYPE_OPTIONS.some((o) => o.value === raw)) return raw as GlassType;
-      return defaults.glass_type;
-    })(),
-    glass_ar_coating: ((): GlassArCoating => {
-      const raw = cleanStr(obj.glass_ar_coating);
-      if (GLASS_AR_COATING_OPTIONS.some((o) => o.value === raw)) return raw as GlassArCoating;
-      return defaults.glass_ar_coating;
-    })(),
-    glass_base_tau: ((): string => {
+    ...(() => {
       const rawCoating = cleanStr(obj.glass_ar_coating);
-      const resolvedCoating: GlassArCoating = GLASS_AR_COATING_OPTIONS.some(
-        (o) => o.value === rawCoating
-      )
-        ? (rawCoating as GlassArCoating)
-        : defaults.glass_ar_coating;
-      return cleanNumStrOrDefault(obj.glass_base_tau, GLASS_AR_BASE_TAU_MAP[resolvedCoating]);
+      const resolvedCoating: GlassArCoating =
+        rawCoating === 'ar_1side' || rawCoating === '1_side'
+          ? 'ar_1side'
+          : rawCoating === 'ar_2side' || rawCoating === '2_sides'
+            ? 'ar_2side'
+            : rawCoating === 'none'
+              ? 'none'
+              : defaults.glass_ar_coating;
+      const rawType = cleanStr(obj.glass_type);
+      const resolvedType: GlassType = GLASS_TYPE_OPTIONS.some((o) => o.value === rawType)
+        ? (rawType as GlassType)
+        : resolvedCoating === 'ar_1side' || resolvedCoating === 'ar_2side'
+          ? 'diffused'
+          : defaults.glass_type;
+      return {
+        glass_type: resolvedType,
+        glass_ar_coating: resolvedCoating,
+        glass_base_tau: cleanNumStrOrDefault(
+          obj.glass_base_tau,
+          GLASS_AR_BASE_TAU_MAP[resolvedCoating]
+        ),
+      };
     })(),
     ref_tau_glass: cleanNumStrOrDefault(obj.ref_tau_glass, defaults.ref_tau_glass),
     ref_f_heat: cleanNumStrOrDefault(obj.ref_f_heat, defaults.ref_f_heat),
