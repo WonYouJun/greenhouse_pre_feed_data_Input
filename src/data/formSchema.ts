@@ -427,6 +427,7 @@ export function computeAutoStructuralSpecs(
     | 'ref_q_env_kpa'
     | 'ref_fa_col_mpa'
     | 'ref_fa_truss_mpa'
+    | 'arch_gutter_hanging'
     | 'crop_mix'
   >
 ): AutoStructuralSpecsResult {
@@ -446,7 +447,10 @@ export function computeAutoStructuralSpecs(
   const trussHeightM = resolveEffectiveTrussHeightM(data.arch_span_m, data.arch_truss_height_m);
 
   const dlKpa = parsePos(data.load_dead_kpa, 0.25);
-  const autoCropLoad = computeAutoStructCropValues(data.crop_mix).cropLoadKpa;
+  const autoCropLoad =
+    data.arch_gutter_hanging === false
+      ? 0
+      : computeAutoStructCropValues(data.crop_mix).cropLoadKpa;
   const cropLoadRaw = parseFloat(String(data.ref_ll_crop_kpa ?? '').trim());
   const cropLoadKpa =
     Number.isFinite(cropLoadRaw) && cropLoadRaw >= 0 ? cropLoadRaw : autoCropLoad;
@@ -1567,6 +1571,7 @@ export interface SiteFormData {
   arch_tie_beam_spec: string; // blank = null (optional tie beam spec)
   arch_purlin_spec: string; // blank = null (optional purlin spec)
   arch_side_girt_spec: string; // blank = null (optional side girt spec)
+  arch_gutter_hanging: boolean; // true = truss-suspended hanging gutter (default), false = floor/stand-supported
   arch_gutter_per_span: string; // blank = null (AUTO/DEFAULT from crop_mix)
   arch_gutter_orthogonal: string; // '1' | '0'
   load_dead_kpa: string;
@@ -3887,6 +3892,7 @@ export function createDefaultFormData(): SiteFormData {
     arch_tie_beam_spec: '',
     arch_purlin_spec: '',
     arch_side_girt_spec: '',
+    arch_gutter_hanging: true,
     arch_gutter_per_span: '',
     arch_gutter_orthogonal: FIELD_DEFAULTS.arch_gutter_orthogonal!,
     load_dead_kpa: '',
@@ -4646,6 +4652,7 @@ export function buildExportPayload(data: SiteFormData) {
     arch_tie_beam_spec: data.arch_tie_beam_spec.trim() || null,
     arch_purlin_spec: data.arch_purlin_spec.trim() || null,
     arch_side_girt_spec: data.arch_side_girt_spec.trim() || null,
+    arch_gutter_hanging: Boolean(data.arch_gutter_hanging),
     arch_gutter_per_span: toNumOrNull(data.arch_gutter_per_span),
     arch_gutter_orthogonal: toNumOrNull(data.arch_gutter_orthogonal),
     ref_dl_struct_kpa: toNumOrNull(data.load_dead_kpa),
@@ -4929,6 +4936,7 @@ export function buildCsvContent(data: SiteFormData, lang: Lang): string {
     ['04. Structure & Loads', 'arch_tie_beam_spec', lang === 'ko' ? '하현재 연결보 규격 (공란=AUTO)' : 'Tie Beam Spec (blank=AUTO)', data.arch_tie_beam_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_purlin_spec', lang === 'ko' ? '중도리 규격 (공란=AUTO)' : 'Purlin Spec (blank=AUTO)', data.arch_purlin_spec, 'SPEC'],
     ['04. Structure & Loads', 'arch_side_girt_spec', lang === 'ko' ? '측벽 가로바 규격 (공란=AUTO)' : 'Side Girt Spec (blank=AUTO)', data.arch_side_girt_spec, 'SPEC'],
+    ['04. Structure & Loads', 'arch_gutter_hanging', lang === 'ko' ? '행잉 거터 적용 여부 (트러스 현수형)' : 'Hanging Gutter Applied (Truss-Suspended)', data.arch_gutter_hanging ? 'TRUE' : 'FALSE', 'BOOL'],
     ['04. Structure & Loads', 'arch_gutter_per_span', lang === 'ko' ? 'Span당 재배 거터 수 (공란=AUTO)' : 'Gutters per Span (blank=AUTO)', data.arch_gutter_per_span, 'rows/span'],
     ['04. Structure & Loads', 'arch_gutter_orthogonal', lang === 'ko' ? '거터-트러스 직교 여부' : 'Gutter-Truss Orthogonal', data.arch_gutter_orthogonal, '1=Orth/0=Par'],
     ['04. Structure & Loads', 'load_dead_kpa', lang === 'ko' ? '고정하중 기준' : 'Dead Load', data.load_dead_kpa, 'kN/m2'],
@@ -5488,6 +5496,7 @@ export function parseImportedJsonWithMeta(raw: unknown): {
     arch_tie_beam_spec: cleanStr(obj.arch_tie_beam_spec),
     arch_purlin_spec: cleanStr(obj.arch_purlin_spec),
     arch_side_girt_spec: cleanStr(obj.arch_side_girt_spec),
+    arch_gutter_hanging: cleanBool(obj.arch_gutter_hanging, true),
     arch_gutter_per_span: cleanNumStr(obj.arch_gutter_per_span),
     arch_gutter_orthogonal: cleanIntChoice(
       obj.arch_gutter_orthogonal,

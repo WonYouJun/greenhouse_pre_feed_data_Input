@@ -337,6 +337,18 @@ export const FIELD_SPECS = {
     placeholder_ko: 'AUTO (자동선정)',
     placeholder_en: 'AUTO (Catalog)',
   },
+  arch_gutter_hanging: {
+    label_ko: '행잉 거터 적용 여부 (트러스 현수형)',
+    label_en: 'Hanging Gutter Applied (Truss-Suspended)',
+    unit_ko: 'BOOL',
+    unit_en: 'BOOL',
+    guide_ko:
+      '체크(TRUE) 시 재배 거터가 트러스에 매달린 행잉 거터로 간주되어 작물하중(ref_ll_crop_kpa)에 자동 반영됩니다. 해제(FALSE) 시 바닥/스탠드 지지형으로 간주되어 트러스·기둥 작물하중에서 제외됩니다. (지붕 물받이 4m 간격과는 별도 부재)',
+    guide_en:
+      'If checked (TRUE), cultivation gutters are truss-suspended and auto-included in crop load (ref_ll_crop_kpa). If unchecked (FALSE), floor/stand-supported gutters are excluded from truss/column crop load (separate from 4m-spacing roof gutters).',
+    placeholder_ko: '',
+    placeholder_en: '',
+  },
   arch_gutter_per_span: {
     label_ko: 'Span당 재배 거터 수',
     label_en: 'Cultivation Gutters per Span',
@@ -1822,6 +1834,11 @@ export const UI_COPY: Record<
     cropGutterLoadFormula: (gutters: number, unitLoad: number, loadKpa: number) => string;
     cropAutoStructLabel: string;
     cropAutoStructValue: (gutters: number, loadKpa: number) => string;
+    cropAutoStructFloorExcludedNote: string;
+    gutterHangingTrue: string;
+    gutterHangingFalse: string;
+    gutterFloorSupportedBadge: string;
+    autoCropLoadFloorExcludedPreview: string;
     cropAddBtn: string;
     cropRemoveBtn: string;
     cropSumLabel: string;
@@ -2063,6 +2080,12 @@ export const UI_COPY: Record<
     cropAutoStructLabel: '모듈 ① 구조 자동 연동 기준 (최대값)',
     cropAutoStructValue: (gutters, loadKpa) =>
       `거터 수 ${gutters} 열/span · 작물하중 ${loadKpa.toFixed(3)} kN/m²`,
+    cropAutoStructFloorExcludedNote: '(행잉 거터 미적용 시 트러스 작물하중 0.000 kN/m²)',
+    gutterHangingTrue: 'TRUE (행잉 거터 적용 · 트러스 현수형)',
+    gutterHangingFalse: 'FALSE (미적용 · 바닥/스탠드 지지형)',
+    gutterFloorSupportedBadge: '바닥 지지형 · 트러스 하중 제외',
+    autoCropLoadFloorExcludedPreview:
+      '자동 미리보기: 0.000 kN/m² (바닥 지지형 · 트러스 하중 제외) · JSON: null',
     cropAddBtn: '+ 작물 구획 추가',
     cropRemoveBtn: '삭제',
     cropSumLabel: '활성 작물 합산 면적 (crop_area_m2)',
@@ -2336,6 +2359,12 @@ export const UI_COPY: Record<
     cropAutoStructLabel: 'Module 1 Auto Struct Basis (Max)',
     cropAutoStructValue: (gutters, loadKpa) =>
       `Gutters ${gutters} rows/span · Crop Load ${loadKpa.toFixed(3)} kN/m²`,
+    cropAutoStructFloorExcludedNote: '(Truss crop load 0.000 kN/m² when hanging gutter is off)',
+    gutterHangingTrue: 'TRUE (Hanging Gutter · Truss-Suspended)',
+    gutterHangingFalse: 'FALSE (Not Applied · Floor/Stand-Supported)',
+    gutterFloorSupportedBadge: 'Floor-Supported · Excluded from Truss Load',
+    autoCropLoadFloorExcludedPreview:
+      'Auto preview: 0.000 kN/m² (Floor-supported · excluded from truss load) · JSON: null',
     cropAddBtn: '+ Add Crop Zone',
     cropRemoveBtn: 'Remove',
     cropSumLabel: 'Active Crop Zone Total (crop_area_m2)',

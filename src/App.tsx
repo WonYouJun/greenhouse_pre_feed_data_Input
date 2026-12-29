@@ -284,6 +284,7 @@ export default function App() {
       formData.ref_q_env_kpa,
       formData.ref_fa_col_mpa,
       formData.ref_fa_truss_mpa,
+      formData.arch_gutter_hanging,
       formData.crop_mix,
     ]
   );
@@ -2017,7 +2018,15 @@ export default function App() {
                 {t.cropAutoStructLabel}
               </span>
               <span className="font-mono font-bold tabular-nums">
-                {t.cropAutoStructValue(autoStructCrop.gutterPerSpan, autoStructCrop.cropLoadKpa)}
+                {t.cropAutoStructValue(
+                  autoStructCrop.gutterPerSpan,
+                  formData.arch_gutter_hanging ? autoStructCrop.cropLoadKpa : 0
+                )}
+                {!formData.arch_gutter_hanging && (
+                  <span className="ml-1.5 font-sans font-semibold text-amber-800">
+                    {t.cropAutoStructFloorExcludedNote}
+                  </span>
+                )}
               </span>
             </div>
 
@@ -2356,8 +2365,37 @@ export default function App() {
             {(() => {
               const isGutterOverride = formData.arch_gutter_per_span.trim() !== '';
               const isCropLoadOverride = formData.ref_ll_crop_kpa.trim() !== '';
+              const isHangingGutter = formData.arch_gutter_hanging;
+              const effectiveAutoCropLoadKpa = isHangingGutter ? autoStructCrop.cropLoadKpa : 0;
               return (
                 <>
+                  <FieldRow
+                    fieldKey="arch_gutter_hanging"
+                    lang={lang}
+                    isMissing={false}
+                    isDefaultActive={isHangingGutter}
+                  >
+                    <label
+                      htmlFor="field-arch_gutter_hanging"
+                      className="no-print min-h-[38px] flex items-center gap-2.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] font-medium cursor-pointer"
+                    >
+                      <input
+                        id="field-arch_gutter_hanging"
+                        type="checkbox"
+                        checked={isHangingGutter}
+                        onChange={(e) => updateField('arch_gutter_hanging', e.target.checked)}
+                        className="w-4 h-4 accent-[#0f4c5c]"
+                      />
+                      <span>{isHangingGutter ? t.gutterHangingTrue : t.gutterHangingFalse}</span>
+                    </label>
+
+                    <div className="print-flex items-center gap-4 min-h-[24px] border-b border-slate-700 text-[9.5pt] font-mono">
+                      <span>{isHangingGutter ? '☑ TRUE' : '☐ TRUE'}</span>
+                      <span>/</span>
+                      <span>{!isHangingGutter ? '☑ FALSE' : '☐ FALSE'}</span>
+                    </div>
+                  </FieldRow>
+
                   <FieldRow
                     fieldKey="arch_gutter_per_span"
                     lang={lang}
@@ -2449,11 +2487,18 @@ export default function App() {
                       min="0"
                       value={formData.ref_ll_crop_kpa}
                       onChange={(e) => updateField('ref_ll_crop_kpa', e.target.value)}
-                      placeholder={`AUTO: ${autoStructCrop.cropLoadKpa.toFixed(3)}`}
+                      placeholder={`AUTO: ${effectiveAutoCropLoadKpa.toFixed(3)}`}
                       className={`${inputBaseClass('ref_ll_crop_kpa')} font-mono tabular-nums ${
                         isCropLoadOverride ? 'border-amber-400 bg-amber-50/30' : ''
                       }`}
                     />
+                    {!isHangingGutter && (
+                      <div className="no-print flex items-center mt-0.5">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-[3px] border border-amber-300 bg-amber-50 text-[10.5px] font-semibold text-amber-800 leading-tight">
+                          {t.gutterFloorSupportedBadge}
+                        </span>
+                      </div>
+                    )}
                     <div className="no-print flex items-center justify-between gap-2 text-[11.5px] leading-tight">
                       <span
                         className={`font-mono tabular-nums ${
@@ -2461,11 +2506,13 @@ export default function App() {
                         }`}
                       >
                         {isCropLoadOverride
-                          ? t.overrideCropLoadHint(autoStructCrop.cropLoadKpa)
-                          : t.autoCropLoadPreview(
-                              autoStructCrop.cropLoadKpa,
-                              autoStructCrop.loadSourceCrop
-                            )}
+                          ? t.overrideCropLoadHint(effectiveAutoCropLoadKpa)
+                          : isHangingGutter
+                            ? t.autoCropLoadPreview(
+                                autoStructCrop.cropLoadKpa,
+                                autoStructCrop.loadSourceCrop
+                              )
+                            : t.autoCropLoadFloorExcludedPreview}
                       </span>
                       {isCropLoadOverride && (
                         <button
@@ -2480,7 +2527,9 @@ export default function App() {
                     <div className="print-only text-[7.5pt] text-slate-600 font-mono">
                       {isCropLoadOverride
                         ? `OVERRIDE (${formData.ref_ll_crop_kpa})`
-                        : `AUTO: ${autoStructCrop.cropLoadKpa.toFixed(3)}`}
+                        : isHangingGutter
+                          ? `AUTO: ${autoStructCrop.cropLoadKpa.toFixed(3)}`
+                          : `AUTO: 0.000 (${t.gutterFloorSupportedBadge})`}
                     </div>
                   </FieldRow>
 
