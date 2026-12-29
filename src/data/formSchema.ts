@@ -3429,8 +3429,8 @@ export const GLASS_TYPE_OPTIONS: Array<{
   },
   {
     value: 'no_low_tempered',
-    label_ko: '일반유리 (no low tempered)',
-    label_en: 'Regular Glass (no low tempered)',
+    label_ko: '일반유리(no low iron glass)',
+    label_en: 'Regular Glass (no low iron glass)',
   },
   {
     value: 'diffused',
